@@ -1,0 +1,11 @@
+{
+    "schema_version": 1,
+    "commit": "HEAD",
+    "indexed_at": "2026-09-15T23:54:23Z",
+    "project": "Users-prakharmodi-Projects-capital_one_ipd",
+    "nodes": 221,
+    "edges": 206,
+    "original_size": 1769472,
+    "compressed_size": 31006,
+    "compression_level": 3
+}

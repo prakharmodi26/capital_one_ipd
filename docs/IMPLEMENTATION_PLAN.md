@@ -1,0 +1,190 @@
+# MVP implementation plan
+
+## Planning principles
+
+- Build vertical slices that leave the repository runnable.
+- Establish immutable/versioned boundaries before storing model results.
+- Use one live/bulk analysis pipeline from the beginning.
+- Keep the exact guideline and output contracts evolvable behind versions.
+- Prefer measurable acceptance criteria over elapsed-time estimates.
+
+This plan defines sequencing. It does not override the product specification.
+
+## Phase 0: Repository foundation
+
+### Deliverables
+
+- pnpm workspace and TypeScript configuration.
+- `apps/web`, `apps/api`, and `apps/worker` scaffolds.
+- Shared `contracts`, `database`, and `config` packages.
+- Docker Compose with PostgreSQL, Redis, and MinIO.
+- Prisma baseline migration.
+- Validated environment configuration and `.env.example`.
+- Linting, formatting, unit-test, type-check, and build scripts.
+- Continuous integration running repository checks.
+- Health/readiness endpoints and structured logging foundation.
+
+### Acceptance criteria
+
+- One documented command starts local infrastructure and applications.
+- One documented command runs all static checks and tests.
+- No production secret is committed.
+- API, worker, and web can reach their required local dependencies.
+
+## Phase 1: Identity and shared shell
+
+### Deliverables
+
+- Initial-admin bootstrap.
+- Email/password sign-in and sign-out.
+- Secure server-managed cookie sessions and CSRF protection.
+- User/admin authorization guard.
+- Admin user creation, deactivation, role change, and password reset.
+- Shared navigation and protected application shell.
+- Audit events for account administration.
+
+### Acceptance criteria
+
+- Deactivated users lose active sessions and cannot sign in.
+- Users cannot invoke admin operations through direct API calls.
+- Historical username attribution survives deactivation.
+- Authentication and permission tests cover denial paths.
+
+## Phase 2: Guideline management
+
+### Deliverables
+
+- Immutable guideline versions and one active pointer.
+- Markdown editor with import/export.
+- Temporary uploaded-image test and temporary chat.
+- `Save and use` activation.
+- Version history and rollback.
+- Optimistic concurrent-edit protection.
+- Initial versioned guideline parser, prompt template, output schema, and
+  decision-policy interface.
+
+### Acceptance criteria
+
+- Temporary tests never appear in ordinary history.
+- Refreshing the editor discards temporary test state.
+- Historical guideline content cannot be modified.
+- Concurrent stale activation fails without lost work.
+- Rollback records an activation event.
+
+## Phase 3: Live analysis vertical slice
+
+### Deliverables
+
+- JPEG/PNG upload with 20 MB validation.
+- Object storage, SHA-256, metadata, thumbnail, and inference derivative.
+- Submission and analysis-run state machine.
+- BullMQ high-priority live queue.
+- Qwen adapter with deterministic test stub.
+- Structured-output validation and two repair attempts.
+- Backend decision-policy execution.
+- Result page, provenance view, status polling, and original download.
+- Manual retry and exact-result reuse.
+
+### Acceptance criteria
+
+- Browser disconnects do not lose submitted work.
+- Invalid model output cannot become a successful analysis.
+- Result reuse requires every specified version match.
+- Duplicate submissions retain independent history.
+- A failed newer run does not replace a successful primary run.
+
+## Phase 4: Review, history, and shared chat
+
+### Deliverables
+
+- Shared paginated history and agreed filters.
+- Shared `needs_review` queue.
+- Append-only human review events with comments and username signatures.
+- Admin override and return-to-review flow.
+- Optimistic review concurrency.
+- One immutable shared conversation per successful run.
+- Streaming when supported and context summarization when required.
+- Reanalysis using original or current versions.
+
+### Acceptance criteria
+
+- Regular users can transition only from `needs_review`.
+- Admins can make every agreed transition with a comment.
+- Concurrent stale review writes return a conflict.
+- Chat never changes analysis or verdict data.
+- Reanalysis creates a new conversation and isolated review history.
+
+## Phase 5: Bulk analysis
+
+### Deliverables
+
+- Draft batch creation and browser multi-select upload.
+- Maximum 1,000 items with per-file validation.
+- Membership lock at processing start.
+- Bulk-priority jobs on the same analysis pipeline.
+- Per-item and aggregate progress.
+- Cancel pending work and finish running work.
+- Retry failed items.
+- Batch naming/notes and agreed editing restrictions.
+- Flattened CSV and lossless JSON export.
+
+### Acceptance criteria
+
+- One invalid file does not fail valid items.
+- Live jobs receive priority without preempting active work.
+- Progress survives API and browser restarts.
+- Cancellation behavior is deterministic and audited.
+- Export represents mixed success/failure states accurately.
+
+## Phase 6: Deletion and hardening
+
+### Deliverables
+
+- Admin deletion with required reason.
+- Recently Deleted view and ten-day restoration.
+- Idempotent purge worker and minimal tombstones.
+- Reference-safe physical image deletion.
+- Audit UI and restricted raw-response access.
+- Queue recovery, orphan-job reconciliation, and dependency failure handling.
+- Operational metrics, dashboards, and runbooks.
+- Security review and upload abuse limits.
+
+### Acceptance criteria
+
+- Normal users cannot access scheduled records.
+- Batch restore restores its complete logical group.
+- Purging one duplicate never breaks retained submissions.
+- Logs contain no prohibited payloads or secrets.
+- Recovery tests cover process crashes between database and queue operations.
+
+## Deferred work
+
+- Email notifications.
+- Development-side evaluation suite and datasets.
+- Model training or fine-tuning.
+- Corporate single sign-on.
+- External service credentials and integration documentation.
+- Webhooks, ZIP upload, and campaign/project metadata.
+- Multi-brand tenancy.
+
+## Cross-cutting test matrix
+
+Every phase must consider:
+
+- Happy path.
+- Authentication and authorization denial.
+- Invalid input.
+- Stale concurrent writes.
+- Dependency timeout and recovery.
+- Idempotent retry.
+- Audit-event creation.
+- Scheduled-deletion visibility.
+- Historical version readability.
+
+## Definition of MVP complete
+
+The MVP is complete when all included product behaviors are implemented, the
+critical end-to-end workflows pass in a Dockerized environment, permission and
+concurrency boundaries are tested, and the documentation matches the shipped
+behavior. Deferred features do not block MVP completion.
+

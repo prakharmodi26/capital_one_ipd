@@ -1,0 +1,300 @@
+# Product specification
+
+## Document status
+
+- **Status:** Approved for MVP implementation.
+- **Audience:** Product, design, engineering, QA, and coding agents.
+- **Product scope:** One company and one brand deployment.
+- **Language:** English only.
+
+This document defines required behavior. The guideline grammar,
+characteristics, judgment policy, and detailed model-output schema remain
+evolving contracts. The team will version them and refine them during
+implementation.
+
+## Product summary
+
+The Brand Image Alignment Platform accepts photographs and evaluates them
+against the active brand guideline. It stores the image and structured
+analysis, displays the result in shared history, routes uncertain cases to a
+shared human-review queue, and provides a shared chat for follow-up questions.
+
+The platform advises and records. It does not publish images, approve external
+campaigns, or trigger downstream actions.
+
+## Goals
+
+- Give users a consistent, explainable assessment of brand alignment.
+- Minimize harmful false approvals by routing uncertainty to human review.
+- Support interactive single-image work and durable bulk processing.
+- Preserve complete provenance for guideline, model, prompt, schema, and human
+  decisions.
+- Let administrators safely test, activate, and roll back brand guidelines.
+- Keep every shared record understandable and auditable over time.
+- Establish an architecture that can scale without complicating the MVP.
+
+## Non-goals
+
+- Hosting, tuning, or operating the Qwen model.
+- Managing evaluation or training datasets in the application database.
+- Fine-tuning a model.
+- Supporting multiple companies or brands in one deployment.
+- Publishing images or integrating with a content-publishing workflow.
+- Corporate single sign-on or external machine clients in the MVP.
+- Private chats, coordinate annotations, videos, PDFs, GIFs, or HEIC files.
+- Email or Slack notifications in the MVP.
+- Webhooks, ZIP uploads, or bulk verdict overrides.
+
+## Terminology
+
+| Term | Meaning |
+| --- | --- |
+| Guideline | Versioned Markdown instructions that define brand expectations. |
+| Characteristic | One brand quality that the model judges for an image. |
+| Analysis run | One attempt to analyze one submission with pinned versions. |
+| Computed verdict | Backend-derived `aligned`, `not_aligned`, or `needs_review`. |
+| Current verdict | Latest valid human decision, or computed verdict if none exists. |
+| Submission | A live or batch record that owns independent history and deletion. |
+| Review event | Immutable human transition from one verdict to another. |
+| Primary run | Latest successful analysis run for a submission. |
+| Shared chat | Conversation attached to one analysis run and visible to all users. |
+
+## Roles
+
+### User
+
+A user can:
+
+- Sign in and sign out.
+- Upload live images and create bulk batches.
+- See and download every active image.
+- See every analysis, current verdict, and visible review trail.
+- Ask questions in the shared chat.
+- Reanalyze an image.
+- Resolve an item whose current verdict is `needs_review`.
+- Retry analyses they are allowed to view.
+
+A user cannot:
+
+- Change `aligned` or `not_aligned` after a human has resolved it.
+- Edit image or batch metadata reserved for administrators.
+- Manage users or guidelines.
+- Delete records.
+
+### Admin
+
+An admin has all user capabilities and can:
+
+- Create, deactivate, and reset passwords for users.
+- Edit, test, activate, export, import, and roll back guidelines.
+- Edit allowed image and batch metadata.
+- Change any verdict, including returning it to `needs_review`.
+- View complete administrative audit information and raw model responses.
+- Schedule deletion, restore records during the grace period, and manage the
+  recently deleted view.
+
+## Authentication and accounts
+
+- Accounts use unique email addresses and immutable usernames.
+- There is no public sign-up.
+- Deployment configuration creates the initial admin.
+- Admins create and deactivate subsequent accounts.
+- Browser authentication uses server-managed secure cookies.
+- Without email integration, an admin performs password resets.
+- Deactivation preserves the user's historical uploads, messages, reviews, and
+  immutable username attribution.
+
+## Guideline management
+
+- There is exactly one active guideline version at a time.
+- An admin edits Markdown in the browser or imports a Markdown file.
+- The editor supports exporting Markdown for portability.
+- Unsaved edits and tests are temporary.
+- The admin can test a candidate with an uploaded JPEG or PNG and a temporary
+  chat without adding it to ordinary history.
+- Closing or refreshing the editor discards temporary test results and chat.
+- `Save and use` creates an immutable version and activates it atomically.
+- Concurrent stale saves fail with a conflict warning.
+- An admin can reactivate an older immutable version.
+- Every activation and rollback is audited.
+- Guideline changes never reprocess existing submissions automatically.
+- Every analysis displays the guideline version it used.
+
+The final Markdown grammar is not fixed. It must eventually express the
+characteristics, model instructions, and backend decision policy without
+requiring database schema changes for every characteristic change.
+
+## Live analysis
+
+1. An authenticated user selects one JPEG or PNG of at most 20 MB.
+2. The system validates and stores the image.
+3. The system creates an asynchronous, high-priority analysis job and pins the
+   active guideline version at submission time.
+4. The UI displays durable progress and polls or subscribes for completion.
+5. The worker calls the provided Qwen API, validates the result, and retries an
+   invalid response up to two times.
+6. The backend computes and stores the verdict.
+7. The UI opens the result and its shared chat.
+
+If all attempts fail, the run becomes `failed` and remains manually retryable.
+A partial or invalid analysis never becomes a successful result.
+
+## Bulk analysis
+
+- A batch accepts up to 1,000 JPEG/PNG files, each at most 20 MB.
+- Browser multi-select is supported; ZIP upload is deferred.
+- A draft batch can accept more images.
+- Once processing starts, membership is fixed.
+- Users can rename a batch, edit its notes, retry failed items, and cancel
+  pending items according to their permissions. Admins control protected
+  metadata.
+- Invalid files become per-item failures and do not block valid files.
+- Live jobs have priority over queued bulk jobs but never interrupt running
+  inference.
+- Cancelling a batch cancels pending work; running analyses finish.
+- The batch reports aggregate and per-item progress.
+- Results support filtering plus flattened CSV and lossless JSON export.
+- Email completion notification is a stretch feature, not an MVP requirement.
+
+## Analysis result
+
+Every successful analysis includes:
+
+- A short overall summary.
+- Versioned characteristic results.
+- An explanation for each result.
+- Textual evidence that refers to people, objects, locations, or whole-image
+  qualities by description.
+- Uncertainty categories and reasons, not a user-facing probability.
+- A backend-computed verdict.
+- Complete provenance described in `AI_INTEGRATION.md`.
+
+The MVP does not require bounding boxes or coordinate annotations.
+
+The exact characteristic fields and decision rules are evolving. The stable
+outer envelope and version discriminator must allow old and new results to be
+read together.
+
+## Human review
+
+- Live and bulk results with current verdict `needs_review` enter one shared
+  review tab.
+- Filters include date, uploader, batch, guideline version, and characteristic.
+- Any user, including the uploader, may resolve an unclaimed item.
+- There is no assignment workflow in the MVP.
+- Resolution requires `aligned` or `not_aligned` plus a non-empty comment.
+- The authenticated immutable username and timestamp act as the signature.
+- The first concurrent valid update wins. Stale updates receive a conflict.
+- After a regular user resolves an item, only an admin may change it.
+- An admin may change any verdict and must supply a comment.
+- If an admin returns a verdict to `needs_review`, any user may resolve it.
+- Every change is an append-only review event. Review events are never edited
+  or deleted individually.
+- Resolved items disappear from the active review queue immediately.
+- All users can see the verdict history; only admins see the complete system
+  audit log and restricted technical details.
+
+## Reanalysis and run history
+
+- Any user may explicitly reanalyze an accessible submission.
+- Retrying a failed run uses its original pinned versions.
+- Reanalyzing with current settings creates a new run using the current active
+  guideline and current prompt/schema versions.
+- Each run has its own review events and shared chat.
+- Human decisions never transfer between runs.
+- The latest successful run becomes primary and supplies the displayed current
+  verdict.
+- A newer failed run remains in history but does not replace the previous
+  successful primary run.
+- Users can open older runs, their verdict histories, and their chats.
+
+## Shared chat
+
+- Every analysis run has one shared chat visible to all users.
+- Messages show immutable username and timestamp.
+- Users cannot edit, delete, or clear individual messages.
+- Chat receives the original image, structured analysis, guideline version, and
+  relevant prior messages as context.
+- The system may summarize older context for the model while preserving every
+  original message in PostgreSQL.
+- Streaming is used when the model API supports it; otherwise the UI shows a
+  pending state.
+- Chat answers are explanatory and non-authoritative.
+- Chat can never change the stored analysis or current verdict.
+- Reanalysis requires an explicit action outside chat.
+- Chat is disabled while its parent submission is scheduled for deletion.
+
+## History and search
+
+- Every user can see every non-deleted submission, batch, analysis, verdict,
+  and shared chat.
+- History uses server-side pagination.
+- Filters include filename, current verdict, processing status, uploader, date
+  range, batch, guideline version, and failed characteristic.
+- Users can download original images.
+- Users cannot edit image metadata; admins may edit supported display metadata.
+- All timestamps are stored in UTC and rendered in the user's local timezone.
+
+## Duplicate handling
+
+- Duplicate detection initially uses SHA-256 of exact original file bytes.
+- Recompressed or otherwise byte-different photographs are not duplicates.
+- Result reuse requires matching image hash, guideline version, model version,
+  prompt-template version, and output-schema version.
+- The UI identifies a reused analysis in technical metadata.
+- Each upload still creates an independent submission, analysis record, chat,
+  review history, and deletion lifecycle.
+- A reused analysis records its origin but does not share mutable records.
+- The storage layer may keep one physical image object while active records
+  reference it. It removes the object only when no retained record needs it.
+
+## Deletion and retention
+
+- Records remain indefinitely unless an admin schedules deletion.
+- Deletion requires a reason.
+- A scheduled record immediately disappears from normal user views.
+- Admins can view and restore it from Recently Deleted for ten days.
+- Deleting a batch schedules all of that batch's submissions, analyses, review
+  events, and chats together.
+- Restoring a batch restores the group together.
+- Deleting one duplicate submission never deletes another submission.
+- After ten days, the system permanently removes image bytes, analysis text,
+  chat content, and identifying metadata that no other retained record needs.
+- A minimal tombstone remains: internal IDs, deletion reason, actor, scheduled
+  timestamp, and purge timestamp.
+
+## Input processing
+
+- Supported types are JPEG and PNG.
+- Maximum size is 20 MB per image.
+- The system verifies decoded content rather than trusting extension or MIME
+  headers.
+- It normalizes orientation, generates an inference derivative and display
+  thumbnail, and strips EXIF metadata from derivatives.
+- It preserves the original for viewing and download until permanent deletion.
+- It preserves the original filename as metadata and uses generated storage
+  keys internally.
+
+## Error handling
+
+- Failed uploads and jobs have stable error categories and safe user messages.
+- Users may retry failed analysis jobs.
+- Retrying does not mutate the failed attempt.
+- Queue and worker retries must be idempotent at the run-attempt level.
+- Model timeouts and malformed output must not create successful or partial
+  analyses.
+- Stale concurrent writes return conflicts rather than overwrite newer state.
+
+## Deferred capabilities
+
+- Development-side evaluation assets and scripts.
+- Training or fine-tuning exports.
+- Corporate single sign-on.
+- External service authentication and programmatic clients.
+- Idempotency keys for external callers.
+- Email completion notifications.
+- Webhooks and Slack notifications.
+- ZIP uploads and campaign metadata.
+- Bulk human verdict changes.
+- Multi-company or multi-brand tenancy.
+

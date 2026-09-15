@@ -1,0 +1,190 @@
+# API contract outline
+
+## Purpose and status
+
+The NestJS API supports the browser application. There is no external client
+API or API-key authentication in the MVP. The browser and API should be exposed
+through one origin when deployed.
+
+This document defines endpoint groups and conventions. Generated OpenAPI plus
+shared Zod schemas become the detailed executable contract after scaffolding.
+
+## Base conventions
+
+- Base path: `/api/v1`.
+- Transport: HTTPS outside local development.
+- Authentication: secure server-managed session cookie.
+- Request and response bodies: JSON unless uploading/downloading content.
+- Identifiers: UUID strings.
+- Timestamps: ISO 8601 UTC.
+- List navigation: page-based server-side pagination for the MVP.
+- State-changing requests: CSRF protected.
+- Concurrency: expected version supplied for protected mutable aggregates.
+
+## Response envelope
+
+Successful resource responses may return the resource directly or under a
+consistent `data` field selected during scaffolding. Do not mix conventions
+between endpoints.
+
+List responses include:
+
+```json
+{
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "page_size": 25,
+    "total_items": 0,
+    "total_pages": 0
+  }
+}
+```
+
+## Error envelope
+
+```json
+{
+  "error": {
+    "code": "REVIEW_CONFLICT",
+    "message": "The verdict changed after this page was loaded.",
+    "request_id": "uuid",
+    "field_errors": []
+  }
+}
+```
+
+Messages must be safe for users. Logs and restricted diagnostics may contain
+additional details keyed by `request_id`.
+
+Expected status codes include:
+
+| Status | Use |
+| --- | --- |
+| `200`/`201` | Successful read or creation. |
+| `202` | Durable asynchronous work accepted. |
+| `400` | Invalid request shape or state-independent validation. |
+| `401` | No valid session. |
+| `403` | Authenticated actor lacks permission. |
+| `404` | Resource unavailable to the actor. |
+| `409` | Optimistic concurrency or invalid current-state conflict. |
+| `413` | Image exceeds the upload limit. |
+| `415` | Unsupported or invalid media type. |
+| `422` | Semantic validation failed. |
+| `429` | Rate limit exceeded. |
+| `500` | Unexpected internal failure. |
+| `502`/`503` | Model or required dependency unavailable. |
+
+## Endpoint groups
+
+Names are provisional; behavior is authoritative.
+
+### Authentication
+
+- `POST /auth/login`
+- `POST /auth/logout`
+- `GET /auth/session`
+
+### Users: admin only where mutating
+
+- `GET /users`
+- `POST /users`
+- `PATCH /users/{id}` for role/status changes.
+- `POST /users/{id}/password-reset`
+
+### Guideline administration
+
+- `GET /guidelines/active`
+- `GET /guidelines/versions`
+- `GET /guidelines/versions/{id}`
+- `POST /guidelines/tests` for temporary test sessions.
+- `POST /guidelines/versions` for `Save and use`.
+- `POST /guidelines/versions/{id}/activate` for rollback/reactivation.
+- Import/export may use these resources with Markdown content negotiation.
+
+Temporary test resources must not enter ordinary submission or history lists
+and may be held only for the editor session.
+
+### Upload and live submission
+
+- `POST /uploads` creates a constrained upload intent.
+- `POST /uploads/{id}/complete` validates completion.
+- `POST /submissions` creates a live submission and analysis run.
+- `GET /submissions`
+- `GET /submissions/{id}`
+- `GET /submissions/{id}/runs`
+- `POST /submissions/{id}/reanalyze`
+- `GET /submissions/{id}/download` returns authorized download instructions.
+
+Scaffolding may combine upload and submission creation while preserving durable
+state and the 20 MB validation boundary.
+
+### Analysis runs
+
+- `GET /analysis-runs/{id}`
+- `GET /analysis-runs/{id}/status`
+- `POST /analysis-runs/{id}/retry`
+- `GET /analysis-runs/{id}/review-events`
+- `POST /analysis-runs/{id}/review-events`
+
+Review creation includes `expected_version`, target verdict, and required
+comment. The API returns `409` for stale state.
+
+### Shared chat
+
+- `GET /analysis-runs/{id}/messages`
+- `POST /analysis-runs/{id}/messages`
+- A streaming endpoint or transport may deliver assistant tokens.
+
+Messages cannot be patched or deleted individually.
+
+### Batches
+
+- `POST /batches`
+- `GET /batches`
+- `GET /batches/{id}`
+- `PATCH /batches/{id}` for permitted metadata.
+- `POST /batches/{id}/uploads`
+- `POST /batches/{id}/start`
+- `POST /batches/{id}/cancel`
+- `POST /batches/{id}/retry-failures`
+- `GET /batches/{id}/export?format=csv|json`
+
+Membership changes fail after processing starts.
+
+### Review queue and history
+
+- `GET /review-queue`
+- `GET /history`
+
+Both use server-side filtering and pagination. The exact filter grammar should
+be shared through typed contracts rather than duplicated in UI code.
+
+### Deletion: admin only
+
+- `POST /deletions` schedules deletion with a reason.
+- `GET /deletions` lists Recently Deleted.
+- `POST /deletions/{id}/restore`
+
+There is no browser endpoint that bypasses the ten-day lifecycle.
+
+### Audit: admin only
+
+- `GET /audit-events`
+
+Raw model response access, if exposed, must be a separately authorized admin
+operation and itself create an audit event.
+
+## Asynchronous behavior
+
+Creation endpoints return durable resource and run IDs before work begins.
+Browser polling must use the stored processing status, not BullMQ internals.
+Repeated status reads are safe. A browser disconnect does not cancel work.
+
+## Deferred external API
+
+Future machine clients may reuse selected `/api/v1` domain capabilities with
+scoped service credentials. That work requires stable integration
+documentation, rate limits, and idempotency keys. It must not create a second
+analysis implementation. No service credentials are implemented for the MVP.
+
