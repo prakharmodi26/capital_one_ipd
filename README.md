@@ -27,6 +27,7 @@ specification. Application scaffolding is the next implementation step.
 - BullMQ with Redis for asynchronous work.
 - S3-compatible object storage, with MinIO for local development.
 - Zod for shared runtime contracts and Sharp for image preprocessing.
+- VLLM with Qwen3 VL
 
 ## Documentation
 
