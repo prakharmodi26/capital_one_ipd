@@ -67,7 +67,8 @@ during security review rather than silently embedded in domain code.
 - Preserve the original filename only as escaped metadata.
 - Normalize orientation and strip EXIF metadata from derivatives.
 - Serve content with safe content types and disposition headers.
-- Use short-lived presigned URLs or authorized API streams for access.
+- Stream uploads and downloads through authenticated Django endpoints. The
+  React frontend never receives object-storage credentials or object keys.
 - Do not make the object-storage bucket public.
 
 ## Secrets
@@ -131,7 +132,7 @@ They must not include:
 
 - Passwords or password hashes.
 - Cookies or session secrets.
-- Image bytes or presigned URLs.
+- Image bytes or internal object-storage locations.
 - Full guideline, prompt, model response, or chat content.
 - Infrastructure credentials.
 
@@ -147,4 +148,3 @@ access control appropriate to their content.
 - Fine-grained team or campaign permissions.
 
 Adding any of these requires a threat-model and architecture update.
-

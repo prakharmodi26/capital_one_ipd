@@ -2,11 +2,12 @@
 
 ## Executive summary
 
-The MVP is a TypeScript modular monolith. It separates the web application,
-HTTP API, and background worker at process boundaries while sharing domain
-contracts, database access, and configuration in one repository. This keeps
-the first implementation understandable and deployable without creating
-premature distributed-service complexity.
+The MVP uses a React frontend and a Python/Django modular-monolith backend.
+Django REST Framework exposes the application API, and Celery runs background
+work in separate processes. The Django API and Celery workers share Python
+domain services, Django models, validation, and configuration in one
+repository. This keeps the first implementation understandable and deployable
+without creating premature distributed-service complexity.
 
 The application treats Qwen3-VL as a provided on-premises HTTP API. Model
 hosting, GPU scheduling, and model deployment are outside this system.
@@ -15,67 +16,74 @@ hosting, GPU scheduling, and model deployment are outside this system.
 
 ```mermaid
 flowchart LR
-    User[Authenticated user or admin] --> Web[Next.js web application]
-    Web --> API[NestJS API]
+    User[Authenticated user or admin] --> Web[React frontend]
+    Web --> API[Python Django REST API]
     API --> DB[(PostgreSQL)]
-    API --> Redis[(Redis)]
+    API --> Redis[(Redis and Celery broker)]
     API --> Objects[(S3-compatible storage)]
-    Worker[NestJS background worker] --> DB
+    Worker[Celery background worker] --> DB
     Worker --> Redis
     Worker --> Objects
-    Worker --> Model[Provided Qwen3-VL API]
+    Worker -->|Qwen adapter and OpenAI Python SDK| Model[Provided Qwen3-VL API]
 ```
 
 ## Repository shape
 
 ```text
-apps/
-  web/       Next.js pages, UI, and browser state
-  api/       NestJS HTTP API and domain orchestration
-  worker/    BullMQ processors and scheduled maintenance
-packages/
-  contracts/ Shared Zod schemas and TypeScript types
-  database/  Prisma schema, migrations, and database client
-  config/    Validated environment configuration
-  shared/    Small framework-independent utilities
+frontend/
+  src/          React pages, components, and browser state
+  public/       Static assets
+  vite.config   Vite development and build configuration
+backend/
+  config/       Django settings, URL routing, ASGI, Celery, and startup
+  modules/      Domain-focused Django applications
+  shared/       Cross-domain Python utilities and versioned contracts
+  manage.py     Django management entry point
 infra/
-  docker/    Container and local infrastructure configuration
+  docker/       Container and local infrastructure configuration
 ```
 
-The team may refine package names while scaffolding, but it must preserve these
+The Django API and Celery workers import the same domain modules. They run as
+separate processes but are not separate services or separate codebases. The
+team may refine package names while scaffolding, but it must preserve these
 ownership boundaries.
 
 ## Component responsibilities
 
-### Web application
+### React frontend
 
 - Renders authentication, live upload, batch, history, review, chat, and admin
   experiences.
-- Calls the API through the same origin when deployed.
-- Holds no privileged storage or database credentials.
+- Calls the Django REST API through the same origin when deployed.
+- Holds no database, Redis, model, or object-storage credentials.
+- Sends image bytes through authenticated Django endpoints. The backend owns
+  object-storage access.
 - Treats API responses as the source of truth.
 - Polls durable job status; it does not own processing state.
 
-### API
+### Django API
 
-- Authenticates sessions and enforces role permissions.
+- Uses Django and Django REST Framework for HTTP endpoints.
+- Authenticates sessions, applies CSRF protection, and enforces role
+  permissions.
 - Validates requests and owns all product state transitions.
-- Creates upload intents, submissions, batches, analysis runs, reviews, and
-  deletion requests.
-- Reads and writes PostgreSQL through the shared Prisma package.
-- Issues constrained object-storage operations.
-- Enqueues work after durable records exist.
+- Creates submissions, batches, analysis runs, reviews, and deletion requests.
+- Reads and writes PostgreSQL through the Django ORM.
+- Reads and writes image objects through an isolated storage adapter.
+- Enqueues Celery work after durable records exist.
 - Exposes a versioned `/api/v1` browser contract and generated OpenAPI schema.
 
-### Worker
+### Celery workers
 
-- Claims durable BullMQ jobs.
-- Fetches and preprocesses image inputs.
-- Calls the Qwen adapter.
-- Validates versioned model output and performs up to two repair attempts.
-- Computes verdicts using the pinned decision policy.
-- Writes immutable results and failure attempts transactionally.
-- Generates exports, thumbnails, summaries, and deletion maintenance work.
+- Claim live, bulk, chat, export, and maintenance jobs through Redis.
+- Fetch and preprocess image inputs with Pillow.
+- Call the Qwen adapter.
+- Validate versioned model output with Pydantic and perform up to two repair
+  attempts.
+- Compute verdicts using the pinned decision policy.
+- Write immutable results and failure attempts transactionally through the
+  Django ORM.
+- Generate exports, thumbnails, summaries, and deletion maintenance work.
 
 ### PostgreSQL
 
@@ -91,49 +99,54 @@ derivatives, thumbnails, and generated export files. MinIO provides the local
 development implementation. PostgreSQL stores generated keys and metadata, not
 image bytes.
 
-### Redis and BullMQ
+The React frontend does not access object storage directly. Django streams or
+proxies authorized uploads and downloads through the storage adapter. A future
+direct-storage optimization requires an explicit architecture update.
 
-Redis holds BullMQ coordination, job leases, short-lived cache entries, and
-rate-limit state. PostgreSQL remains authoritative. Rebuilding Redis must not
-destroy product records or make completed work disappear.
+### Redis and Celery
+
+Redis acts as the Celery broker and holds job coordination, leases, short-lived
+cache entries, and rate-limit state. PostgreSQL remains authoritative.
+Rebuilding Redis must not destroy product records or make completed work
+disappear.
 
 ### Qwen adapter
 
-One adapter owns model endpoint configuration, authentication, timeouts,
-request mapping, response mapping, and streaming support. Domain services do
-not depend on provider-specific response shapes.
+One Python adapter owns model endpoint configuration, authentication, timeouts,
+request mapping, response mapping, and streaming support. The adapter uses the
+OpenAI Python SDK with the provided Qwen3-VL endpoint's OpenAI-compatible base
+URL and credentials. It does not call OpenAI-hosted models. Domain services do
+not depend on SDK-specific response objects.
 
 ## Core data flow
 
 ```mermaid
 sequenceDiagram
-    participant B as Browser
-    participant A as API
+    participant B as React frontend
+    participant A as Django REST API
     participant S as Object storage
-    participant Q as Redis/BullMQ
-    participant W as Worker
+    participant Q as Redis/Celery
+    participant W as Celery worker
     participant M as Qwen API
     participant D as PostgreSQL
 
-    B->>A: Create upload/submission
+    B->>A: Upload image and create submission
+    A->>S: Store or reference original image
     A->>D: Pin active versions and create pending run
-    A-->>B: Upload instructions and run ID
-    B->>S: Upload image
-    B->>A: Confirm upload
     A->>Q: Enqueue analysis
+    A-->>B: Return submission and run IDs
     W->>Q: Claim job
     W->>S: Read image
-    W->>M: Analyze image with pinned instructions
-    M-->>W: Structured response
+    W->>M: Analyze through adapter and OpenAI Python SDK
+    M-->>W: Return structured response
     W->>W: Validate and compute verdict
     W->>D: Commit result and audit state
-    B->>A: Poll run status
-    A-->>B: Completed analysis
+    B->>A: Poll current run status
+    A-->>B: Return completed analysis
 ```
 
-Upload transport may be implemented through short-lived presigned URLs or API
-streaming. The domain contract must not depend on that transport. Presigned
-uploads are preferred for large bulk jobs.
+The backend owns upload and download transport. Image bytes never pass through
+Redis, PostgreSQL, or queue payloads.
 
 ## Analysis pipeline
 
@@ -155,12 +168,13 @@ preempted.
 
 ## Consistency and concurrency
 
-- Use PostgreSQL transactions for state transitions and audit events.
+- Use Django transaction blocks and PostgreSQL constraints for state
+  transitions and audit events.
 - Use optimistic version columns for guidelines, reviews, and mutable batch
   metadata.
 - Create outbox-style queue intents in the same transaction as durable state,
   or use an equivalent recovery mechanism, so a process crash cannot lose work.
-- Give every worker operation an idempotent run/attempt key.
+- Give every Celery operation an idempotent run and attempt key.
 - Never rely on a browser request remaining connected for analysis completion.
 - Lock or compare versions before setting a new primary run.
 
@@ -168,18 +182,22 @@ preempted.
 
 | Area | Choice | Reason |
 | --- | --- | --- |
-| Language | TypeScript | One language across web, API, worker, and contracts. |
-| Web | Next.js | Mature React application framework. |
-| API/worker | NestJS | Explicit modules, dependency injection, validation, and testing. |
-| ORM | Prisma | Typed PostgreSQL access and versioned migrations. |
-| Database | PostgreSQL | Transactions, constraints, JSONB, and strong audit support. |
-| Queue | BullMQ and Redis | Priorities, retries, progress, cancellation, and Node support. |
-| Files | S3-compatible storage | Durable object lifecycle independent of the database. |
-| Local files | MinIO | Production-compatible local object-storage API. |
-| Contracts | Zod | Shared runtime validation and static types. |
-| Image processing | Sharp | Decoding, orientation, metadata removal, and derivatives. |
-| Browser tests | Playwright | Cross-browser end-to-end coverage. |
-| Containers | Docker Compose | Reproducible local multi-process environment. |
+| Web interface | React with Vite | Provides the interactive browser interface and a focused development/build workflow. |
+| Backend language | Python | Provides one backend language for HTTP, domain logic, workers, image processing, and model integration. |
+| API | Django and Django REST Framework | Provide authentication, CSRF protection, ORM integration, validation, administration, and versioned REST endpoints. |
+| Worker | Celery | Supports asynchronous tasks, priorities, retries, progress, cancellation, and scheduled maintenance. |
+| ORM and migrations | Django ORM and Django migrations | Keep database models and reviewed schema changes in the Python application. |
+| Database | PostgreSQL | Provides transactions, constraints, JSONB, and strong audit support. |
+| Queue broker | Redis | Coordinates Celery jobs and transient state while PostgreSQL remains authoritative. |
+| Files | S3-compatible storage | Keeps durable image and export lifecycles independent of the database. |
+| Local files | MinIO | Provides a production-compatible local object-storage API. |
+| Model contracts | Pydantic | Validates versioned Qwen requests and structured responses at runtime. |
+| AI client | OpenAI Python SDK | Calls the provided Qwen3-VL endpoint through its OpenAI-compatible API format. |
+| AI boundary | Provider-neutral Python adapter | Isolates SDK objects, endpoint configuration, error mapping, and model-specific request details from domain services. |
+| Image processing | Pillow | Decodes images, normalizes orientation, removes derivative metadata, and creates thumbnails. |
+| API documentation | drf-spectacular | Generates OpenAPI documentation from Django REST Framework endpoints. |
+| Python tests | pytest and pytest-django | Cover domain logic, Django integration, permissions, and state transitions. |
+| Containers | Docker Compose | Provides a reproducible local multi-process environment. |
 
 Pin concrete supported versions during scaffolding. Do not adopt a release
 candidate without an explicit decision.
@@ -188,11 +206,11 @@ candidate without an explicit decision.
 
 The deployment contains independently scalable containers for:
 
-- Web.
-- API.
-- High-priority live worker.
-- Bulk worker.
-- Maintenance worker or scheduled worker process.
+- React static assets and web entry point.
+- Django REST API served through an ASGI-capable production server.
+- High-priority live Celery workers.
+- Bulk Celery workers.
+- Celery maintenance workers and scheduler.
 
 PostgreSQL, Redis, object storage, and the provided model API are configured
 dependencies. Docker Compose supports local development. Production topology,
@@ -200,7 +218,7 @@ orchestration, and GPU infrastructure are outside the current specification.
 
 ## Observability
 
-- Correlate HTTP requests, submissions, runs, queue jobs, and model calls with
+- Correlate HTTP requests, submissions, runs, Celery jobs, and model calls with
   generated identifiers.
 - Emit structured logs without image bytes, cookies, passwords, secrets, chat
   bodies, or full model payloads.
@@ -210,10 +228,10 @@ orchestration, and GPU infrastructure are outside the current specification.
 
 ## Scaling path
 
-The MVP can scale horizontally by adding stateless API containers and separate
-worker pools. Queue priority protects live latency while bulk workers consume
-remaining capacity. PostgreSQL and object storage remain shared authoritative
-services.
+The MVP can scale horizontally by adding stateless Django API containers and
+separate Celery worker pools. Queue priority protects live latency while bulk
+workers consume remaining capacity. PostgreSQL and object storage remain shared
+authoritative services.
 
 Split a component into a separate service only after measured load or ownership
 boundaries justify the operational cost. Keep the model adapter isolated so a
@@ -222,9 +240,8 @@ provider or protocol change does not require a domain rewrite.
 ## Architecture boundaries
 
 - No multi-tenant abstractions are required for the MVP.
-- No database access from client components.
-- No model provider objects outside the adapter.
+- No database or object-storage access from the React frontend.
+- No model provider objects outside the Python adapter.
 - No final verdict mutation without a review event.
 - No deletion through ad hoc object-storage operations.
 - No use of Redis as the only record of a job or decision.
-

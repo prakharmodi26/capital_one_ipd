@@ -2,10 +2,13 @@
 
 ## Scope
 
-The application consumes a provided on-premises Qwen3-VL-compatible API. The
-application team owns request construction, validation, verdict calculation,
-retry behavior, provenance, and user experience. It does not own model hosting,
-GPU infrastructure, training, or fine-tuning.
+The application consumes a provided on-premises Qwen3-VL-compatible API through
+the OpenAI Python SDK. The SDK is configured with the provided endpoint's
+OpenAI-compatible base URL, credentials, and model identifier; the application
+does not call OpenAI-hosted models. The application team owns request
+construction, validation, verdict calculation, retry behavior, provenance, and
+user experience. It does not own model hosting, GPU infrastructure, training,
+or fine-tuning.
 
 ## Contract status
 
@@ -36,11 +39,15 @@ is used in stored production results.
 
 Define a provider-neutral adapter with operations equivalent to:
 
-```typescript
-interface VisionModelAdapter {
-  analyze(input: AnalysisModelInput): Promise<RawModelResult>;
-  chat(input: ChatModelInput): AsyncIterable<ChatChunk> | Promise<ChatResult>;
-}
+```python
+from collections.abc import AsyncIterator
+from typing import Protocol
+
+
+class VisionModelAdapter(Protocol):
+    async def analyze(self, input: AnalysisModelInput) -> RawModelResult: ...
+
+    def chat(self, input: ChatModelInput) -> AsyncIterator[ChatChunk]: ...
 ```
 
 The final interface may differ, but it must isolate:
@@ -53,8 +60,21 @@ The final interface may differ, but it must isolate:
 - Provider error mapping.
 - Usage metadata.
 
-The domain layer consumes normalized adapter results, not provider-specific
-objects.
+The production implementation uses the OpenAI Python SDK behind this adapter.
+The domain layer consumes normalized adapter results, not SDK-specific objects.
+If the provided endpoint varies from the OpenAI-compatible contract, only the
+adapter's transport mapping changes.
+
+Configuration must provide these values outside source control:
+
+- Qwen API base URL.
+- Qwen API credential.
+- Qwen model identifier.
+- Request timeout and retry limits.
+
+Before implementation, confirm the provided endpoint's supported operation,
+image-input format, structured-output behavior, streaming behavior, and rate
+limits. The adapter must use the operation supported by that endpoint.
 
 ## Prompt composition
 
@@ -121,7 +141,7 @@ general mechanism agreed during implementation. Regardless of grammar:
 
 - The policy is deterministic for a validated result.
 - The policy is versioned and stored or reproducibly referenced.
-- The frontend never calculates the verdict.
+- The browser never calculates the verdict.
 - Unhandled uncertainty takes the conservative path to `needs_review`.
 - A policy error fails the run rather than silently approving the image.
 
@@ -207,6 +227,7 @@ safe error categories, not full prompts, images, chat bodies, or responses.
 
 - Use deterministic adapter fixtures for valid, invalid, missing, duplicate,
   timeout, and server-error responses.
+- Mock the OpenAI Python SDK at the adapter boundary.
 - Contract-test every supported schema version.
 - Verify the backend policy independently from model calls.
 - Verify repair stops after two attempts.
@@ -216,4 +237,3 @@ safe error categories, not full prompts, images, chat bodies, or responses.
 
 Evaluation datasets and model-quality measurement are development work after
 the MVP. They are not runtime database features.
-

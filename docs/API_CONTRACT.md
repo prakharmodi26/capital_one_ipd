@@ -2,12 +2,13 @@
 
 ## Purpose and status
 
-The NestJS API supports the browser application. There is no external client
-API or API-key authentication in the MVP. The browser and API should be exposed
-through one origin when deployed.
+The Django REST Framework API supports the React browser application. There is
+no external client API or API-key authentication in the MVP. The frontend and
+API use one origin when deployed.
 
-This document defines endpoint groups and conventions. Generated OpenAPI plus
-shared Zod schemas become the detailed executable contract after scaffolding.
+This document defines endpoint groups and conventions. Django REST Framework
+serializers, Pydantic model-integration schemas, and generated OpenAPI become
+the detailed executable contract after scaffolding.
 
 ## Base conventions
 
@@ -107,17 +108,18 @@ and may be held only for the editor session.
 
 ### Upload and live submission
 
-- `POST /uploads` creates a constrained upload intent.
-- `POST /uploads/{id}/complete` validates completion.
+- `POST /uploads` accepts an authenticated multipart JPEG or PNG upload,
+  validates the decoded image, stores it through the backend storage adapter,
+  and creates an upload record.
 - `POST /submissions` creates a live submission and analysis run.
 - `GET /submissions`
 - `GET /submissions/{id}`
 - `GET /submissions/{id}/runs`
 - `POST /submissions/{id}/reanalyze`
-- `GET /submissions/{id}/download` returns authorized download instructions.
+- `GET /submissions/{id}/download` streams an authorized original download.
 
 Scaffolding may combine upload and submission creation while preserving durable
-state and the 20 MB validation boundary.
+state, authenticated backend storage access, and the 20 MB validation boundary.
 
 ### Analysis runs
 
@@ -157,8 +159,9 @@ Membership changes fail after processing starts.
 - `GET /review-queue`
 - `GET /history`
 
-Both use server-side filtering and pagination. The exact filter grammar should
-be shared through typed contracts rather than duplicated in UI code.
+Both use server-side filtering and pagination. The backend owns the filter
+grammar and publishes it through OpenAPI rather than duplicating it in the
+React frontend.
 
 ### Deletion: admin only
 
@@ -178,7 +181,8 @@ operation and itself create an audit event.
 ## Asynchronous behavior
 
 Creation endpoints return durable resource and run IDs before work begins.
-Browser polling must use the stored processing status, not BullMQ internals.
+Browser polling must use the stored processing status, not Celery or Redis
+internals.
 Repeated status reads are safe. A browser disconnect does not cancel work.
 
 ## Deferred external API
@@ -187,4 +191,3 @@ Future machine clients may reuse selected `/api/v1` domain capabilities with
 scoped service credentials. That work requires stable integration
 documentation, rate limits, and idempotency keys. It must not create a second
 analysis implementation. No service credentials are implemented for the MVP.
-

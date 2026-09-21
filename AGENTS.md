@@ -38,15 +38,17 @@ non-code files, or when graph results are insufficient.
 
 ## Architecture rules
 
-- Build a TypeScript modular monolith with `apps/web`, `apps/api`, and
-  `apps/worker`; share contracts and infrastructure through `packages/`.
+- Build a React frontend and a Python/Django modular-monolith backend. Run the
+  Django API and Celery workers as separate processes that share Python domain
+  modules, Django models, validation, and configuration.
 - The API and worker own all database and object-storage access. The web app
   must not access PostgreSQL or object storage with privileged credentials.
-- Use Prisma migrations for every schema change. Never use runtime schema sync
+- Use Django migrations for every schema change. Never use runtime schema sync
   or manual production changes.
 - Store image bytes in S3-compatible object storage, never in PostgreSQL.
 - Treat Redis as transient coordination infrastructure, not durable truth.
-- Treat the provided Qwen API as an external dependency behind an adapter.
+- Access the provided Qwen API through the OpenAI Python SDK behind a
+  provider-neutral Python adapter. Do not use OpenAI-hosted models.
 - Keep live and bulk analysis on one pipeline. Live work has queue priority.
 - Do not introduce microservices, external API keys, model hosting, or an
   evaluation subsystem without an accepted architecture decision.
@@ -87,8 +89,8 @@ non-code files, or when graph results are insufficient.
 
 ## Implementation and verification
 
-- Keep HTTP controllers, queue processors, and UI components thin. Put domain
-  rules in testable services and shared contracts.
+- Keep React components, Django views, serializers, and Celery tasks thin. Put
+  domain rules in testable Python services and versioned contracts.
 - Prefer explicit state machines and transactions over implicit side effects.
 - Add tests for permission boundaries, state transitions, concurrency,
   deletion, retries, deduplication, and schema validation.

@@ -14,13 +14,16 @@ This plan defines sequencing. It does not override the product specification.
 
 ### Deliverables
 
-- pnpm workspace and TypeScript configuration.
-- `apps/web`, `apps/api`, and `apps/worker` scaffolds.
-- Shared `contracts`, `database`, and `config` packages.
+- Python project configuration and dependency locking.
+- React/Vite frontend and Python/Django backend scaffolding.
+- Domain-focused Django applications and shared Python modules.
+- Django REST Framework, Celery, Pydantic, Pillow, OpenAI Python SDK, and pytest
+  foundations.
 - Docker Compose with PostgreSQL, Redis, and MinIO.
-- Prisma baseline migration.
+- Django baseline migrations.
 - Validated environment configuration and `.env.example`.
-- Linting, formatting, unit-test, type-check, and build scripts.
+- Python linting, formatting, unit-test, migration-check, and React/Vite build
+  scripts.
 - Continuous integration running repository checks.
 - Health/readiness endpoints and structured logging foundation.
 
@@ -78,8 +81,8 @@ This plan defines sequencing. It does not override the product specification.
 - JPEG/PNG upload with 20 MB validation.
 - Object storage, SHA-256, metadata, thumbnail, and inference derivative.
 - Submission and analysis-run state machine.
-- BullMQ high-priority live queue.
-- Qwen adapter with deterministic test stub.
+- Celery high-priority live queue through Redis.
+- Qwen adapter using the OpenAI Python SDK, with a deterministic test stub.
 - Structured-output validation and two repair attempts.
 - Backend decision-policy execution.
 - Result page, provenance view, status polling, and original download.
@@ -187,4 +190,3 @@ The MVP is complete when all included product behaviors are implemented, the
 critical end-to-end workflows pass in a Dockerized environment, permission and
 concurrency boundaries are tested, and the documentation matches the shipped
 behavior. Deferred features do not block MVP completion.
-

@@ -11,8 +11,8 @@
 - Use optimistic version fields on mutable aggregates.
 - Store object keys and metadata in PostgreSQL; store bytes in object storage.
 
-The Prisma schema becomes the executable database authority after scaffolding.
-This document defines required semantics and ownership.
+The Django models and migrations become the executable database authority after
+scaffolding. This document defines required semantics and ownership.
 
 ## Entity overview
 
@@ -92,8 +92,9 @@ Represents reusable physical content:
 - MIME type, size, width, height, and normalized orientation metadata.
 - Creation and final purge state.
 
-Do not expose object keys as stable public URLs. Generate short-lived access.
-Physical deletion occurs only when no retained submission references the blob.
+Do not expose object keys as public URLs. Serve image content through authorized
+Django endpoints. Physical deletion occurs only when no retained submission
+references the blob.
 
 ### Submission
 
@@ -260,6 +261,6 @@ values to represent processing state.
 - A purge cannot remove a blob referenced by a retained submission.
 - Restricted raw response access enforced in the API.
 
-Advanced PostgreSQL constraints that Prisma cannot express directly belong in
-reviewed SQL migrations, not application-only assumptions.
-
+Advanced PostgreSQL constraints that the Django migration API cannot express
+directly belong in reviewed `RunSQL` migrations, not application-only
+assumptions.

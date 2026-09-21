@@ -20,13 +20,15 @@ specification. Application scaffolding is the next implementation step.
 
 ## Chosen stack
 
-- TypeScript monorepo managed with pnpm workspaces.
-- Next.js for the web application.
-- NestJS for the API and background worker.
-- Prisma ORM with PostgreSQL.
-- BullMQ with Redis for asynchronous work.
+- React with Vite for the browser application.
+- Python with Django and Django REST Framework for the backend API.
+- Celery with Redis for asynchronous workers and scheduled maintenance.
+- Django ORM and Django migrations with PostgreSQL.
 - S3-compatible object storage, with MinIO for local development.
-- Zod for shared runtime contracts and Sharp for image preprocessing.
+- Pydantic for versioned model contracts and Pillow for image processing.
+- OpenAI Python SDK behind a provider-neutral adapter for the provided
+  Qwen3-VL endpoint.
+- pytest and pytest-django for backend automated testing.
 
 ## Documentation
 
@@ -53,4 +55,3 @@ the team builds and tests the MVP.
 
 Evaluation datasets, fine-tuning, corporate SSO, external clients, webhooks,
 email notifications, ZIP uploads, and multi-brand tenancy are outside the MVP.
-

@@ -17,7 +17,7 @@ agree.
 - Keep changes scoped to one coherent outcome.
 - Do not mix product changes with unrelated refactors.
 - Add dependencies only when they have a clear owner and documented purpose.
-- Add a Prisma migration for every database schema change.
+- Add a Django migration for every database schema change.
 - Never edit a migration that may have run in another environment.
 - Preserve backward readability for stored analysis results through explicit
   schema versions and adapters.
@@ -60,4 +60,3 @@ adapter stub with success, malformed-response, timeout, and failure fixtures.
 - [ ] Logs exclude secrets and sensitive payloads.
 - [ ] Relevant documentation is updated.
 - [ ] No evolving contract is presented as finalized without team agreement.
-
