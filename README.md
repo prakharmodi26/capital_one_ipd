@@ -28,6 +28,8 @@ specification. Application scaffolding is the next implementation step.
 - Pydantic for versioned model contracts and Pillow for image processing.
 - OpenAI Python SDK behind a provider-neutral adapter for the provided
   Qwen3-VL endpoint.
+- vLLM as the externally managed serving layer for the provided Qwen3-VL
+  endpoint.
 - pytest and pytest-django for backend automated testing.
 
 ## Documentation

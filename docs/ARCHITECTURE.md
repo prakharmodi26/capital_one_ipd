@@ -9,8 +9,9 @@ domain services, Django models, validation, and configuration in one
 repository. This keeps the first implementation understandable and deployable
 without creating premature distributed-service complexity.
 
-The application treats Qwen3-VL as a provided on-premises HTTP API. Model
-hosting, GPU scheduling, and model deployment are outside this system.
+The application treats Qwen3-VL, served through a provided on-premises vLLM
+deployment, as an external HTTP API. Model hosting, GPU scheduling, and model
+deployment are outside this system.
 
 ## System context
 
@@ -24,7 +25,7 @@ flowchart LR
     Worker[Celery background worker] --> DB
     Worker --> Redis
     Worker --> Objects
-    Worker -->|Qwen adapter and OpenAI Python SDK| Model[Provided Qwen3-VL API]
+    Worker -->|Qwen adapter and OpenAI Python SDK| Model[Provided vLLM and Qwen3-VL API]
 ```
 
 ## Repository shape
@@ -194,6 +195,7 @@ preempted.
 | Model contracts | Pydantic | Validates versioned Qwen requests and structured responses at runtime. |
 | AI client | OpenAI Python SDK | Calls the provided Qwen3-VL endpoint through its OpenAI-compatible API format. |
 | AI boundary | Provider-neutral Python adapter | Isolates SDK objects, endpoint configuration, error mapping, and model-specific request details from domain services. |
+| Model serving | Provided vLLM deployment with Qwen3-VL | Supplies the external OpenAI-compatible vision-model endpoint without making model hosting part of the application. |
 | Image processing | Pillow | Decodes images, normalizes orientation, removes derivative metadata, and creates thumbnails. |
 | API documentation | drf-spectacular | Generates OpenAPI documentation from Django REST Framework endpoints. |
 | Python tests | pytest and pytest-django | Cover domain logic, Django integration, permissions, and state transitions. |
@@ -212,9 +214,10 @@ The deployment contains independently scalable containers for:
 - Bulk Celery workers.
 - Celery maintenance workers and scheduler.
 
-PostgreSQL, Redis, object storage, and the provided model API are configured
-dependencies. Docker Compose supports local development. Production topology,
-orchestration, and GPU infrastructure are outside the current specification.
+PostgreSQL, Redis, object storage, and the provided vLLM/Qwen3-VL API are
+configured dependencies. Docker Compose supports local development. Production
+topology, orchestration, and GPU infrastructure are outside the current
+specification.
 
 ## Observability
 

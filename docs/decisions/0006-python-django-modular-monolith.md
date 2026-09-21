@@ -29,6 +29,7 @@ Use a Python and Django modular monolith with these boundaries:
 - S3-compatible object storage, with MinIO for local development.
 - The OpenAI Python SDK behind a provider-neutral Python adapter for the
   supplied Qwen3-VL endpoint's OpenAI-compatible API.
+- A provided, externally managed vLLM deployment for serving Qwen3-VL.
 
 Run the Django API and Celery workers as independently scalable processes that
 import the same domain modules. The React frontend sends uploads through

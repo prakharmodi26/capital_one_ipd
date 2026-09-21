@@ -2,13 +2,13 @@
 
 ## Scope
 
-The application consumes a provided on-premises Qwen3-VL-compatible API through
-the OpenAI Python SDK. The SDK is configured with the provided endpoint's
-OpenAI-compatible base URL, credentials, and model identifier; the application
-does not call OpenAI-hosted models. The application team owns request
-construction, validation, verdict calculation, retry behavior, provenance, and
-user experience. It does not own model hosting, GPU infrastructure, training,
-or fine-tuning.
+The application consumes a provided on-premises Qwen3-VL API served through
+vLLM. It calls the endpoint through the OpenAI Python SDK. The SDK is configured
+with the provided endpoint's OpenAI-compatible base URL, credentials, and model
+identifier; the application does not call OpenAI-hosted models. The application
+team owns request construction, validation, verdict calculation, retry
+behavior, provenance, and user experience. It does not own model hosting, GPU
+infrastructure, training, or fine-tuning.
 
 ## Contract status
 
