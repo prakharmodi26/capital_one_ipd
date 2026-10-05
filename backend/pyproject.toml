@@ -1,0 +1,39 @@
+[project]
+name = "brand-photo-backend"
+version = "0.1.0"
+description = "Django API and Celery workers for the brand photo analysis app"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.16",
+    "drf-spectacular>=0.30.0",
+    "psycopg[binary]>=3.3.6",
+    "pydantic-settings>=2.15.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+testpaths = ["tests", "modules"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-django>=4.14.0",
+    "pytest-env>=1.7.1",
+    "ruff>=0.16.10",
+]
+
+[tool.pytest_env]
+DJANGO_SECRET_KEY = "test-secret-key-not-for-production"
+POSTGRES_DB = "brandphoto"
+POSTGRES_USER = "brandphoto"
+POSTGRES_PASSWORD = "test-password"
