@@ -56,9 +56,10 @@ preserve readable attribution if future policy changes.
 
 ### Session
 
-Stores a hash or identifier for a server-managed browser session, user ID,
-creation time, expiry, revocation time, and safe client metadata. Never store
-the raw cookie secret.
+Sessions use Django's built-in database-backed session framework
+(`django.contrib.sessions`): server-managed, rotated on sign-in, and expiring.
+Deactivating a user deletes that user's session rows. There is no separate
+Session entity.
 
 ### GuidelineVersion
 
