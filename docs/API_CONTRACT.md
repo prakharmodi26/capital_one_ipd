@@ -24,9 +24,11 @@ the detailed executable contract after scaffolding.
 
 ## Response envelope
 
-Successful resource responses may return the resource directly or under a
-consistent `data` field selected during scaffolding. Do not mix conventions
-between endpoints.
+Successful responses are always wrapped: a single resource returns
+`{"data": {...}}` and a list returns `{"data": [...], "pagination": {...}}`.
+`GET /api/v1/health` is the one exception and returns a bare `{"status": "ok"}`.
+Every response carries an `X-Request-ID` header (a client-supplied value is
+kept only if it is a valid UUID).
 
 List responses include:
 
