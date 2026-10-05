@@ -42,6 +42,11 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "modules.accounts",
+    "modules.guidelines",
+    "modules.submissions",
+    "modules.analysis",
+    "modules.reviews",
+    "modules.audit",
     "rest_framework",
     "drf_spectacular",
 ]

@@ -24,6 +24,7 @@ extend-exclude = ["**/migrations/*.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "DJ"]
+ignore = ["DJ008"]  # __str__ only where it aids the admin or debugging
 
 [dependency-groups]
 dev = [
