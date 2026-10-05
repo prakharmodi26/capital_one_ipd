@@ -127,6 +127,8 @@ One independent analysis of a submission:
 - Decision-policy version and snapshot/reference.
 - Requested and returned model identifier/version.
 - Model request parameters safe for storage.
+- Measurement-pack version, measurement values, the whitelisted metadata used,
+  and the subject-grounding result (internal, not displayed).
 - Validated versioned result document.
 - Backend-computed verdict.
 - Current effective verdict or enough information to derive it efficiently.

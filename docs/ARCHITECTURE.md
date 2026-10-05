@@ -13,6 +13,10 @@ The application treats Qwen3-VL, served through a provided on-premises vLLM
 deployment, as an external HTTP API. Model hosting, GPU scheduling, and model
 deployment are outside this system.
 
+Workers also run a code-only measurement stage (Pillow, NumPy, OpenCV,
+scikit-image) around a subject-grounding call, and pass the results to the
+analysis call. `VISUAL_ANALYSIS.md` defines this stage. It adds no service.
+
 ## System context
 
 ```mermaid
@@ -77,10 +81,12 @@ ownership boundaries.
 ### Celery workers
 
 - Claim live, bulk, chat, export, and maintenance jobs through Redis.
-- Fetch and preprocess image inputs with Pillow.
-- Call the Qwen adapter.
+- Fetch and preprocess image inputs, extract whitelisted metadata, and compute
+  the measurement pack (`VISUAL_ANALYSIS.md`).
+- Call the Qwen adapter for subject grounding and for analysis.
 - Validate versioned model output with Pydantic and perform up to two repair
   attempts.
+- Sanitize output and cross-check it against the measurements.
 - Compute verdicts using the pinned decision policy.
 - Write immutable results and failure attempts transactionally through the
   Django ORM.
@@ -114,7 +120,8 @@ disappear.
 ### Qwen adapter
 
 One Python adapter owns model endpoint configuration, authentication, timeouts,
-request mapping, response mapping, and streaming support. The adapter uses the
+request mapping, response mapping, and streaming support. It serves three request
+types: subject grounding, analysis, and chat. The adapter uses the
 OpenAI Python SDK with the provided Qwen3-VL endpoint's OpenAI-compatible base
 URL and credentials. It does not call OpenAI-hosted models. Domain services do
 not depend on SDK-specific response objects.
@@ -138,9 +145,13 @@ sequenceDiagram
     A-->>B: Return submission and run IDs
     W->>Q: Claim job
     W->>S: Read image
-    W->>M: Analyze through adapter and OpenAI Python SDK
+    W->>W: Extract metadata and run measurement pass A
+    W->>M: Ground the subject through the adapter
+    M-->>W: Return subject box and label
+    W->>W: Run measurement pass B
+    W->>M: Analyze with measurements and metadata
     M-->>W: Return structured response
-    W->>W: Validate and compute verdict
+    W->>W: Validate, cross-check, and compute verdict
     W->>D: Commit result and audit state
     B->>A: Poll current run status
     A-->>B: Return completed analysis
@@ -157,12 +168,16 @@ Live and bulk submissions use one pipeline:
 2. Store or reference the original by exact content hash.
 3. Create an independent submission and pinned analysis run.
 4. Reuse an eligible immutable result or enqueue inference.
-5. Normalize the image and strip derivative EXIF data.
-6. Render the pinned guideline and prompt template.
-7. Call Qwen and validate the versioned response.
-8. Retry invalid output up to two times.
-9. Apply the pinned backend decision policy.
-10. Commit the successful run or immutable failure attempt.
+5. Extract whitelisted metadata from the original.
+6. Normalize the image and strip derivative EXIF data.
+7. Call Qwen for subject grounding while computing measurement pass A, then run
+   pass B with the subject box.
+8. Render the pinned guideline and prompt template with the measurements.
+9. Call Qwen for analysis and validate the versioned response.
+10. Retry invalid output up to two times.
+11. Sanitize the output and cross-check it against the measurements.
+12. Apply the pinned backend decision policy.
+13. Commit the successful run or immutable failure attempt.
 
 Live jobs receive higher queue priority than bulk jobs. Running work is never
 preempted.
@@ -196,7 +211,10 @@ preempted.
 | AI client | OpenAI Python SDK | Calls the provided Qwen3-VL endpoint through its OpenAI-compatible API format. |
 | AI boundary | Provider-neutral Python adapter | Isolates SDK objects, endpoint configuration, error mapping, and model-specific request details from domain services. |
 | Model serving | Provided vLLM deployment with Qwen3-VL | Supplies the external OpenAI-compatible vision-model endpoint without making model hosting part of the application. |
-| Image processing | Pillow | Decodes images, normalizes orientation, removes derivative metadata, and creates thumbnails. |
+| Image processing | Pillow | Decodes images, normalizes orientation, reads whitelisted metadata, removes derivative metadata, and creates thumbnails. |
+| Numeric analysis | NumPy | Computes luminance, tone, balance, and colorfulness statistics. |
+| Computer vision | OpenCV (`opencv-contrib-python-headless`) | Computes sharpness, noise, edge density, dominant colors, saliency, and line angles. |
+| Color science | scikit-image | Converts to Lab and computes ΔE2000, chroma, and color cast. |
 | API documentation | drf-spectacular | Generates OpenAPI documentation from Django REST Framework endpoints. |
 | Python tests | pytest and pytest-django | Cover domain logic, Django integration, permissions, and state transitions. |
 | Containers | Docker Compose | Provides a reproducible local multi-process environment. |
@@ -245,6 +263,8 @@ provider or protocol change does not require a domain rewrite.
 - No multi-tenant abstractions are required for the MVP.
 - No database or object-storage access from the React frontend.
 - No model provider objects outside the Python adapter.
+- No additional model-hosting service in the MVP. A specialist model, such as a
+  subject detector, requires an accepted decision record.
 - No final verdict mutation without a review event.
 - No deletion through ad hoc object-storage operations.
 - No use of Redis as the only record of a job or decision.

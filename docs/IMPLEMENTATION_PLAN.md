@@ -17,8 +17,8 @@ This plan defines sequencing. It does not override the product specification.
 - Python project configuration and dependency locking.
 - React/Vite frontend and Python/Django backend scaffolding.
 - Domain-focused Django applications and shared Python modules.
-- Django REST Framework, Celery, Pydantic, Pillow, OpenAI Python SDK, and pytest
-  foundations.
+- Django REST Framework, Celery, Pydantic, Pillow, NumPy, OpenCV, scikit-image,
+  OpenAI Python SDK, and pytest foundations.
 - Docker Compose with PostgreSQL, Redis, and MinIO.
 - Django baseline migrations.
 - Validated environment configuration and `.env.example`.
@@ -83,7 +83,11 @@ This plan defines sequencing. It does not override the product specification.
 - Submission and analysis-run state machine.
 - Celery high-priority live queue through Redis.
 - Qwen adapter using the OpenAI Python SDK, with a deterministic test stub.
+- Whitelisted metadata extraction and the versioned measurement pack
+  (`VISUAL_ANALYSIS.md`), tested on fixture images.
+- Subject-grounding call feeding measurement pass B.
 - Structured-output validation and two repair attempts.
+- Output sanitization and cross-checks against the measurements.
 - Backend decision-policy execution.
 - Result page, provenance view, status polling, and original download.
 - Manual retry and exact-result reuse.
@@ -92,6 +96,8 @@ This plan defines sequencing. It does not override the product specification.
 
 - Browser disconnects do not lose submitted work.
 - Invalid model output cannot become a successful analysis.
+- A model judgment that contradicts a measurement produces `needs_review`.
+- Free-text image metadata never reaches a prompt.
 - Result reuse requires every specified version match.
 - Duplicate submissions retain independent history.
 - A failed newer run does not replace a successful primary run.
@@ -163,7 +169,10 @@ This plan defines sequencing. It does not override the product specification.
 ## Deferred work
 
 - Email notifications.
-- Development-side evaluation suite and datasets.
+- Development-side evaluation suite and datasets (`VISUAL_ANALYSIS.md` lists
+  the planned datasets and tests).
+- Perspective assessment, a specialist subject-detector cross-check, and
+  AI-provenance (C2PA) reading.
 - Model training or fine-tuning.
 - Corporate single sign-on.
 - External service credentials and integration documentation.

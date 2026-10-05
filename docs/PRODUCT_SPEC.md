@@ -42,6 +42,10 @@ campaigns, or trigger downstream actions.
 - Publishing images or integrating with a content-publishing workflow.
 - Corporate single sign-on or external machine clients in the MVP.
 - Private chats, coordinate annotations, videos, PDFs, GIFs, or HEIC files.
+- Judgments that need more than one image or outside context: campaign-level
+  color rhythm, image sourcing and licensing, the live-event exception, and
+  representation of customers.
+- Inferring protected traits such as race, gender, or age from faces.
 - Email or Slack notifications in the MVP.
 - Webhooks, ZIP uploads, or bulk verdict overrides.
 
@@ -165,11 +169,15 @@ Every successful analysis includes:
 - An explanation for each result.
 - Textual evidence that refers to people, objects, locations, or whole-image
   qualities by description.
+- The key measured values behind each judgment, such as luminance or color
+  distance, shown next to the claims they support.
+- A descriptive mood section (`VISUAL_ANALYSIS.md`).
 - Uncertainty categories and reasons, not a user-facing probability.
 - A backend-computed verdict.
 - Complete provenance described in `AI_INTEGRATION.md`.
 
-The MVP does not require bounding boxes or coordinate annotations.
+The MVP does not require bounding boxes or coordinate annotations. The system
+uses a subject box internally for measurement but never displays or annotates it.
 
 The exact characteristic fields and decision rules are evolving. The stable
 outer envelope and version discriminator must allow old and new results to be
@@ -240,7 +248,8 @@ read together.
 - Duplicate detection initially uses SHA-256 of exact original file bytes.
 - Recompressed or otherwise byte-different photographs are not duplicates.
 - Result reuse requires matching image hash, guideline version, model version,
-  prompt-template version, and output-schema version.
+  prompt-template version, output-schema version, decision-policy version, and
+  measurement-pack version.
 - The UI identifies a reused analysis in technical metadata.
 - Each upload still creates an independent submission, analysis record, chat,
   review history, and deletion lifecycle.
@@ -269,8 +278,9 @@ read together.
 - Maximum size is 20 MB per image.
 - The system verifies decoded content rather than trusting extension or MIME
   headers.
-- It normalizes orientation, generates an inference derivative and display
-  thumbnail, and strips EXIF metadata from derivatives.
+- It reads whitelisted metadata from the original, normalizes orientation,
+  generates an inference derivative and display thumbnail, and strips EXIF
+  metadata from derivatives.
 - It preserves the original for viewing and download until permanent deletion.
 - It preserves the original filename as metadata and uses generated storage
   keys internally.
@@ -287,6 +297,8 @@ read together.
 
 ## Deferred capabilities
 
+- Perspective assessment (pending evaluation).
+- A specialist subject-detector cross-check and AI-provenance (C2PA) reading.
 - Development-side evaluation assets and scripts.
 - Training or fine-tuning exports.
 - Corporate single sign-on.

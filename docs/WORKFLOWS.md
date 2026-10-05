@@ -39,11 +39,14 @@ flowchart TD
     Create --> Reuse{Reusable result?}
     Reuse -->|Yes| Copy[Create independent reused result]
     Reuse -->|No| Queue[Queue high-priority job]
-    Queue --> Infer[Call Qwen adapter]
+    Queue --> Prep[Extract metadata, measurement pass A]
+    Prep --> Ground[Qwen subject grounding, then measurement pass B]
+    Ground --> Infer[Qwen analysis with measurements]
     Infer --> Check{Valid output?}
     Check -->|No, attempts remain| Infer
     Check -->|No| Failed[Mark run failed]
-    Check -->|Yes| Decide[Compute verdict]
+    Check -->|Yes| Cross[Sanitize and cross-check against measurements]
+    Cross --> Decide[Compute verdict]
     Decide --> Complete[Commit successful run]
     Copy --> Complete
     Complete --> View[Open analysis and shared chat]
@@ -75,11 +78,14 @@ remain explicit.
 ## Backend verdict calculation
 
 1. The worker validates every returned characteristic against the pinned
-   output schema.
-2. The worker loads the decision policy pinned to the guideline version.
-3. The backend applies that policy to the characteristic results.
-4. The backend stores the computed verdict and policy version.
-5. The UI renders the result; it never recalculates a verdict.
+   output schema and sanitizes returned strings.
+2. The worker cross-checks the characteristics against the measurements and the
+   grounding result (`VISUAL_ANALYSIS.md`). A failed check makes that
+   characteristic uncertain.
+3. The worker loads the decision policy pinned to the guideline version.
+4. The backend applies that policy to the characteristic results.
+5. The backend stores the computed verdict and policy version.
+6. The UI renders the result; it never recalculates a verdict.
 
 The final characteristic statuses and policy grammar are evolving. The model
 must not be treated as the authority for the overall verdict.
