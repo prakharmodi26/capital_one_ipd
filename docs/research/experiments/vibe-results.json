@@ -1,0 +1,879 @@
+[
+ [
+  "il-std-ph-6",
+  0.0,
+  {
+   "descriptors": [
+    "authentic",
+    "calm",
+    "warm",
+    "casual",
+    "intimate"
+   ],
+   "posed_vs_candid": "mixed",
+   "summary": "The image evokes a serene and authentic moment of quiet focus, blending personal craftsmanship with modern technology in a warm, inviting setting.",
+   "evidence": [
+    "The elderly man is deeply concentrated on assembling a model ship, suggesting genuine engagement and personal passion.",
+    "He wears casual plaid shirt and headphones, indicating a relaxed, everyday environment rather than a formal or staged setting.",
+    "The natural light streaming through the large arched window creates a warm, airy atmosphere, enhancing the sense of calm and intimacy.",
+    "The presence of a laptop and tools on the table suggests a blend of traditional hobby and digital interaction, adding authenticity to the scene.",
+    "The composition centers on the man\u2019s hands and face, emphasizing personal connection and quiet dedication, which supports the intimate and calm vibe."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-7",
+  0.0,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "cheerful",
+    "casual",
+    "intimate"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image captures a genuine, joyful moment between two people in a kitchen, exuding warmth and connection.",
+   "evidence": [
+    "Both individuals are smiling naturally, with genuine expressions of happiness.",
+    "The woman is holding a squeeze bottle and the man is sprinkling seasoning into a paper bowl, suggesting real-time food preparation.",
+    "They are wearing aprons and casual t-shirts, indicating a relaxed, work-in-progress environment.",
+    "The lighting is soft and natural, enhancing the warm, inviting atmosphere.",
+    "The close physical proximity and shared focus on the food suggest an intimate, collaborative moment."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-8",
+  0.0,
+  {
+   "descriptors": [
+    "authentic",
+    "calm",
+    "serious",
+    "premium",
+    "minimalist"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph conveys a sophisticated and introspective mood, blending authenticity with a premium, minimalist aesthetic.",
+   "evidence": [
+    "The subject is in a thoughtful pose with hand on chin, suggesting a calm and serious demeanor.",
+    "The clean, neutral background and soft lighting create a minimalist and premium feel.",
+    "The subject\u2019s well-fitted mustard turtleneck and tailored trousers indicate a curated, stylish look.",
+    "The lighting is even and controlled, indicating a studio setting rather than a spontaneous moment, supporting a posed composition.",
+    "The overall color palette is muted and cool-toned, enhancing the calm and sophisticated vibe."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-9",
+  0.0,
+  {
+   "descriptors": [
+    "authentic",
+    "cool",
+    "cheerful",
+    "cinematic",
+    "vibrant"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph exudes a vibrant and authentic energy with a cinematic cool tone, capturing a cheerful and confident moment.",
+   "evidence": [
+    "The subject is smiling directly at the camera, indicating a posed, intentional expression.",
+    "The lighting uses a strong blue/teal color grade, creating a cool, cinematic atmosphere.",
+    "The background is a solid, dark blue, enhancing the vibrant contrast with the subject\u2019s skin tone and braids.",
+    "The subject\u2019s braids and subtle jewelry add texture and authenticity to the image.",
+    "The overall composition is clean and focused, emphasizing the subject\u2019s cheerful demeanor and stylish appearance."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-14",
+  0.0,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "calm",
+    "casual",
+    "cheerful"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph conveys a warm, authentic, and calm vibe with a cheerful, approachable demeanor, suggesting a relaxed and genuine moment.",
+   "evidence": [
+    "The man is smiling directly at the camera, indicating a posed but natural expression.",
+    "He wears casual clothing \u2014 a light corduroy shirt over a green t-shirt \u2014 contributing to a relaxed, everyday feel.",
+    "Soft, even lighting creates a warm and inviting atmosphere without harsh shadows.",
+    "The background is softly blurred with hints of a plant and kitchen counter, suggesting a homey, lived-in environment rather than a studio setup.",
+    "The overall composition is clean and uncluttered, emphasizing simplicity and authenticity."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-20",
+  0.0,
+  {
+   "descriptors": [
+    "bright",
+    "airy",
+    "cheerful",
+    "premium",
+    "aspirational"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The image evokes a bright, airy, and aspirational mood, capturing a premium and cheerful moment of cocktail preparation in a stylish, sunlit setting.",
+   "evidence": [
+    "Clear, natural light flooding the scene creates a bright and airy atmosphere.",
+    "A cocktail is being poured from a shaker into a glass garnished with strawberries, suggesting a premium, crafted drink experience.",
+    "The presence of fresh strawberries in a bowl and potted green plants adds to the cheerful, fresh, and aspirational vibe.",
+    "The composition is carefully arranged with shallow depth of field, emphasizing the drink and creating a polished, posed aesthetic.",
+    "The overall color palette is soft and vibrant, enhancing the sense of freshness and luxury."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-24",
+  0.0,
+  {
+   "descriptors": [
+    "authentic",
+    "bright",
+    "airy",
+    "playful",
+    "family-oriented"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image captures a joyful, spontaneous family moment in a bright, airy living room, radiating warmth and playfulness.",
+   "evidence": [
+    "Father and daughter are mid-dance, with motion blur on the girl\u2019s hair and arms, indicating natural movement.",
+    "Mother sits on the sofa observing with a gentle smile, appearing relaxed and engaged, not posing.",
+    "Natural light floods the room through large windows, creating a bright and airy atmosphere.",
+    "The setting includes casual home elements like potted plants, a coffee table with a mug and laptop, and a patterned rug, contributing to an authentic, lived-in feel.",
+    "The clothing is casual (sweaters, jeans, socks), reinforcing a relaxed, family-oriented vibe."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-25",
+  0.0,
+  {
+   "descriptors": [
+    "authentic",
+    "airy",
+    "calm",
+    "casual",
+    "cluttered"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image evokes a relaxed, authentic creative atmosphere in a sunlit, lived-in workspace.",
+   "evidence": [
+    "Natural light streaming through large windows creates an airy, bright ambiance.",
+    "The woman is seated at a cluttered desk with papers, pens, and art supplies, suggesting active, unscripted work.",
+    "A vintage bathtub, bicycle, and patterned textiles add to the casual, lived-in, non-corporate vibe.",
+    "Her posture\u2014leaning forward, pen in mouth\u2014feels natural and unposed, indicating candidness.",
+    "The overall composition feels intimate and personal, not staged or polished."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-26",
+  0.0,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "calm",
+    "intimate",
+    "carefree"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image evokes a serene and heartfelt moment of connection between two people enjoying a peaceful swing on a mountain deck, radiating warmth and tranquility.",
+   "evidence": [
+    "Two individuals are seated on a wooden swing, arms around each other, facing away from the camera toward a scenic mountain view \u2014 suggesting natural, unscripted affection.",
+    "Soft, natural sunlight bathes the scene, creating a warm and inviting glow on the wooden deck and figures.",
+    "The relaxed posture and gentle embrace convey intimacy and carefree comfort, not performance or rigidity.",
+    "The expansive, lush green valley and distant mountains in the background contribute to a calm, airy, and peaceful atmosphere.",
+    "The setting \u2014 a rustic wooden deck with railings and a swing \u2014 feels lived-in and personal, enhancing the authentic, intimate vibe."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-27",
+  0.0,
+  {
+   "descriptors": [
+    "bright",
+    "warm",
+    "cheerful",
+    "playful",
+    "family-oriented"
+   ],
+   "posed_vs_candid": "mixed",
+   "summary": "The image conveys a joyful, family-centered holiday gathering with a warm and inviting atmosphere.",
+   "evidence": [
+    "Golden pendant lights and colorful garlands create a festive, bright ambiance.",
+    "A roasted turkey and holiday-themed decorations (like a Santa figurine) suggest a celebratory meal.",
+    "A child in a red dress with reindeer antlers is being playfully interacted with by adults, indicating a playful, family-oriented moment.",
+    "The group is smiling and engaged, contributing to a cheerful and warm mood.",
+    "The kitchen is well-lit with natural light from a large window, enhancing the airy and bright feel."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-6",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "calm",
+    "warm",
+    "casual",
+    "intimate"
+   ],
+   "posed_vs_candid": "mixed",
+   "summary": "The image conveys a warm, intimate, and authentic moment of an elderly man engaged in a quiet, focused hobby, blending personal passion with modern technology in a serene, well-lit space.",
+   "evidence": [
+    "The man is wearing headphones and working on a model ship while using a laptop, suggesting a blend of traditional craft and digital engagement.",
+    "The natural light streaming through the large arched window creates a soft, warm glow, enhancing the calm and intimate atmosphere.",
+    "The setting appears lived-in and personal, with tools and model ships on the table, indicating authenticity and casual engagement rather than a staged environment.",
+    "His focused expression and relaxed posture suggest a candid moment of concentration, though the composition and lighting imply some level of direction, making it mixed."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-6",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "calm",
+    "bright",
+    "airy",
+    "casual"
+   ],
+   "posed_vs_candid": "mixed",
+   "summary": "The image evokes a serene and authentic atmosphere of quiet focus and personal passion, blending natural light and a relaxed setting with a sense of purposeful engagement.",
+   "evidence": [
+    "The elderly man is deeply focused on assembling a model ship, suggesting genuine interest and calm concentration.",
+    "Natural light floods in through a large arched window, creating a bright and airy environment.",
+    "He wears casual plaid shirt and headphones, indicating a relaxed, informal setting.",
+    "The presence of a laptop and tools on the table adds a sense of authentic, hands-on activity.",
+    "The composition is well-lit and composed, suggesting some staging, but the subject\u2019s expression and posture feel natural and unforced."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-6",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "calm",
+    "warm",
+    "casual",
+    "airy"
+   ],
+   "posed_vs_candid": "mixed",
+   "summary": "The image conveys a serene and authentic moment of an elderly man engaging in a hobby, blending focus and comfort in a bright, airy space.",
+   "evidence": [
+    "The man is wearing casual plaid shirt and headphones, suggesting relaxed, everyday activity.",
+    "He is focused on assembling a model ship, indicating a calm, deliberate pace.",
+    "The large arched window with natural light creates an airy, open atmosphere.",
+    "The presence of a laptop and tools on the table adds to the casual, lived-in feel.",
+    "The lighting is soft and natural, contributing to a warm, inviting mood."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-7",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "cheerful",
+    "casual",
+    "intimate"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image captures a genuine, joyful moment between two people in a kitchen, exuding warmth and connection.",
+   "evidence": [
+    "Both individuals are smiling naturally, with genuine expressions of happiness.",
+    "The woman is holding a squeeze bottle and the man is sprinkling seasoning into a paper bowl, indicating real-time food preparation.",
+    "They are wearing matching aprons and casual t-shirts, suggesting a relaxed, work-in-progress environment.",
+    "The lighting is soft and natural, highlighting their faces and hands without harsh shadows.",
+    "The close proximity and shared focus on the food create an intimate, collaborative vibe."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-7",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "cheerful",
+    "energetic",
+    "casual"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image captures a genuine, joyful moment between two people in a kitchen, radiating warmth and energy in a relaxed, authentic setting.",
+   "evidence": [
+    "Both individuals are smiling naturally, with eyes closed or crinkled in genuine laughter, indicating spontaneous emotion.",
+    "The man is sprinkling seasoning over food held by the woman, suggesting an active, collaborative cooking moment.",
+    "They are dressed in casual t-shirts and aprons, reinforcing an informal, everyday vibe.",
+    "The lighting is soft and natural, contributing to a warm, inviting atmosphere.",
+    "The setting appears to be a real kitchen with visible stainless steel surfaces and cooking equipment, enhancing authenticity."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-7",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "cheerful",
+    "energetic",
+    "casual"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The photograph captures a genuine, joyful moment between two individuals in a kitchen, exuding warmth and energy in a relaxed, authentic setting.",
+   "evidence": [
+    "Both individuals are smiling naturally, with the man laughing and sprinkling seasoning, suggesting spontaneous interaction.",
+    "The woman holds a squeeze bottle and a paper bowl, indicating active food preparation in a real kitchen environment.",
+    "They are dressed in casual t-shirts and aprons, reinforcing an informal, work-in-progress vibe.",
+    "Soft, natural lighting enhances the warm and inviting atmosphere without harsh studio effects.",
+    "The focus is on human connection and shared activity, not on perfect composition or product display, supporting a candid, authentic feel."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-8",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "calm",
+    "serious",
+    "premium",
+    "minimalist"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph conveys a sophisticated and introspective mood, emphasizing authenticity and quiet confidence in a clean, minimalist setting.",
+   "evidence": [
+    "The subject is in a thoughtful pose with hand on chin, suggesting deep contemplation and seriousness.",
+    "The lighting is soft and even, contributing to a calm and premium aesthetic.",
+    "The background is a plain, neutral gray, enhancing the minimalist and uncluttered feel.",
+    "The subject is dressed in a well-fitted mustard turtleneck and tailored trousers, indicating a premium, curated look.",
+    "The overall composition is deliberate and controlled, indicating a posed, professional shoot rather than spontaneous."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-8",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "calm",
+    "serious",
+    "premium",
+    "minimalist"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph conveys a sophisticated and introspective mood, blending authenticity with a polished, premium aesthetic.",
+   "evidence": [
+    "The subject is in a thoughtful pose with hand on chin, suggesting a serious, contemplative mood.",
+    "The clean, plain light-gray background creates a minimalist and clinical feel, emphasizing the subject.",
+    "The subject wears a well-fitted mustard turtleneck and tailored trousers, indicating premium styling.",
+    "Even, soft lighting and neutral tones contribute to a calm, muted, and authentic atmosphere.",
+    "The overall composition is deliberate and controlled, indicating a posed studio setup rather than spontaneous."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-8",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "calm",
+    "serious",
+    "premium",
+    "minimalist"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph conveys a calm, serious, and premium aesthetic with an authentic and minimalist feel, emphasizing thoughtful elegance.",
+   "evidence": [
+    "Subject is in a thoughtful pose with hand on chin, suggesting introspection and seriousness.",
+    "Clean, neutral background with soft lighting creates a minimalist and premium atmosphere.",
+    "Warm mustard sweater and tailored brown trousers convey a sense of refined, authentic style.",
+    "Even, studio-like lighting with no harsh shadows contributes to a calm, controlled, and premium vibe.",
+    "No distracting elements in the frame, reinforcing the minimalist composition."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-9",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "cool",
+    "cheerful",
+    "energetic",
+    "cinematic"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph exudes a vibrant and authentic energy with a cool-toned cinematic aesthetic, capturing a joyful and confident moment.",
+   "evidence": [
+    "The subject is smiling broadly, looking directly at the camera, indicating a posed shot.",
+    "The lighting features a strong blue/teal color cast, creating a cool, cinematic atmosphere.",
+    "Her braided hair and casual black top suggest a relaxed yet stylish look, contributing to the authentic and cheerful vibe.",
+    "The background is a solid, dark blue, enhancing the moody yet energetic feel without distractions.",
+    "The overall composition is clean and intentional, emphasizing the subject\u2019s expression and mood, aligning with a cinematic and energetic aesthetic."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-9",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "cool",
+    "cheerful",
+    "cinematic",
+    "vibrant"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph exudes a vibrant and authentic energy with a cool, cinematic tone, capturing a cheerful and confident moment.",
+   "evidence": [
+    "The subject is smiling directly at the camera with a bright, genuine expression, indicating a posed but authentic moment.",
+    "The lighting features a strong cool blue and teal gradient, creating a cinematic and vibrant atmosphere.",
+    "The background is a solid, dark blue, which enhances the subject\u2019s presence and adds to the moody yet vibrant aesthetic.",
+    "The subject\u2019s braided hair and subtle accessories add to the natural, authentic feel, while the lighting and composition suggest intentional, cinematic styling."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-9",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "cool",
+    "cheerful",
+    "cinematic",
+    "vibrant"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph exudes a vibrant, cinematic energy with a cool-toned, authentic cheerfulness that feels both stylized and genuine.",
+   "evidence": [
+    "The subject is smiling directly at the camera with a bright, white smile, indicating a posed and cheerful expression.",
+    "The lighting is dramatic with strong blue and teal hues, creating a cool, cinematic atmosphere.",
+    "The background is a solid, dark blue, which enhances the vibrant contrast and focuses attention on the subject.",
+    "The braided hair and subtle accessories (like the small clip) add a personal, authentic touch.",
+    "The overall composition is clean and intentional, suggesting a stylized, posed shoot rather than a spontaneous moment."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-14",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "calm",
+    "casual",
+    "cheerful"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The image conveys a warm, authentic, and calm vibe with a cheerful, approachable demeanor, suggesting a relaxed and genuine moment.",
+   "evidence": [
+    "The man is smiling directly at the camera, indicating a posed but natural expression.",
+    "He wears casual clothing (white button-up over a green t-shirt), contributing to a relaxed, everyday feel.",
+    "Soft, even lighting creates a warm and inviting atmosphere without harsh shadows.",
+    "The background is softly blurred with a hint of a plant and kitchen counter, suggesting a homey, lived-in environment.",
+    "The overall composition feels intentional yet unforced, balancing authenticity with a slight level of styling."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-14",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "calm",
+    "casual",
+    "cheerful"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph exudes a warm, authentic, and calm vibe, capturing a cheerful and approachable moment with a relaxed, casual aesthetic.",
+   "evidence": [
+    "The man is smiling directly at the camera, indicating a posed moment.",
+    "He wears a casual white button-up over a green t-shirt, suggesting relaxed, everyday attire.",
+    "Soft, natural lighting creates a warm and inviting atmosphere.",
+    "The background is softly blurred with hints of greenery and a wooden surface, contributing to a calm, homey feel.",
+    "The overall composition is clean and uncluttered, enhancing the authentic and approachable mood."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-14",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "calm",
+    "casual",
+    "cheerful"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph conveys a warm, authentic, and calm vibe with a cheerful, casual demeanor, suggesting approachability and genuine comfort.",
+   "evidence": [
+    "The man is smiling directly at the camera, indicating a posed but natural expression.",
+    "He wears a relaxed, layered outfit (white button-up over a green t-shirt), contributing to a casual and approachable look.",
+    "Soft, even lighting creates a warm and inviting atmosphere without harsh shadows.",
+    "The background is softly blurred with a hint of greenery, adding to the calm and airy feel without distraction.",
+    "The overall composition feels intentional yet unforced, balancing authenticity with a polished, posed aesthetic."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-20",
+  0.7,
+  {
+   "descriptors": [
+    "bright",
+    "airy",
+    "cheerful",
+    "premium",
+    "aspirational"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The image evokes a bright, airy, and aspirational vibe, showcasing a premium cocktail moment with a cheerful, curated aesthetic.",
+   "evidence": [
+    "Clear, sparkling liquid being poured into a textured coupe glass, suggesting a crafted cocktail.",
+    "Fresh strawberries in a bowl and potted green plants in the background add natural, vibrant elements.",
+    "Soft, natural lighting and shallow depth of field create a dreamy, airy atmosphere.",
+    "The composition is carefully arranged with focus on the drink, indicating a staged, premium lifestyle moment.",
+    "The overall color palette is light and inviting, contributing to a cheerful and aspirational mood."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-20",
+  0.7,
+  {
+   "descriptors": [
+    "bright",
+    "airy",
+    "cheerful",
+    "calm",
+    "premium"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The photograph exudes a bright, airy, and cheerful vibe with a calm, premium feel, suggesting a carefully curated moment of indulgence.",
+   "evidence": [
+    "Clear, natural light flooding the scene creates a bright and airy atmosphere.",
+    "A cocktail is being poured from a shaker into a textured glass garnished with strawberries, indicating intentional styling.",
+    "Fresh strawberries in a bowl and potted green plants in the background add to the vibrant, clean aesthetic.",
+    "The shallow depth of field and soft focus on background elements enhance the premium, cinematic quality.",
+    "The overall composition is deliberate and polished, emphasizing a calm, aspirational lifestyle moment."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-20",
+  0.7,
+  {
+   "descriptors": [
+    "bright",
+    "airy",
+    "cheerful",
+    "premium",
+    "aspirational"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The image evokes a bright, airy, and aspirational vibe, suggesting a premium and cheerful lifestyle centered around craft cocktails and natural elements.",
+   "evidence": [
+    "Clear, sparkling liquid being poured into a cocktail glass with a sugared rim and strawberry garnish, indicating deliberate styling",
+    "Soft, natural lighting with a blurred background creates an airy, bright atmosphere",
+    "Presence of potted plants and fresh strawberries adds to the fresh, cheerful aesthetic",
+    "The cocktail glass and shaker are professionally arranged, suggesting a staged, premium setup",
+    "Overall composition is clean and intentional, contributing to an aspirational, lifestyle-focused mood"
+   ]
+  }
+ ],
+ [
+  "il-std-ph-24",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "bright",
+    "airy",
+    "playful",
+    "family-oriented"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image captures a joyful, spontaneous moment of a family dancing together in a sunlit, welcoming living room, evoking warmth and connection.",
+   "evidence": [
+    "Father and daughter are mid-dance, with motion blur in the girl\u2019s hair and skirt, suggesting natural movement.",
+    "Mother sits on the sofa observing with a soft smile, appearing relaxed and engaged.",
+    "Large windows let in abundant natural light, creating a bright and airy atmosphere.",
+    "The room is decorated with plants, a patterned rug, and soft furnishings, contributing to a warm, lived-in feel.",
+    "Clothing is casual (sweaters, jeans, socks), reinforcing a relaxed, authentic family moment."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-24",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "bright",
+    "airy",
+    "playful",
+    "family-oriented"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image captures a joyful, spontaneous family moment in a sunlit, welcoming living room, radiating warmth and connection.",
+   "evidence": [
+    "Father and daughter are mid-dance, with motion blur in the girl\u2019s hair and skirt, suggesting spontaneous movement.",
+    "Mother sits on the sofa watching them with a soft, natural expression, not looking at the camera.",
+    "Large windows flood the room with natural light, creating a bright and airy atmosphere.",
+    "The room is decorated with plants, a patterned rug, and personal touches, contributing to a lived-in, family-oriented feel.",
+    "Clothing is casual (sweaters, jeans, socks), and the overall scene feels relaxed and unscripted."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-24",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "bright",
+    "airy",
+    "playful",
+    "family-oriented"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image captures a joyful, spontaneous moment of family connection in a sunlit, inviting living room.",
+   "evidence": [
+    "Father and daughter are mid-dance, with the girl\u2019s hair in motion and the father leaning in, suggesting natural, unscripted movement.",
+    "Mother sits on the sofa observing with a gentle smile, adding to the sense of warmth and intimacy.",
+    "Large windows allow abundant natural light, creating a bright and airy atmosphere.",
+    "The room is decorated with houseplants, a patterned rug, and soft furnishings, contributing to a cozy, lived-in, family-oriented environment.",
+    "No visible props or artificial lighting indicate a candid, authentic moment rather than a staged photoshoot."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-25",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "airy",
+    "calm",
+    "cluttered",
+    "casual"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image evokes a relaxed, authentic creative atmosphere in a sunlit, lived-in workspace.",
+   "evidence": [
+    "Natural light streaming through large windows creates an airy, bright ambiance.",
+    "The woman is seated at a cluttered desk with papers, pens, and a laptop, suggesting active, real work in progress.",
+    "A vintage bathtub, bicycle, and patterned fabric on the wall add character and a casual, lived-in feel.",
+    "Her posture\u2014pen in hand, gazing thoughtfully\u2014feels natural and unposed, enhancing the candid, authentic vibe.",
+    "The overall composition avoids symmetry or polish, favoring a relaxed, creative, and slightly cluttered environment."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-25",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "airy",
+    "calm",
+    "casual",
+    "cluttered"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image evokes a relaxed, authentic creative space with natural light and lived-in details, capturing a calm and casual moment of focused work.",
+   "evidence": [
+    "Natural light streaming through large windows creates an airy, bright atmosphere.",
+    "The woman is seated at a cluttered desk with papers, pens, and art supplies, suggesting active, unscripted work.",
+    "A vintage bathtub, bicycle, and patterned fabric on the wall add character and lived-in authenticity.",
+    "The subject is engaged in thought, holding a pen to her lip, indicating a candid, unposed moment.",
+    "The overall environment feels casual and personal, not staged or corporate."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-25",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "airy",
+    "calm",
+    "casual",
+    "cluttered"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image evokes a relaxed, authentic creative atmosphere in a sunlit, lived-in workspace.",
+   "evidence": [
+    "Natural light streaming through large windows creates an airy, bright ambiance.",
+    "The woman is seated at a cluttered desk with papers, pens, and art supplies, suggesting active, unscripted work.",
+    "A vintage bathtub, bicycle, and patterned textiles add to the casual, lived-in, non-corporate vibe.",
+    "Her posture\u2014hand on chin, pen in mouth\u2014implies deep thought, contributing to a calm, authentic moment.",
+    "The overall composition feels unposed and spontaneous, emphasizing real-life creativity."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-26",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "calm",
+    "intimate",
+    "carefree"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image evokes a serene and heartfelt moment of connection between two people enjoying a peaceful, sunlit view from a wooden deck swing.",
+   "evidence": [
+    "Two individuals sitting closely on a wooden swing, arms around each other, facing a scenic mountain vista.",
+    "Soft, natural sunlight illuminates the scene, casting warm tones on the skin and wood.",
+    "The relaxed postures and gentle embrace suggest intimacy and comfort.",
+    "The background features lush green hills and distant mountains, contributing to a calm and carefree atmosphere.",
+    "The setting is outdoors on a wooden deck with a railing, indicating a private, retreat-like environment."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-26",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "calm",
+    "intimate",
+    "carefree"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image evokes a serene, intimate moment of connection between two people enjoying a peaceful swing on a sunlit porch overlooking lush mountains.",
+   "evidence": [
+    "Two individuals are seated on a wooden swing on a deck, viewed from behind, with one arm gently resting on the other\u2019s shoulder, suggesting closeness and comfort.",
+    "The natural lighting is soft and golden, indicating late afternoon or early morning, contributing to a warm and calm atmosphere.",
+    "The background features expansive green hills and mountains under a bright sky, enhancing the sense of openness and tranquility.",
+    "The clothing is casual (t-shirts and shorts), and the posture is relaxed, reinforcing a carefree, authentic vibe.",
+    "The setting is rustic and natural, with wooden railings and a swing, adding to the intimate, unposed feel of the moment."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-26",
+  0.7,
+  {
+   "descriptors": [
+    "authentic",
+    "warm",
+    "calm",
+    "intimate",
+    "aspirational"
+   ],
+   "posed_vs_candid": "candid",
+   "summary": "The image evokes a serene, heartfelt moment of connection between two people enjoying a peaceful mountain view from a porch swing, radiating warmth and tranquility.",
+   "evidence": [
+    "Two individuals are seen from behind, seated closely on a wooden porch swing, with one arm gently resting on the other\u2019s shoulder, suggesting intimacy and comfort.",
+    "The setting is a sunlit wooden deck overlooking lush green hills and distant mountains, creating a warm, airy, and expansive backdrop.",
+    "Natural light bathes the scene, enhancing the golden tones of the wood and clothing, contributing to a calm and authentic atmosphere.",
+    "The relaxed postures and lack of direct eye contact with the camera indicate a candid, unposed moment, reinforcing the sense of genuine connection and carefree enjoyment."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-27",
+  0.7,
+  {
+   "descriptors": [
+    "bright",
+    "warm",
+    "cheerful",
+    "playful",
+    "family-oriented"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The image exudes a warm, joyful, and family-oriented atmosphere, capturing a lively holiday gathering in a bright, inviting kitchen.",
+   "evidence": [
+    "The golden pendant lights and colorful garlands create a festive, bright ambiance.",
+    "A roasted turkey and holiday decorations on the counter suggest a celebratory meal.",
+    "The young girl wearing a reindeer headband and being playfully touched by an adult adds a playful, family-oriented moment.",
+    "All individuals are smiling and engaged, contributing to a cheerful mood.",
+    "The kitchen is well-lit with natural light from the large window, enhancing the warm and inviting feel."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-27",
+  0.7,
+  {
+   "descriptors": [
+    "bright",
+    "warm",
+    "cheerful",
+    "playful",
+    "family-oriented"
+   ],
+   "posed_vs_candid": "posed",
+   "summary": "The image captures a joyful, family-oriented holiday gathering in a bright, warmly lit kitchen, exuding cheerfulness and playfulness.",
+   "evidence": [
+    "Three adults and a child are gathered around a kitchen island with a roasted turkey, holiday decorations, and drinks, suggesting a festive meal.",
+    "The child is wearing a red dress and a reindeer antler headband, and an adult is placing it on her head, indicating playful interaction.",
+    "Golden pendant lights, colorful garlands, and a Santa figurine contribute to a festive, warm atmosphere.",
+    "The kitchen is well-lit with natural light from a large window, and the white countertop, golden backsplash, and colorful attire add to the bright and cheerful vibe.",
+    "All participants are smiling or engaged in affectionate gestures, reinforcing the family-oriented and joyful mood."
+   ]
+  }
+ ],
+ [
+  "il-std-ph-27",
+  0.7,
+  {
+   "descriptors": [
+    "bright",
+    "warm",
+    "cheerful",
+    "playful",
+    "family-oriented"
+   ],
+   "posed_vs_candid": "mixed",
+   "summary": "The image captures a joyful, family-oriented holiday gathering in a bright, warmly lit kitchen, blending natural interaction with deliberate staging.",
+   "evidence": [
+    "Golden pendant lights and colorful garlands create a bright, festive atmosphere.",
+    "A roasted turkey, holiday-themed decorations, and glasses of champagne suggest a celebratory, warm mood.",
+    "A child in a red dress with reindeer antlers is being playfully crowned by an adult, indicating playful interaction.",
+    "Multiple people are smiling and engaged in lighthearted moments, contributing to a cheerful, family-oriented vibe.",
+    "The kitchen is well-lit with natural light from a large window, enhancing the airy, bright feel, while the arrangement of food and decor suggests some staging for visual appeal."
+   ]
+  }
+ ]
+]
