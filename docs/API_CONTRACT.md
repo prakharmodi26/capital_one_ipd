@@ -78,6 +78,21 @@ Expected status codes include:
 | `500` | Unexpected internal failure. |
 | `502`/`503` | Model or required dependency unavailable. |
 
+## Sprint 1 stubs
+
+Until each endpoint has real logic, it serves fixed fake data through its real
+serializers, so the OpenAPI schema at `/api/schema` is already the contract.
+Stub sign-in uses real session cookies and enforces CSRF. Demo accounts:
+`user@example.com` and `admin@example.com`, both with password `password`.
+Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
+the `X-CSRFToken` header on state-changing requests.
+
+Stubbed now: auth, users, guideline read/save/activate, submissions (upload,
+list, detail, runs, download), analysis runs, `review-queue` and `history`.
+Upload and submission creation are combined in `POST /submissions` (multipart
+`file`); there is no separate `/uploads` yet. Not stubbed: batches, chat,
+deletion, audit, reanalyze, retry and review events.
+
 ## Endpoint groups
 
 Names are provisional; behavior is authoritative.

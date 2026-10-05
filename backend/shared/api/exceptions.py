@@ -7,7 +7,32 @@ from rest_framework.views import exception_handler as drf_exception_handler
 
 logger = logging.getLogger(__name__)
 
+
+class PayloadTooLarge(exceptions.APIException):
+    status_code = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+    default_detail = "The uploaded file is too large."
+    default_code = "payload_too_large"
+
+
+class Conflict(exceptions.APIException):
+    """409 with a domain-specific error code, e.g. Conflict("GUIDELINE_CONFLICT", "...")."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "The resource changed since it was loaded."
+    default_code = "conflict"
+
+    def __init__(self, code, detail=None):
+        super().__init__(detail=detail)
+        self.error_code = code
+
+
+class InvalidCredentials(exceptions.AuthenticationFailed):
+    default_detail = "Invalid email or password."
+
+
 _CODES = {
+    InvalidCredentials: "INVALID_CREDENTIALS",
+    PayloadTooLarge: "PAYLOAD_TOO_LARGE",
     exceptions.NotAuthenticated: "UNAUTHENTICATED",
     exceptions.AuthenticationFailed: "UNAUTHENTICATED",
     exceptions.PermissionDenied: "FORBIDDEN",
@@ -63,6 +88,8 @@ def api_exception_handler(exc, context):
             status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
+    if isinstance(exc, Conflict):
+        return _error(request, exc.error_code, str(exc.detail), response.status_code)
     code = next((c for cls, c in _CODES.items() if isinstance(exc, cls)), "ERROR")
     if isinstance(exc, exceptions.ValidationError):
         return _error(

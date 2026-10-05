@@ -139,6 +139,8 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["shared.api.stub_auth.StubSessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["shared.api.renderers.EnvelopeRenderer"],
     "DEFAULT_PAGINATION_CLASS": "shared.api.pagination.StandardPagination",
     "EXCEPTION_HANDLER": "shared.api.exceptions.api_exception_handler",
@@ -149,6 +151,8 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Brand Photo Analysis API",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "POSTPROCESSING_HOOKS": ["shared.api.schema.wrap_data_envelope"],
 }
 
 AUTH_USER_MODEL = "accounts.User"
