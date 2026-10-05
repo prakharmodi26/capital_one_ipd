@@ -20,6 +20,7 @@ testpaths = ["tests", "modules"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = ["**/migrations/*.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "DJ"]
@@ -33,7 +34,5 @@ dev = [
 ]
 
 [tool.pytest_env]
+# DB settings come from backend/.env locally and from the environment in CI.
 DJANGO_SECRET_KEY = "test-secret-key-not-for-production"
-POSTGRES_DB = "brandphoto"
-POSTGRES_USER = "brandphoto"
-POSTGRES_PASSWORD = "test-password"
