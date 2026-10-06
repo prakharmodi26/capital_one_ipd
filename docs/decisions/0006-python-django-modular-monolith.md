@@ -2,9 +2,9 @@
 
 - **Status:** Accepted.
 - **Date:** 2026-09-20.
-- **Supersedes:** ADR 0001.
-- **Partially supersedes:** ADR 0002 for ORM and migrations; ADR 0003 for queue
-  implementation.
+- **Replaces:** the earlier TypeScript and Prisma decisions (ADRs 0001 and 0002,
+  removed; see git history).
+- **Partially supersedes:** ADR 0003 for queue implementation.
 
 ## Context
 
@@ -50,6 +50,6 @@ authenticated Django endpoints; it does not access object storage directly.
   state and authorization.
 - The OpenAI Python SDK communicates with the provided Qwen endpoint; it does
   not imply use of OpenAI-hosted models.
-- ADR 0001 remains as historical context but no longer governs implementation.
-- The PostgreSQL, object-storage, immutable-history, queue-recovery, and model
-  adapter decisions remain unchanged.
+- PostgreSQL as the system of record, S3-compatible object storage, Redis as
+  transient coordination, immutable history, queue recovery, and the model
+  adapter are unchanged and described in `ARCHITECTURE.md`.

@@ -1,0 +1,382 @@
+[
+ {
+  "id": "light_do1",
+  "attr": "lighting",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image is brightly lit with natural light coming through the large arched window in the background, creating a soft, even illumination across the scene. There are minimal dark shadows, and the lighting appears authentic without harsh contrasts or artificial filters, aligning with the brand's guidelines for natural, well-lit photography.",
+  "lat": 5.042942047119141,
+  "tok": 726
+ },
+ {
+  "id": "light_dont1",
+  "attr": "lighting",
+  "exp": false,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image is well-lit with soft, natural lighting that evenly illuminates the subjects, minimizing harsh shadows. The scene appears to be captured in authentic, ambient light without artificial filters or exaggerated contrast, aligning with the brand's preference for bright, natural, and easy-to-see imagery.",
+  "lat": 4.538704872131348,
+  "tok": 726
+ },
+ {
+  "id": "light_do2",
+  "attr": "lighting",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image features even, soft lighting with minimal shadows, creating a bright and natural look. The subject is well-lit without harsh contrasts or artificial filters, consistent with authentic, natural lighting as specified in the guidelines.",
+  "lat": 4.150154113769531,
+  "tok": 754
+ },
+ {
+  "id": "light_dont2",
+  "attr": "lighting",
+  "exp": false,
+  "got": false,
+  "conf": 0.9,
+  "ev": "The image uses dramatic, colored lighting with strong blue and teal tones, creating harsh contrasts and deep shadows, particularly on the left side of the subject\u2019s face and body. This is inconsistent with the brand\u2019s requirement for bright, natural, and evenly lit scenes without filters or artificial lighting effects.",
+  "lat": 4.531738042831421,
+  "tok": 754
+ },
+ {
+  "id": "frame_do",
+  "attr": "framing",
+  "exp": true,
+  "got": false,
+  "conf": 0.85,
+  "ev": "The image is overlaid with a 3x3 grid (rule of thirds), not a 2x2 grid as specified. The subject is centered rather than aligned to the 2x2 grid intersections or lines, which violates the guideline for alignment to a 2x2 grid. This results in a composition that does not follow the required framing structure.",
+  "lat": 4.503130197525024,
+  "tok": 717
+ },
+ {
+  "id": "frame_dont",
+  "attr": "framing",
+  "exp": false,
+  "got": false,
+  "conf": 0.85,
+  "ev": "The image features a group of people seated around a table, with the composition centered on the interaction and food. While there is some natural balance due to the circular arrangement, the framing does not align with a 2x grid structure\u2014key elements like the string lights, plants, and people are not positioned along grid lines. The visual weight is uneven, with more activity on the right and less on the left, creating an unbalanced feel that contradicts the guideline.",
+  "lat": 6.102689027786255,
+  "tok": 717
+ },
+ {
+  "id": "focal_do",
+  "attr": "focal_point",
+  "exp": true,
+  "got": true,
+  "conf": 0.95,
+  "ev": "The image clearly establishes the man\u2019s face as the focal point through sharp focus, direct lighting highlighting his features, and the use of a shallow depth of field that blurs the background. His glasses and direct gaze further draw attention to his face, making it the undeniable center of interest.",
+  "lat": 3.8479740619659424,
+  "tok": 657
+ },
+ {
+  "id": "focal_dont",
+  "attr": "focal_point",
+  "exp": false,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image establishes a clear focal point in the foreground with the detailed office workstation, including a printer, calculator, and desk accessories, which are sharply in focus and well-lit. The depth of field gradually softens toward the background, guiding the viewer\u2019s attention to the foreground elements, while the consistent lighting and color scheme enhance the visual hierarchy.",
+  "lat": 3.6643099784851074,
+  "tok": 657
+ },
+ {
+  "id": "persp_do1",
+  "attr": "perspective",
+  "exp": true,
+  "got": true,
+  "conf": 0.95,
+  "ev": "The image is shot at eye level with the subject, maintaining natural proportions and a clear focal point on the man\u2019s face. There is no visible distortion, and the angle is straightforward, aligning with the brand\u2019s requirement for neutral, non-extreme perspectives.",
+  "lat": 3.9166040420532227,
+  "tok": 669
+ },
+ {
+  "id": "persp_dont1",
+  "attr": "perspective",
+  "exp": false,
+  "got": false,
+  "conf": 0.95,
+  "ev": "The image uses a low, wide-angle perspective that distorts the subject's proportions and creates an exaggerated sense of height, making the buildings appear to lean inward. This extreme angle contradicts the guideline that prohibits odd or extreme angles that muddy the story.",
+  "lat": 3.6622238159179688,
+  "tok": 669
+ },
+ {
+  "id": "persp_do2",
+  "attr": "perspective",
+  "exp": true,
+  "got": false,
+  "conf": 0.9,
+  "ev": "The image is taken from an elevated, angled perspective that distorts the proportions of the rock formations and the surrounding landscape. It does not appear to be shot directly above the subject, nor is it at eye level, which violates the guideline against odd or extreme angles that muddy the story.",
+  "lat": 3.6980810165405273,
+  "tok": 669
+ },
+ {
+  "id": "persp_dont2",
+  "attr": "perspective",
+  "exp": false,
+  "got": false,
+  "conf": 0.9,
+  "ev": "The image uses a wide-angle lens with noticeable distortion, particularly in the foreground grass and trees, which curve unnaturally. The perspective is extreme and not at eye level, distorting proportions and creating a fisheye effect that muddies the story, violating the brand guideline.",
+  "lat": 3.9985928535461426,
+  "tok": 669
+ },
+ {
+  "id": "persp_do3",
+  "attr": "perspective",
+  "exp": true,
+  "got": false,
+  "conf": 0.9,
+  "ev": "The image is taken from a high, top-down aerial angle, which is not directly above the subject as required. The perspective creates a distorted view of the subject's proportions and does not meet the guideline that aerial photos must be shot directly above without additional strong angles.",
+  "lat": 3.907165288925171,
+  "tok": 669
+ },
+ {
+  "id": "persp_dont3",
+  "attr": "perspective",
+  "exp": false,
+  "got": false,
+  "conf": 0.9,
+  "ev": "The image is taken from an aerial perspective but is not directly above the subject; it is tilted at an angle, creating a strong diagonal composition that distorts proportions and perspective. This violates the guideline that aerial photos must be shot directly above the subject without additional strong angles.",
+  "lat": 3.906642198562622,
+  "tok": 669
+ },
+ {
+  "id": "dof_do",
+  "attr": "depth_of_field",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The main subject \u2014 the cocktail being poured into a glass \u2014 is in sharp focus with crisp detail, including the texture of the drink and garnish. The background features a soft blur, but elements like the strawberries and potted plants remain recognizable, indicating a balanced depth of field that adheres to the guideline.",
+  "lat": 4.107771873474121,
+  "tok": 655
+ },
+ {
+  "id": "dof_dont",
+  "attr": "depth_of_field",
+  "exp": false,
+  "got": false,
+  "conf": 0.9,
+  "ev": "The image uses an extremely shallow depth of field, with only the fingertips and part of the fingerless glove in sharp focus, while the subject's face and body are heavily blurred and unrecognizable. This level of background blur and selective focus violates the guideline that all elements should be readable and recognizable, making it an awkward application of shallow depth of field.",
+  "lat": 4.2351648807525635,
+  "tok": 655
+ },
+ {
+  "id": "clutter_do",
+  "attr": "clutter",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image features a bright, airy living room with ample natural light from large windows. The space is open and uncluttered, with minimal furniture and decor, allowing the focus to remain on the family interaction. There is no visual crowding or unnecessary clutter, aligning well with the brand photography guideline.",
+  "lat": 4.058104038238525,
+  "tok": 647
+ },
+ {
+  "id": "clutter_dont",
+  "attr": "clutter",
+  "exp": false,
+  "got": false,
+  "conf": 0.85,
+  "ev": "The setting features a cluttered workspace with numerous items on the desk, including papers, jars, and tools, alongside a bicycle and bathtub in the background. This creates a crowded and visually busy environment, contradicting the requirement for an open, bright, and airy space.",
+  "lat": 3.9316110610961914,
+  "tok": 647
+ },
+ {
+  "id": "detail_do",
+  "attr": "simple_details",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image features a simple, intimate moment of two people on a porch swing overlooking a mountainous landscape. The details\u2014wooden swing, natural light, and the embrace\u2014are minimal and directly contribute to the story of connection and tranquility, without any distracting or unrelated elements.",
+  "lat": 3.6579220294952393,
+  "tok": 641
+ },
+ {
+  "id": "detail_dont",
+  "attr": "simple_details",
+  "exp": false,
+  "got": false,
+  "conf": 0.85,
+  "ev": "The image includes numerous decorative elements such as colorful hanging ornaments, multiple glasses of wine, a Santa figurine, and elaborate holiday-themed clothing, which create a complex and cluttered scene. These details, while festive, distract from the core story and appear more like over-styled set dressing than thoughtful, simple additions.",
+  "lat": 4.429851770401001,
+  "tok": 641
+ },
+ {
+  "id": "pal_do",
+  "attr": "brand_palette",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image features a woman wearing a midnight navy shirt, which aligns with the brand's color palette. A parakeet yellow-green element is visible in the notebook on the chair, and the oat/linen neutral tones are present in the wall and window trim. The colors are used subtly and deliberately without being overly saturated or off-brand.",
+  "lat": 4.449763059616089,
+  "tok": 742
+ },
+ {
+  "id": "pal_dont",
+  "attr": "brand_palette",
+  "exp": false,
+  "got": false,
+  "conf": 0.9,
+  "ev": "The image features a bright mustard-yellow jacket and a wooden bowl with vibrant, saturated food colors, which are not part of the specified brand color palette (midnight navy, atlantic teal, parakeet yellow-green, oat/linen neutrals). The dominant yellow is overly saturated and does not align with the brand's intended subtle and deliberate use of its palette.",
+  "lat": 5.560030937194824,
+  "tok": 721
+ },
+ {
+  "id": "cbal1_do",
+  "attr": "color_hierarchy",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image uses a dark navy blue background to create contrast with the bright lime green frame around the subject, which draws attention to the smiling woman as the focal point. This deliberate use of contrasting colors adds visual energy and dimension, aligning with the guideline to use color as a hierarchy element.",
+  "lat": 4.105073928833008,
+  "tok": 705
+ },
+ {
+  "id": "cbal1_dont",
+  "attr": "color_hierarchy",
+  "exp": false,
+  "got": false,
+  "conf": 0.85,
+  "ev": "The image uses a very limited and muted color palette, primarily light blue and white, with minimal contrast. While the woman\u2019s sweater matches the background, creating a flat visual, there is little color hierarchy or dimension to draw attention to a focal point, violating the guideline to use color for contrast and energy.",
+  "lat": 4.198246002197266,
+  "tok": 705
+ },
+ {
+  "id": "cbal2_do",
+  "attr": "color_harmony",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image uses a harmonious color palette dominated by soft beige, light blue, and natural tones from the stone and flowers, creating a balanced and unified look. The limited color scheme avoids clashing and maintains visual cohesion, aligning with the guideline for pleasing and balanced color combinations.",
+  "lat": 4.1381611824035645,
+  "tok": 706
+ },
+ {
+  "id": "cbal2_dont",
+  "attr": "color_harmony",
+  "exp": false,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image uses a limited and harmonious color palette, primarily featuring a muted red background, a bright yellow taxi, and green foliage, which creates visual balance. The red, yellow, and green are complementary and well-integrated, avoiding clashing or overwhelming combinations. The white text and accents provide contrast without disrupting the overall unity.",
+  "lat": 4.172580003738403,
+  "tok": 706
+ },
+ {
+  "id": "edit1_do",
+  "attr": "edit_naturalness",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The lime green shirt appears vibrant but still natural under the bright, diffused daylight coming through the window. The color is consistent with how a saturated fabric would reflect light in this environment, and there are no signs of forced or oversaturated color application that would detract from realism.",
+  "lat": 4.36298394203186,
+  "tok": 719
+ },
+ {
+  "id": "edit1_dont",
+  "attr": "edit_naturalness",
+  "exp": false,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The neon yellow shirt appears vibrant but still consistent with the natural daylight coming through the window, which suggests the color is enhanced in a way that aligns with the lighting conditions. There is no evidence of forced or unnatural color application; the shirt's brightness is plausible given the bright, diffused sunlight in the scene.",
+  "lat": 4.317338943481445,
+  "tok": 719
+ },
+ {
+  "id": "edit2_do",
+  "attr": "edit_detail_kept",
+  "exp": true,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image retains visible fabric texture in the woman's tank top and pants, as well as dimensional details in her curly hair and the surrounding environment. The color editing is subtle, allowing natural textures and depth to remain clear without being overwhelmed by opaque tones.",
+  "lat": 3.5244898796081543,
+  "tok": 723
+ },
+ {
+  "id": "edit2_dont",
+  "attr": "edit_detail_kept",
+  "exp": false,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image retains visible fabric texture in the woman's coral tank top and gray pants, as well as dimensional details in her curly hair and the surrounding environment. The color editing is balanced, allowing subtle textures like the brick wall, plant leaves, and yoga mat surface to remain clear without being overwhelmed by the color saturation.",
+  "lat": 4.745146036148071,
+  "tok": 702
+ },
+ {
+  "id": "edit3_do",
+  "attr": "edit_clean_masks",
+  "exp": true,
+  "got": false,
+  "conf": 0.85,
+  "ev": "There are visible remnants of old color, particularly around the edges of the hands and the mug, where the red tones from the sweater bleed into the skin and ceramic surfaces. This suggests an incomplete or messy mask, violating the requirement for clean color edits.",
+  "lat": 3.6949660778045654,
+  "tok": 716
+ },
+ {
+  "id": "edit3_dont",
+  "attr": "edit_clean_masks",
+  "exp": false,
+  "got": false,
+  "conf": 0.9,
+  "ev": "The image shows clear, jagged mask lines around the edges of the mug and hands, particularly along the right side and bottom, indicating messy color edits. These remnants of old colors or poor masking violate the requirement for clean color edits.",
+  "lat": 4.039446115493774,
+  "tok": 716
+ },
+ {
+  "id": "illus_do",
+  "attr": "photo_illustration_mix",
+  "exp": true,
+  "got": false,
+  "conf": 0.95,
+  "ev": "The image shows a hand holding a smartphone with a screen displaying a card-locking interface. The phone screen is overlaid with an illustration of a debit card, which is part of the app's UI. This creates a direct interaction between the photograph (the hand and phone) and an illustrated element (the card graphic), violating the guideline that photography must never have overlays of illustration or interact directly with illustrated elements.",
+  "lat": 4.992798328399658,
+  "tok": 774
+ },
+ {
+  "id": "illus_dont",
+  "attr": "photo_illustration_mix",
+  "exp": false,
+  "got": false,
+  "conf": 0.98,
+  "ev": "The image features a photograph of a woman overlaid with cartoon-style illustrations, including figures and starburst shapes, which directly interact with her face and shoulders. This violates the guideline that prohibits overlays of illustration or direct interaction with illustrated elements.",
+  "lat": 3.446950912475586,
+  "tok": 774
+ },
+ {
+  "id": "ai_yoga_do",
+  "attr": "retouch_ai",
+  "exp": true,
+  "got": true,
+  "conf": 0.95,
+  "ev": "The image shows a woman in a natural pose on a yoga mat with minimal retouching. Her anatomy, expression, and pose appear authentic and unaltered. The background is clean with subtle, non-distracting elements like potted plants, and there are no signs of unrealistic or artificial modifications to the scene or subject.",
+  "lat": 3.881938934326172,
+  "tok": 491
+ },
+ {
+  "id": "ai_yoga_dont",
+  "attr": "retouch_ai",
+  "exp": false,
+  "got": false,
+  "conf": 0.95,
+  "ev": "The image features a woman sitting on a yoga mat indoors, with a modern house floating on water in the background under heavy rain, while people walk on the water. This creates a physically impossible and surreal scene, violating the guideline against unrealistic or physically impossible changes to surroundings. The background is clearly digitally manipulated and distracting, making the image non-compliant.",
+  "lat": 3.4376089572906494,
+  "tok": 491
+ },
+ {
+  "id": "ai_office_do",
+  "attr": "retouch_ai",
+  "exp": true,
+  "got": true,
+  "conf": 0.95,
+  "ev": "The image shows a natural office setting with three individuals engaged in a meeting. There is no visible retouching of human anatomy, poses, or expressions. Clothing colors appear authentic, and no non-essential objects have been removed or added. The lighting and environment are realistic, with no artificial or distracting effects.",
+  "lat": 2.9385898113250732,
+  "tok": 491
+ },
+ {
+  "id": "ai_office_dont",
+  "attr": "retouch_ai",
+  "exp": false,
+  "got": true,
+  "conf": 0.9,
+  "ev": "The image shows a natural office setting with three individuals engaged in a meeting. There is no visible retouching of human anatomy, poses, or expressions, and no unrealistic modifications to the surroundings. Clothing colors appear authentic, and no non-essential objects have been removed or added in a way that distracts or alters the scene\u2019s realism.",
+  "lat": 3.041571855545044,
+  "tok": 491
+ }
+]

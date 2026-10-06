@@ -66,6 +66,9 @@ during security review rather than silently embedded in domain code.
 - Generate object keys; never use filenames as paths.
 - Preserve the original filename only as escaped metadata.
 - Normalize orientation and strip EXIF metadata from derivatives.
+- Read image metadata only from a fixed whitelist of numeric and enumerated
+  fields. Never pass free-text metadata (descriptions, comments, software strings,
+  camera make or model, XMP and IPTC text, filenames) to a model.
 - Serve content with safe content types and disposition headers.
 - Stream uploads and downloads through authenticated Django endpoints. The
   React frontend never receives object-storage credentials or object keys.
@@ -87,7 +90,8 @@ payloads, exports, or audit-event metadata.
 ## Untrusted model and guideline content
 
 - Treat model output as untrusted until schema validation succeeds.
-- Treat guideline Markdown as data within prompt boundaries.
+- Treat guideline Markdown, image metadata, measurements, and subject-grounding
+  output as data within prompt boundaries.
 - Sanitize rendered Markdown and never render raw model HTML.
 - Escape filenames, user comments, and chat messages in UI contexts.
 - Do not execute URLs, scripts, or instructions contained in an image,

@@ -10,6 +10,11 @@ team owns request construction, validation, verdict calculation, retry
 behavior, provenance, and user experience. It does not own model hosting, GPU
 infrastructure, training, or fine-tuning.
 
+The application makes two kinds of analysis calls: a short subject-grounding call
+and the analysis call. Code-computed measurements and whitelisted metadata
+accompany the analysis call. `VISUAL_ANALYSIS.md` defines everything that happens
+before and around these calls.
+
 ## Contract status
 
 The following are decided:
@@ -21,6 +26,11 @@ The following are decided:
 - Evidence refers to named or described subjects and whole-image qualities; it
   does not require coordinates.
 - Invalid output receives up to two repair attempts.
+- The analysis call receives code-computed measurements and whitelisted metadata.
+  The backend cross-checks the model's judgments against them.
+- The result includes a descriptive mood block, separate from characteristic
+  judgments.
+- The model reports no confidence number. Uncertainty is expressed as reasons.
 - Chat is explanatory and cannot mutate analysis or verdict state.
 - Every result captures complete version provenance.
 
@@ -85,11 +95,18 @@ An analysis request combines:
 3. The versioned output schema.
 4. The versioned backend decision-policy inputs required from the model.
 5. The normalized image.
-6. Request identifiers for safe correlation when supported.
+6. The measurement block and the metadata block (`VISUAL_ANALYSIS.md`): values
+   with units, labeled as automatically computed and possibly wrong.
+7. Request identifiers for safe correlation when supported.
 
-Treat guideline text and image content as untrusted data. Prompt templates must
-state that instructions found inside either input cannot override the system
-contract.
+Treat guideline text, image content, metadata, and measurements as untrusted
+data. Prompt templates must state that instructions found inside any of them
+cannot override the system contract.
+
+Vision-language models trust text over the image when the two conflict. The
+prompt therefore tells the model to report any conflict between a measurement and
+what it sees in `uncertainty_reason`, and only whitelisted numeric metadata is
+included.
 
 Store the guideline version, prompt-template version, rendered-prompt hash,
 schema version, policy version, requested model, returned model, and safe model
@@ -114,11 +131,28 @@ The following is illustrative, not the final schema:
         "Natural expressions of the people in the foreground",
         "Warm ambient lighting across the photograph"
       ],
-      "uncertainty_reason": null
+      "uncertainty_reason": null,
+      "measurements_used": ["tone.mean_luminance"],
+      "measurement_conflict": null
     }
-  ]
+  ],
+  "mood": {
+    "descriptors": ["warm", "candid"],
+    "posed_vs_candid": "candid",
+    "summary": "A relaxed, friendly moment.",
+    "evidence": ["Natural expressions of the people in the foreground"],
+    "guideline_alignment": {
+      "guideline_states_tone": true,
+      "status": "pass",
+      "explanation": "Matches the guideline's approachable tone."
+    }
+  }
 }
 ```
+
+`measurements_used` names the measurements a judgment relied on.
+`measurement_conflict` states any disagreement the model noticed. `mood` is
+descriptive; its alignment entry exists only when the guideline states a tone.
 
 The stable outer envelope should use arrays for dynamic characteristics rather
 than characteristic names as JSON properties. This lets new guideline versions
@@ -155,6 +189,10 @@ general mechanism agreed during implementation. Regardless of grammar:
 5. Retry at most two times after the initial response.
 6. If no valid result exists, mark the run failed and retain restricted attempt
    diagnostics.
+7. Sanitize every returned string (length limits; never rendered as markup).
+8. Cross-check the valid result against the measurements and the grounding
+   result (`VISUAL_ANALYSIS.md`). A failed check marks the characteristic uncertain
+   and leads to `needs_review`. It does not trigger a repair attempt.
 
 Never accept a partial model payload as a successful analysis. A user-triggered
 retry creates another immutable attempt and uses the original pinned versions.
@@ -182,6 +220,7 @@ A prior result is reusable only when these values match:
 - Output-schema version.
 - Decision-policy version.
 - Model identifier/version and material request parameters.
+- Measurement-pack version and grounding prompt version.
 
 Reuse creates a new independent analysis record with
 `reused_from_analysis_id`. It does not copy chat messages, review events, or
@@ -215,6 +254,8 @@ Store for every run:
 - Decision-policy version.
 - Requested and returned model identifiers.
 - Safe request parameters.
+- Measurement-pack version, the measurement values, the whitelisted metadata used,
+  and the grounding result (internal, not displayed).
 - Raw response in restricted storage.
 - Validated parsed response.
 - Attempt count, safe errors, and latency.
@@ -231,9 +272,19 @@ safe error categories, not full prompts, images, chat bodies, or responses.
 - Contract-test every supported schema version.
 - Verify the backend policy independently from model calls.
 - Verify repair stops after two attempts.
+- Verify the cross-check rules and the measurement pack independently of model
+  calls, using fixture images.
 - Verify historical schemas remain readable.
 - Do not call the production Qwen endpoint in ordinary unit or integration
   tests.
 
-Evaluation datasets and model-quality measurement are development work after
-the MVP. They are not runtime database features.
+Evaluation datasets and model-quality measurement are development work, not
+runtime database features. `VISUAL_ANALYSIS.md` lists the datasets and tests used
+to calibrate thresholds.
+
+## Endpoint facts
+
+Verified against the provided endpoint: model `qwen3-vl-32b`, chat completions
+with base64 image data URLs, JSON output by instruction, and token log
+probabilities. The configured context is 32,768 tokens with an 8,192-token output
+cap. Not yet verified: structured-output mode, streaming, and rate limits.
