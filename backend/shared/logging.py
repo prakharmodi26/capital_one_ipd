@@ -14,6 +14,28 @@ from shared.api.request_id import get_request_id
 # `extra={...}` and should be included in the JSON output.
 _STANDARD_ATTRS = set(vars(logging.makeLogRecord({}))) | {"message", "asctime"}
 
+# Django attaches the request object to its own records. Its text form
+# includes the query string, so it is left out of the output.
+_DROPPED = {"request"}
+
+# Any field whose name contains one of these is replaced, at any depth.
+_SENSITIVE_WORDS = ("password", "secret", "token", "cookie", "authorization", "csrf", "session")
+REDACTED = "[REDACTED]"
+
+
+def _is_sensitive(key):
+    key = str(key).lower()
+    return any(word in key for word in _SENSITIVE_WORDS)
+
+
+def redact(value):
+    """Return a copy of value with sensitive keys in any nested dict replaced."""
+    if isinstance(value, dict):
+        return {k: REDACTED if _is_sensitive(k) else redact(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [redact(v) for v in value]
+    return value
+
 
 class JsonFormatter(logging.Formatter):
     def format(self, record):
@@ -24,8 +46,9 @@ class JsonFormatter(logging.Formatter):
             "message": record.getMessage(),
         }
         for key, value in vars(record).items():
-            if key not in _STANDARD_ATTRS and not key.startswith("_"):
-                entry[key] = value
+            if key in _STANDARD_ATTRS or key in _DROPPED or key.startswith("_"):
+                continue
+            entry[key] = REDACTED if _is_sensitive(key) else redact(value)
         if record.exc_info:
             entry["exception"] = self.formatException(record.exc_info)
         return json.dumps(entry, default=str)

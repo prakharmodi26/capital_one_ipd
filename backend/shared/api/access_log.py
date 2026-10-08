@@ -42,9 +42,13 @@ class AccessLogMiddleware:
         )
         return response
 
-
 def _user_id(request):
-    user = getattr(request, "user", None)
-    if user is None or not user.is_authenticated:
+    # Looking up the user can touch the session table. If the database is down,
+    # log without a user ID rather than turn the response into a 500.
+    try:
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            return None
+        return getattr(user, "id", None)
+    except Exception:
         return None
-    return getattr(user, "id", None)

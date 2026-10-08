@@ -94,9 +94,11 @@ DATABASES = {
         "PASSWORD": env.postgres_password.get_secret_value(),
         "HOST": env.postgres_host,
         "PORT": env.postgres_port,
+        # Fail fast when the database is unreachable instead of hanging, so
+        # requests and GET /api/v1/ready answer within a few seconds.
+        "OPTIONS": {"connect_timeout": 3},
     }
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators

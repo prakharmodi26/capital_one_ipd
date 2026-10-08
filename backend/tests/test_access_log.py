@@ -69,3 +69,18 @@ def test_real_request_is_logged_with_its_request_id(caplog):
     assert record.route == "api/v1/health"
     assert record.status == 200
     assert record.request_id == response["X-Request-ID"]
+
+
+def test_user_lookup_failure_does_not_break_the_request(caplog):
+    class _BrokenUser:
+        @property
+        def is_authenticated(self):
+            raise RuntimeError("database is down")
+
+    caplog.set_level(logging.INFO, logger="access")
+
+    response = _run(200, user=_BrokenUser())
+
+    assert response.status_code == 200
+    [record] = _access_records(caplog)
+    assert record.user_id is None
