@@ -15,7 +15,10 @@ uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
-- Health: `GET http://localhost:8000/api/v1/health`
+- Is it running? `GET http://localhost:8000/api/v1/health`
+- Is the database connected? `GET http://localhost:8000/api/v1/ready` (503 if not)
+- Logs print to the terminal as JSON, one line per event. Change how much you
+  see with `LOG_LEVEL` in `backend/.env`. More in "Logging" in `CONTRIBUTING.md`.
 - Interactive API docs: <http://localhost:8000/api/docs> (schema at `/api/schema`)
 - Sprint 1 endpoints are stubs with fixed fake data. Sign in as
   `user@example.com` or `admin@example.com` with password `password`.

@@ -13,7 +13,7 @@ building on the backend. For how to run it, see `backend/README.md`.
 | Shared API plumbing | Done. Request IDs, response and error envelopes, pagination, OpenAPI. |
 | Local Postgres, Redis, MinIO | Compose file at `infra/docker/compose.yaml`. |
 | Stub endpoints for the frontend | Done. 18 paths, listed below. |
-
+| 2.8 Logging and readiness | Done. Every log line is JSON with a request ID. Every request gets one summary line. Passwords and tokens are hidden. New `GET /api/v1/ready` checks the database. The final endpoint review happens once the endpoints have real logic. | 
 Not done yet: real authentication (tier B: backlog 3.2 and 3.5) and all real
 endpoint logic. See "What is not built".
 
@@ -52,8 +52,7 @@ have CORS added on the backend.
 - Success, list: `{"data": [...], "pagination": {"page", "page_size", "total_items", "total_pages"}}`.
   Use `?page=` and `?page_size=` (default 25, max 100).
 - Error: `{"error": {"code", "message", "request_id", "field_errors": [{"field", "message"}]}}`
-- Exceptions: `GET /health` returns bare `{"status": "ok"}`. `204` responses
-  have no body. The image download returns raw `image/png` bytes.
+- Exceptions: `GET /health` and `GET /ready` return plain objects without the `data` wrapper.
 - Every response has an `X-Request-ID` header.
 - Timestamps are ISO 8601 UTC. IDs are UUID strings.
 
@@ -131,6 +130,9 @@ four characteristics in a result are `lighting`, `color_balance`,
 - Celery workers and queues (Alejandro, 2.6), CI (Samir, 2.7), readiness
   checks and structured logging (Sreeram, 2.8).
 - CORS or a Vite proxy.
+- - Celery workers and queues (Alejandro, 2.6) and CI (Samir, 2.7). Once 2.6
+  lands, `/ready` will also check Redis and file storage, and Celery tasks will
+  carry the request ID too.
 
 ## Decisions worth knowing
 

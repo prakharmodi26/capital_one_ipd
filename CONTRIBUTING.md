@@ -50,6 +50,46 @@ Test behavior at the lowest useful level:
 Do not call the real Qwen service in ordinary automated tests. Use a faithful
 adapter stub with success, malformed-response, timeout, and failure fixtures.
 
+## Logging
+
+Every log line is one line of JSON, printed to the terminal. Each line has the
+time, the level, where it came from, and a `request_id`. All lines from the
+same request share the same `request_id`, so you can search for one ID and see
+everything that happened during that request.
+
+On top of that, every request gets one summary line from the `access` logger:
+what was called, what status came back, how long it took, and who called it.
+
+How to log in your code:
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+logger.info("Analysis queued", extra={"submission_id": submission.id})
+```
+
+- Put the details in `extra`, not inside the message text. Then each detail
+  becomes its own field you can search on.
+- Pick the level like this:
+  - `info`: a normal thing happened
+  - `warning`: something odd happened, but we handled it
+  - `error`: something broke and someone should look
+- Inside an `except` block, use `logger.exception(...)`. It adds the error and
+  where it happened.
+
+Don't log passwords, cookies, tokens, image bytes, where files are stored, or
+the full text of guidelines, prompts, model replies or chat messages. IDs,
+statuses, sizes and timings are fine.
+
+As a backup, any field with `password`, `secret`, `token`, `cookie`,
+`authorization`, `csrf` or `session` in its name shows up as `[REDACTED]`. This
+only checks field names, not the message text, so don't rely on it.
+
+To see more or fewer logs, set `LOG_LEVEL` in `backend/.env` to `DEBUG`,
+`INFO`, `WARNING` or `ERROR`.
+
 ## Pull request checklist
 
 - [ ] The change matches the product specification.
