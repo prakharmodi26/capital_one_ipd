@@ -42,6 +42,7 @@ class AccessLogMiddleware:
         )
         return response
 
+
 def _user_id(request):
     # Looking up the user can touch the session table. If the database is down,
     # log without a user ID rather than turn the response into a 500.
