@@ -45,6 +45,7 @@ Read these documents before implementation:
 7. [API contract](docs/API_CONTRACT.md)
 8. [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 
+For local test photos, see the [Unsplash dataset setup](docs/UNSPLASH_DATASET.md).
 Coding agents must also follow [AGENTS.md](AGENTS.md). Human contributors
 should read [CONTRIBUTING.md](CONTRIBUTING.md).
 
