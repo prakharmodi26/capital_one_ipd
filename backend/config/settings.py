@@ -155,6 +155,22 @@ SPECTACULAR_SETTINGS = {
     "POSTPROCESSING_HOOKS": ["shared.api.schema.wrap_data_envelope"],
 }
 
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "json": {"()": "shared.logging.JsonFormatter"},
+    },
+    "handlers": {
+        "stdout": {
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
+            "formatter": "json",
+        },
+    },
+    "root": {"handlers": ["stdout"], "level": env.log_level},
+}
+
 AUTH_USER_MODEL = "accounts.User"
 
 PASSWORD_HASHERS = [

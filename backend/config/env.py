@@ -5,6 +5,7 @@ echoes their values, so a bad secret cannot leak into logs.
 """
 
 import sys
+from typing import Literal
 
 from pydantic import SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,6 +17,7 @@ class Env(BaseSettings):
     django_secret_key: SecretStr
     debug: bool = False
     allowed_hosts: str = "localhost,127.0.0.1"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     postgres_db: str
     postgres_user: str
