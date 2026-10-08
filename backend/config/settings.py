@@ -53,6 +53,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "shared.api.request_id.RequestIdMiddleware",
+    "shared.api.access_log.AccessLogMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -158,6 +159,9 @@ SPECTACULAR_SETTINGS = {
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "request_id": {"()": "shared.logging.RequestIdFilter"},
+    },
     "formatters": {
         "json": {"()": "shared.logging.JsonFormatter"},
     },
@@ -166,11 +170,11 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "stream": "ext://sys.stdout",
             "formatter": "json",
+            "filters": ["request_id"],
         },
     },
     "root": {"handlers": ["stdout"], "level": env.log_level},
 }
-
 AUTH_USER_MODEL = "accounts.User"
 
 PASSWORD_HASHERS = [

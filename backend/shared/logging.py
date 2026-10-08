@@ -8,6 +8,8 @@ import json
 import logging
 from datetime import UTC, datetime
 
+from shared.api.request_id import get_request_id
+
 # Attributes every LogRecord has. Anything else on a record came from
 # `extra={...}` and should be included in the JSON output.
 _STANDARD_ATTRS = set(vars(logging.makeLogRecord({}))) | {"message", "asctime"}
@@ -27,3 +29,18 @@ class JsonFormatter(logging.Formatter):
         if record.exc_info:
             entry["exception"] = self.formatException(record.exc_info)
         return json.dumps(entry, default=str)
+
+
+class RequestIdFilter(logging.Filter):
+    """Stamp the current request ID onto every log record.
+
+    A request_id passed explicitly with `extra=` wins over the current one.
+    Django logs 4xx/5xx responses after the middleware has finished, so for
+    those records the ID is read from the request attached to the record.
+    """
+
+    def filter(self, record):
+        if getattr(record, "request_id", None) is None:
+            request = getattr(record, "request", None)
+            record.request_id = get_request_id() or getattr(request, "request_id", None)
+        return True
