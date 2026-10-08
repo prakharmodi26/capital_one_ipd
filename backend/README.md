@@ -5,9 +5,9 @@ Django 5.2 + Django REST Framework. Python 3.12, managed with [uv](https://docs.
 ## Run it
 
 ```bash
-cp backend/.env.example backend/.env      # then set real local passwords
-set -a; . backend/.env; set +a
-docker compose -f infra/docker/compose.yaml up -d   # Postgres, Redis, MinIO
+cp backend/.env.example backend/.env      # PowerShell: Copy-Item backend/.env.example backend/.env
+docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d   # Postgres, Redis, MinIO
+docker compose --env-file backend/.env -f infra/docker/compose.yaml ps -a   # check status
 
 cd backend
 uv sync
@@ -15,11 +15,9 @@ uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
-- Health: `GET http://localhost:8000/api/v1/health`
-- Interactive API docs: <http://localhost:8000/api/docs> (schema at `/api/schema`)
-- Sprint 1 endpoints are stubs with fixed fake data. Sign in as
-  `user@example.com` or `admin@example.com` with password `password`.
-  See "Sprint 1 stubs" in `docs/API_CONTRACT.md`.
+After starting, Postgres and Redis should show `(healthy)`, MinIO should show `Up`, and `minio-init` should show `Exited (0)` once it has created the `brand-images` bucket. The MinIO console is at <http://localhost:9001> (log in with the MinIO values in `backend/.env`).
+
+The official `minio/minio` and `minio/mc` images were removed from Docker Hub in September 2026, so local development uses the `pgsty/silo` community fork of MinIO and the `amazon/aws-cli` image to create the bucket. The app will use storage only through the standard S3 interface, so this image can be swapped without code changes.
 
 ## Check it
 

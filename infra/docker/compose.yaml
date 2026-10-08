@@ -1,10 +1,12 @@
-# Local development services. Start with:
-#   docker compose -f infra/docker/compose.yaml up -d
+# Local development services: Postgres, Redis, and MinIO (S3-compatible storage).
+# Start from the repo root (works in PowerShell, macOS, and Linux):
+#   docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d
 name: brand-photo
 
 services:
   postgres:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-brandphoto}
       POSTGRES_USER: ${POSTGRES_USER:-brandphoto}
@@ -21,16 +23,23 @@ services:
 
   redis:
     image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
 
+  # The official minio/minio image was removed from Docker Hub in September 2026.
+  # This uses the pgsty/silo community fork of MinIO, pinned to a release.
   minio:
-    image: minio/minio:latest
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+    restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
@@ -41,6 +50,30 @@ services:
     volumes:
       - minio-data:/data
 
+  # One-time job: waits for MinIO, creates the image bucket if missing, then exits.
+  # Uses the AWS CLI because the official minio/mc image was also removed.
+  minio-init:
+    image: amazon/aws-cli:latest
+    depends_on:
+      - minio
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+      MINIO_BUCKET: ${MINIO_BUCKET:-brand-images}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until aws --endpoint-url http://minio:9000 s3api list-buckets > /dev/null 2>&1; do
+          echo "Waiting for MinIO..."
+          sleep 2
+        done
+        aws --endpoint-url http://minio:9000 s3api head-bucket --bucket "$$MINIO_BUCKET" 2>/dev/null \
+          || aws --endpoint-url http://minio:9000 s3api create-bucket --bucket "$$MINIO_BUCKET"
+        echo "Bucket ready"
+    restart: "no"
+
 volumes:
   postgres-data:
+  redis-data:
   minio-data:
