@@ -108,6 +108,7 @@ jobs:
       POSTGRES_USER: brandphoto
       POSTGRES_PASSWORD: test-password
       POSTGRES_HOST: localhost
+      REDIS_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
