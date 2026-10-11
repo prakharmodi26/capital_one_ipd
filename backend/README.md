@@ -24,6 +24,20 @@ uv run python manage.py runserver
   `user@example.com` or `admin@example.com` with password `password`.
   See "Sprint 1 stubs" in `docs/API_CONTRACT.md`.
 
+## Run the workers
+
+Live and bulk analysis share one pipeline on two queues. Run a dedicated live
+worker so a quick job never waits behind a batch:
+
+```bash
+uv run celery -A config worker -Q live -n live@%h --concurrency 2
+uv run celery -A config worker -Q bulk,live -n bulk@%h --concurrency 4
+uv run celery -A config beat    # periodic sweep that re-sends lost queued runs
+```
+
+On Windows, Celery's default pool does not work. Add `--pool=solo` (one task at
+a time per worker process) for local development.
+
 ## Check it
 
 ```bash

@@ -177,6 +177,32 @@ LOGGING = {
     },
     "root": {"handlers": ["stdout"], "level": env.log_level},
 }
+
+# Celery (read by config/celery.py with the CELERY_ prefix). Redis is transient
+# coordination only; workers re-read durable run state from Postgres.
+CELERY_BROKER_URL = env.redis_url
+CELERY_TASK_DEFAULT_QUEUE = "bulk"
+# Acknowledge after the task finishes so a crashed worker's job is redelivered,
+# and reserve one task at a time so a live job never waits behind a prefetched
+# bulk backlog.
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_TRACK_STARTED = False
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    "reconcile-queued-runs": {
+        "task": "analysis.reconcile_queued_runs",
+        "schedule": 60.0,
+        "options": {"queue": "bulk"},
+    },
+}
+
+# A run still `queued` this long after creation is assumed lost from the broker
+# and sent again. Keep it above the normal wait of a large bulk backlog.
+ANALYSIS_RECONCILE_AFTER_SECONDS = 900
+
 AUTH_USER_MODEL = "accounts.User"
 
 PASSWORD_HASHERS = [

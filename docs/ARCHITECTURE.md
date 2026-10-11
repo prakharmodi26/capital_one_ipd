@@ -117,6 +117,17 @@ cache entries, and rate-limit state. PostgreSQL remains authoritative.
 Rebuilding Redis must not destroy product records or make completed work
 disappear.
 
+Analysis uses two queues, `live` and `bulk`, chosen from the submission source.
+Live priority comes from queue separation, not Redis message priorities: a
+dedicated live worker serves only `live`, and bulk workers serve `bulk` and
+`live`. Workers acknowledge late and prefetch one task so a live job never waits
+behind a prefetched bulk backlog. A queue message carries only the run ID; the
+worker re-reads the run from PostgreSQL and skips it unless it is still `queued`.
+Runs are enqueued after the creating transaction commits. A periodic task
+(`analysis.reconcile_queued_runs`, run by Celery beat) re-sends runs that stay
+`queued` longer than `ANALYSIS_RECONCILE_AFTER_SECONDS`. Recovering runs stuck in
+`processing` is not built yet.
+
 ### Qwen adapter
 
 One Python adapter owns model endpoint configuration, authentication, timeouts,
