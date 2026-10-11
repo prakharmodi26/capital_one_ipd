@@ -23,6 +23,8 @@ class Env(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
+    redis_url: str
+
 
 def load_env() -> Env:
     try:
