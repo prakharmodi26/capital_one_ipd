@@ -1,4 +1,14 @@
+import contextvars
 import uuid
+
+# Holds the current request's ID so code that has no `request` object (a
+# logging filter, a helper deep in a service) can still read it.
+_current_request_id = contextvars.ContextVar("request_id", default=None)
+
+
+def get_request_id():
+    """The ID of the request being handled, or None outside a request."""
+    return _current_request_id.get()
 
 
 class RequestIdMiddleware:
@@ -15,7 +25,11 @@ class RequestIdMiddleware:
 
     def __call__(self, request):
         request.request_id = self._resolve(request.headers.get(self.header))
-        response = self.get_response(request)
+        token = _current_request_id.set(request.request_id)
+        try:
+            response = self.get_response(request)
+        finally:
+            _current_request_id.reset(token)
         response[self.header] = request.request_id
         return response
 

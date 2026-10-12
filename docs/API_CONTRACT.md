@@ -22,11 +22,35 @@ the detailed executable contract after scaffolding.
 - State-changing requests: CSRF protected.
 - Concurrency: expected version supplied for protected mutable aggregates.
 
+## Health and readiness
+
+Two endpoints tell you if the server is OK. Neither needs you to be logged in.
+
+| Endpoint | Question it answers | Answer |
+| --- | --- | --- |
+| `GET /api/v1/health` | Is the server running? | Always `200 {"status": "ok"}` while it's up. |
+| `GET /api/v1/ready` | Can it actually do work right now? | `200` if the database answers, `503` if it doesn't. |
+
+`/ready` when everything works (200):
+
+```json
+{"status": "ok", "checks": {"database": "ok"}}
+```
+
+`/ready` when the database is down (503):
+
+```json
+{"status": "unavailable", "checks": {"database": "error"}}
+```
+
+The response only says which check failed. The reason goes to the server logs.
+Checks for Redis and file storage get added once the app uses them.
+
 ## Response envelope
 
 Successful responses are always wrapped: a single resource returns
 `{"data": {...}}` and a list returns `{"data": [...], "pagination": {...}}`.
-`GET /api/v1/health` is the one exception and returns a bare `{"status": "ok"}`.
+`GET /api/v1/health` and `GET /api/v1/ready` don't use this wrapper (see  "Health and readiness").
 Every response carries an `X-Request-ID` header (a client-supplied value is
 kept only if it is a valid UUID).
 

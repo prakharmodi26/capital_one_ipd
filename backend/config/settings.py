@@ -53,6 +53,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "shared.api.request_id.RequestIdMiddleware",
+    "shared.api.access_log.AccessLogMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -93,9 +94,11 @@ DATABASES = {
         "PASSWORD": env.postgres_password.get_secret_value(),
         "HOST": env.postgres_host,
         "PORT": env.postgres_port,
+        # Fail fast when the database is unreachable instead of hanging, so
+        # requests and GET /api/v1/ready answer within a few seconds.
+        "OPTIONS": {"connect_timeout": 3},
     }
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -154,6 +157,51 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "POSTPROCESSING_HOOKS": ["shared.api.schema.wrap_data_envelope"],
 }
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "request_id": {"()": "shared.logging.RequestIdFilter"},
+    },
+    "formatters": {
+        "json": {"()": "shared.logging.JsonFormatter"},
+    },
+    "handlers": {
+        "stdout": {
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
+            "formatter": "json",
+            "filters": ["request_id"],
+        },
+    },
+    "root": {"handlers": ["stdout"], "level": env.log_level},
+}
+
+# Celery (read by config/celery.py with the CELERY_ prefix). Redis is transient
+# coordination only; workers re-read durable run state from Postgres.
+CELERY_BROKER_URL = env.redis_url
+CELERY_TASK_DEFAULT_QUEUE = "bulk"
+# Acknowledge after the task finishes so a crashed worker's job is redelivered,
+# and reserve one task at a time so a live job never waits behind a prefetched
+# bulk backlog.
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_TRACK_STARTED = False
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    "reconcile-queued-runs": {
+        "task": "analysis.reconcile_queued_runs",
+        "schedule": 60.0,
+        "options": {"queue": "bulk"},
+    },
+}
+
+# A run still `queued` this long after creation is assumed lost from the broker
+# and sent again. Keep it above the normal wait of a large bulk backlog.
+ANALYSIS_RECONCILE_AFTER_SECONDS = 900
 
 AUTH_USER_MODEL = "accounts.User"
 

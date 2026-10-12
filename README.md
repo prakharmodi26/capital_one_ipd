@@ -5,8 +5,8 @@ guidelines. The system stores every submitted image, produces a structured
 analysis, routes uncertain cases to human review, and supports follow-up chat
 about each result.
 
-This repository currently contains the agreed product and architecture
-specification. Application scaffolding is the next implementation step.
+The browser app is called **Alignly**. To run it locally, see
+[backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
 
 ## MVP capabilities
 
