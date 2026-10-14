@@ -1,0 +1,198 @@
+## <bgcolor:linen>
+<spacersize:2>
+## <bgcolor:linen>
+<supersize>Photography<supersize>
+Photography allows people to see themselves within our brand and helps us tell authentic, coherent and compelling stories. Without uttering a single word, the right photograph says, “We see you. We know you. 
+We get you.”
+INCLUDED ON THIS PAGE
+photography-types" target="_self">Photography types
+shooting-style" target="_self">Shooting style
+content-criteria" target="_self">Content criteria
+color-in-photography" target="_self">Color in photography
+choosing-photos" target="_self">Choosing photography over illustration
+combining-photos-illustration" target="_self">Combining photography and illustration
+sourcing-photography" target="_self">Sourcing photography
+genai-photography" target="_self">Generative AI for photography
+## <bgcolor:linen>
+<spacersize:3>
+## <spacersize:2>
+  [IMAGE] 'Release Notes' -> https://ecm.capitalone.com/edam/asset/37bdefcf-5b26-4b47-ba01-2031b92e9570/il-std-all_releasenotes.png
+Last updated: November 25, 2025
+New content:
+Additional guidance for Generative AI
+Photography types: Guidance on using image as texture
+Color in photography: Best practices for color editing and color balance
+Brand Image Gallery: Already licensed and ready-to-use photos are available on the DAM
+## <spacersize:2>
+## <linktarget:photography-types>
+Photography types
+When our photography succeeds, it’s because we’re finding new ways to tell familiar stories—in ways that feel real and true. So, stay curious. Think about who the customer is and what might be important to them in the moment. That insight will help you figure out the right story to tell and how you want to tell it.
+## Lifestyle
+The bulk of the imagery we use is vibrant and cinematic lifestyle photography. We do this intentionally, as our line of work isn’t just transactions and swipes—it’s real life. We’re exposed to customers of every age, gender, race, ethnicity, family makeup, geography, type of interest, stage of life and financial situation, and in return, we show our customers that we see and know them by representing each one of them.
+A note about devices
+Many Capital One products come to life through digital experiences and it can be tempting to use imagery of customers on devices. But in the spirit of humanity and simplicity, these types of images should be used as sparingly as possible. Prioritize authentic, real-life imagery and stay away from photos that feel overly posed, such as people smiling or laughing while looking at their phones or laptops.
+  [IMAGE] 'Photography types lifestyle photos' -> https://ecm.capitalone.com/edam/asset/a1cf7c95-86cc-4f43-8fec-b9ea0eef2d27/il-std-ph-1-1.png
+## Portraiture
+We celebrate people and our photography shows it. Portraiture lets us champion customers, associates, clients and teams, to capture their character, and focus on the unique personalities and perspectives they provide. Looking off camera can allow the viewer to imagine something greater outside the boundaries of the image, while direct eye contact encourages the viewer to boldly connect with an emotion or message. Both approaches are allowed.
+  [IMAGE] 'photography portraiture photographs' -> https://ecm.capitalone.com/edam/asset/9ddbfabf-e3c6-46b5-92de-4256957a23db/il-std-ph-2.png
+## Still-life
+Still-life photography can be a quick way to the heart of a story. We find truth by showing objects in realistic settings, with perfectly imperfect styling. The key is to determine what’s real and meaningful to the audience you’re speaking to. As long as shots follow our style standards, a perfectly aligned shoe closet is just as acceptable as a shot of scuffed converse in a front hallway.
+  [IMAGE] 'photography sill-life vignettes photos' -> https://ecm.capitalone.com/edam/asset/eae4cb6e-a499-4434-92bf-45237f11c3fa/il-std-ph-3.png
+## Environments
+">">Outdoor landscapes and interior environments add texture and a deeper layer of storytelling. Used most often in our travel, dining and experiences spaces as supporting imagery alongside a lifestyle or portrait photo, wide environmental shots can give a sense of time and place, while close-up detail shots give texture and depth. Architecture is a way to bring in hints of our shape language—never force it.
+  [IMAGE] 'photography environments photographs' -> https://ecm.capitalone.com/edam/asset/0afd2d85-8fe3-446f-a3d3-15df4bcc6121/il-std-ph-Environments.png
+## Products
+People interact with our physical and digital products everyday, so let’s depict them with the care and consideration they deserve. We showcase our card products in two ways: by using well-staged and composed lifestyle photography depicting authentic transactional moments, and isolated on white or shape backgrounds. We avoid people staring at devices in lifestyle photography, instead showcasing digital products and UI in isolated imagery with a human element (like a hand) when possible.
+  [IMAGE] 'Photography products photographs' -> https://ecm.capitalone.com/edam/asset/50ccefe4-093d-488d-a221-5c5e49c45a30/il-std-ph-5.png
+## Texture
+Textural imagery is about capturing a spirit, mood or tone through imagery, rather than literal storytelling. Often used as a background element—especially to house typography—it’s a great tool for creating an additional level of visual interest, all while being evocative of an experience or inspiring an idea. Image content should naturally reference or compliment our color palette.
+  [IMAGE] 'Photography texture examples' -> https://ecm.capitalone.com/edam/asset/0fd6fae3-0481-4887-ab6c-703261640f1b/il-std-ph-Texture.png
+## <spacersize:2>
+## <linktarget:shooting-style>
+Shooting style
+We shoot and select photos that follow a specific set of style criteria to ensure that every photo our customers see feels like us. Who or what you shoot—and what scene and story you depict—is up to you.
+Lighting
+Our photography is bright and natural, depicting well-lit scenes. We minimize dark shadows and maximize natural light to create 
+images that are easy to see and understand. The real side of our personality shines through—no filters here. Only true, authentic 
+lighting and images.
+  [IMAGE] 'Do maximize natural light (without overexposing the image).' -> https://ecm.capitalone.com/edam/asset/87850ef0-7a46-4a26-ad79-5c371afa6a5c/il-std-ph-6.png
+  [IMAGE] 'Don’t force contrast or use harsh, unnatural lighting.' -> https://ecm.capitalone.com/edam/asset/76e9768f-e148-406e-89b6-56890f22a8ce/il-std-ph-7.png
+  [IMAGE] 'Do use studio imagery that is naturally lit and bright.' -> https://ecm.capitalone.com/edam/asset/53fa521b-e787-4977-be7c-626f94629627/il-std-ph-8.png
+  [IMAGE] 'Don’t use photos that are dark or use unnatural lighting or filters.' -> https://ecm.capitalone.com/edam/asset/258e7158-8785-4bcb-baa6-cdcd9fb630cf/il-std-ph-9.png
+Framing
+When composing and positioning photos, follow the same rules as our 2x grid to create a cohesive visual story. Divide your space in divisions of two and align your image to the grid.
+  [IMAGE] 'Do use images that are framed within our grid.' -> https://ecm.capitalone.com/edam/asset/9596072a-5827-4f70-bb17-50e046013ec7/il-std-ph-10.png
+  [IMAGE] 'Don’t use images that are unbalanced or lack a sense of alignment.' -> https://ecm.capitalone.com/edam/asset/2af0241a-852e-4d37-a880-dfcb278501f9/il-std-ph-11.png
+Focal point
+Establish a clear focal point in all photos to bring clarity to your story or message. Framing, lighting, camera focus and color all play a part in creating a focal point that captures attention.
+  [IMAGE] 'Do use photos with a clear focal point.' -> https://ecm.capitalone.com/edam/asset/11994532-7526-4bae-a47a-55d7b02b78f0/il-std-ph-12.png
+  [IMAGE] 'Don’t use images that have no clear focal point.' -> https://ecm.capitalone.com/edam/asset/3eab32c9-6d52-461f-af07-b8b108e78760/il-std-ph-13.png
+Perspective
+We meet our customers where they are every single day, and we meet them at eye-level in our photography. Odd or extreme angles muddy a story and don’t work within our overall creative expression. Sweeping environmental shots should also be shown as close to eye level as possible. Aerial photos should be shot directly above the subject or location.
+  [IMAGE] 'Do use photos with eye-level perspective that’s easy to understand.' -> https://ecm.capitalone.com/edam/asset/78eb26d5-994c-471f-a75d-1417035f4a17/il-std-ph-14.png
+  [IMAGE] 'Don’t use photos that have extreme angles that distort proportions.' -> https://ecm.capitalone.com/edam/asset/681db008-1e74-41e3-9863-9ea911783759/il-std-ph-15.png
+  [IMAGE] 'Do choose wide angle photos with a clear focal point.' -> https://ecm.capitalone.com/edam/asset/5c3d3fc1-a757-4962-b05c-1d579dda0c29/il-std-ph-16.png
+  [IMAGE] 'Don’t use distorted wide-angle photos.' -> https://ecm.capitalone.com/edam/asset/7d1b5e65-feaf-468c-9c9e-3794f76ca18c/il-std-ph-17.png
+  [IMAGE] 'Do choose aerial photos that are directly above the subject.' -> https://ecm.capitalone.com/edam/asset/62ea3ce5-0d92-4d1c-892c-cb701b6b05be/il-std-ph-18.png
+  [IMAGE] 'Don’t use aerial photos with additional strong angles.' -> https://ecm.capitalone.com/edam/asset/20aef867-7dff-497b-9182-a9284314142a/il-std-ph-19.png
+Depth of field
+The photos we select showcase our real, authentic personality through crisp detail and focus. While a little background blur is acceptable, all elements should be readable and recognizable. This reinforces our commitment to clarity in messaging.
+  [IMAGE] 'Do select photos that have both a clear subject matter focus and recognizable backgrounds.' -> https://ecm.capitalone.com/edam/asset/95344daa-7931-45b6-97e1-3488dac4de11/il-std-ph-20.png
+  [IMAGE] 'Don’t overly emphasize aspects of your image by creating awkward shallow depths of field or heavy background blur.' -> https://ecm.capitalone.com/edam/asset/89c61611-8c94-407f-8218-ffd18d517291/il-std-ph-21.png
+  [IMAGE] 'depth of field photography' -> https://ecm.capitalone.com/edam/asset/23337e3a-2381-4ad2-8589-313a858b18a3/il-std-ph-22.png
+A note on shooting live events
+Some instances of live event photography may need to be shot outside of our guidelines due to the spontaneous nature of events at all times of day, in locations outside our full staging control. This will most likely affect lighting and perspective. Work with your photographer ahead of time to identify the best opportunities to match our shooting style, then pick selects that fit as closely as possible. Contact the
+with any questions.
+  [IMAGE] 'shooting live events photography' -> https://ecm.capitalone.com/edam/asset/db79833d-8279-464e-84c8-a1375097ca9e/il-std-ph-23.png
+## <spacersize:2>
+## <linktarget:content-criteria>
+Content criteria
+What’s in our photography is as important as how it’s shot. Who or what you shoot and what scene and story you depict is up to you, but these universal content requirements ensure that every photo our customers see feels like us.
+Storytelling details
+Our lifestyle photographs capture real moments. The setting around your human subjects should be open, easy to understand and thoughtfully styled to portray the details that add to the story of the photo without overcomplicating the message.
+  [IMAGE] 'Do use environments that are bright and airy.' -> https://ecm.capitalone.com/edam/asset/564951b1-3cf9-4f37-8d0c-cd4c31a365de/il-std-ph-24.png
+  [IMAGE] 'Don’t feature environments with unnecessary clutter or a crowded feel.' -> https://ecm.capitalone.com/edam/asset/6f52278f-fb9c-4fc5-bb29-4f423bcec5bf/il-std-ph-25.png
+  [IMAGE] 'Do use photos with thoughtful, simple details.' -> https://ecm.capitalone.com/edam/asset/5f3c8858-05a9-4de1-baa4-8c50c8ee2a94/il-std-ph-26.png
+  [IMAGE] 'Don’t use photos with unrelated details or complex styling.' -> https://ecm.capitalone.com/edam/asset/60728be6-7ea5-4ced-b19a-a654b6d57a18/il-std-ph-27.png
+## <linktarget:shapes>
+Shapes
+Incorporating shapes in photography helps tie in our graphic elements. While using them is not required and should not be attempted with stock, shapes are a welcome consideration in custom shoots as long as you integrate them naturally and purposefully in environments, including the use of props.
+  [IMAGE] 'shapes in photography' -> https://ecm.capitalone.com/edam/asset/ae6d7118-d65a-4471-9729-46b61a284bef/il-std-ph-28.png
+  [IMAGE] 'Using Shapes in photography examples' -> https://ecm.capitalone.com/edam/asset/4940242d-e879-4145-94be-90cd21ec4069/il-std-ph-29new.png
+Strong personal identity
+Clothing and accessories, posture, facial expressions, home decor—they’re all details in a photo that tell a story. Showing who a person is and what they value adds complexity and authenticity to our designs. When selecting photos, look for details that feel genuine and style choices that reflect a strong sense of personal identity.
+  [IMAGE] 'strong personal identity in photographs' -> https://ecm.capitalone.com/edam/asset/7856b44b-8931-4b3a-8ee2-239d617ab807/il-std-ph-36.png
+## <spacersize:2>
+## <linktarget:color-in-photography>
+Color in photography
+">">Incorporating our color palette in photography builds brand consistency while also helping us craft moments that feel authentically us. Maintain a simple and refined approach to adding brand colors to photography—it should always be done subtly and deliberately.
+  [IMAGE] 'Do use images that incorporate palette colors.' -> https://ecm.capitalone.com/edam/asset/0b8f19ff-e6aa-4e7d-8553-2def84480e09/il-std-ph_color-Do-new.png
+  [IMAGE] 'Don’t use images that feature noticeably off-brand or overly saturated colors.' -> https://ecm.capitalone.com/edam/asset/8b31086f-46f6-4295-90fc-b3ef2c17a9bd/il-std-ph-Colornew.png
+">">Color balance
+Often the last step in the creative process, color editing photography helps makes a good design great. When editing color into photography, think holistically. Consider the overall placement of the image and how the colors of the image sits within that environment to create an overarching color story and maximize impact.
+  [IMAGE] 'Do consider color as a hierarchy element and use it to create dimension, contrast and a focal point to guide the viewer’s eye around the composition.' -> https://ecm.capitalone.com/edam/asset/f9c60f6b-b262-413a-82e3-4ee26d73f898/il-std-ph-Do1new.png
+  [IMAGE] 'Don’t oversimplify the color palette. Contrast adds energy and dimension to an image.' -> https://ecm.capitalone.com/edam/asset/1c442eb4-0740-4cb5-befa-787ff8daf919/il-std-ph-Dont1new.png
+  [IMAGE] 'Do create pleasing color combinations that create color harmony through balance and unity. Limit the amount of colors you are adding to your image.' -> https://ecm.capitalone.com/edam/asset/933bc0fd-5bd2-4fa7-9a14-8baef9439608/il-std-ph-Do2new.png
+  [IMAGE] 'Don’t choose colors that clash or don’t feel consistent with the overall color scheme of a piece. Don’t use too many colors or jarring color combinations.' -> https://ecm.capitalone.com/edam/asset/7ce797a8-1e41-4cbd-ae39-564f496fbcb3/il-std-ph-Dont2new.png
+  [IMAGE] 'Do create rhythm and repetition through color across campaign imagery by holistically applying the color palette throughout a campaign, as well as applying colors to both focal points and unexpected moments throughout.' -> https://ecm.capitalone.com/edam/asset/a4c0212a-2216-4a52-a747-761659412c4d/il-std-ph-Do3new.png
+  [IMAGE] 'Don’t lean heavily into a single color across a campaign. Color isn’t a distinctive asset for our brand, so it will feel forced, expected and stagnant.' -> https://ecm.capitalone.com/edam/asset/28b2c9e8-2ea3-4e84-8722-c058e2d44fec/il-std-ph-Dont3new.png
+">Editing
+">">Stock photos should be color edited to compliment our brand palette. Thoughtfully select colors that feel natural to the image. It should never be forced, overdone or overcomplicated.
+  [IMAGE] 'Do consider the lighting of the image and the effect that will have on the color. It’s ok to go slightly darker or lighter than the actual color to create a natural appearance.' -> https://ecm.capitalone.com/edam/asset/666cda6e-1d61-4ee9-a0a2-95138c0fafd9/il-std-ph-EditingDo1.png
+  [IMAGE] 'Don’t force an unnatural application of a brand color.' -> https://ecm.capitalone.com/edam/asset/77e5103a-f905-4258-9fdd-11bc265b7758/il-std-ph-EditingDont1-new.png
+  [IMAGE] 'Do make sure the subtle details like fabric, texture and dimension remain visible after color editing.' -> https://ecm.capitalone.com/edam/asset/c37e8fe7-37b0-4038-b331-3c28077efc0c/il-std-ph-EditingDo2-new.png
+  [IMAGE] 'Don’t let opaque color overpower the details of the image.' -> https://ecm.capitalone.com/edam/asset/01b9f50b-d073-4b01-a476-759f7e9a9d8b/il-std-ph-EditingDont2.png
+  [IMAGE] 'Do pay attention to detail to ensure a natural application of color.' -> https://ecm.capitalone.com/edam/asset/fbce1ac7-b564-4f7f-b450-7b080f5da1c4/il-std-ph-EditingDo3.png
+  [IMAGE] 'Don’t leave remnants of old colors or messy mask lines, as seen around the fingers and edges of the mug.' -> https://ecm.capitalone.com/edam/asset/09422ff8-afb8-4820-ad32-7da0cf3a2b74/il-std-ph-EditingDont3.png
+## <spacersize:2>
+## <linktarget:choosing-photos>
+Choosing photography over illustration
+Because photography depicts reality, it’s often the right choice when we need to show credibility or accuracy. It provides visual connections to the real world, showcases the benefits of our offerings or experiences and illustrates genuine human emotion and diversity. Choose photography over illustration when you need to prioritize the communication of these types of messages.
+## <spacersize:2>
+## <linktarget:combining-photos-illustration>
+Combining photography and illustration
+Our brand does not allow for illustration and photography to be combined directly. Photography should never have overlays of illustration or interact directly with illustrated elements.
+  [IMAGE] 'Do use photos and illustration within the same experience.' -> https://ecm.capitalone.com/edam/asset/910faefa-ca2a-48e5-83e3-b5680e0d16d9/il-std-ph-37.png
+  [IMAGE] 'Don’t overlay illustration on top of photos.' -> https://ecm.capitalone.com/edam/asset/e60baa22-c893-4abc-ab8c-17254972081e/il-std-ph-38.png
+## <spacersize:2>
+## <linktarget:sourcing-photography>
+Sourcing photography
+Stock photos
+">There are a few different resources at your disposal for sourcing stock photography to use in your work.
+  [IMAGE] 'Brand Image Gallery' -> https://ecm.capitalone.com/edam/asset/5ef17f1f-ae7d-4faa-8a5a-5cfea8054d9d/il-std-ph-Brand_Gallery.png
+Brand Image Gallery
+Need a starting place? This curated selection of 
+stock photography reflect our brand and capture 
+the right stylistic and storytelling perspective. 
+They’re already licensed and ready to use.
+  [IMAGE] 'Adobe Stock' -> https://ecm.capitalone.com/edam/asset/400e38c8-6ae5-4187-9f7b-ff081acf77f3/il-std-ph-Adobe.png
+Adobe Stock
+Unlimited stock use from their entire library is 
+included in any Creative Cloud or Application 
+(Photoshop, Illustrator, etc) license.
+  [IMAGE] 'Getty Stock' -> https://ecm.capitalone.com/edam/asset/e9fc3585-0ad6-409b-ba52-7a7d8af12d33/il-std-ph-Getty.png
+Getty Stock
+If you are part of the Brand Creative team, Getty 
+Images are also available for licensing. Please refer 
+to the
+for additional details on how to request access and usage of Getty Images (Brand Department only).
+Favorite key words
+Using the right keyword terms can make searching for images way more efficient (and way less frustrating). Here’s a sampling of keywords that Capital One creatives have had the most success with:
+Authentic
+Aesthetic
+Carefree
+Bright
+Boho
+Natural
+Genuine
+Family
+Premium
+Minimalist
+Lifestyle
+Casual
+Candid
+Custom photos
+When stock doesn’t work or you need something more specific, organizing a custom photoshoot can give you exactly what you’re looking for. Contact the BAR team at
+to discuss which agency on our roster is right for your project. They’ve all been briefed on our style and standards and are pros at achieving the Capital One look.
+## <spacersize:2>
+## <linktarget:genai-photography>
+Generative AI for photography
+AI can increase efficiency around basic photo editing of approved imagery, image searching and shot lists. However, AI-generated imagery rarely meets our brand standards. For now, no new or final imagery should be created by AI. Questions? Join the
+slack channel. For more information on writing effective prompts to generate concepts, take a look at our
+resource.
+  [IMAGE] 'Gen AI Do' -> https://ecm.capitalone.com/edam/asset/2aad5f25-666e-43d1-8b97-9fa87eaab9d4/il-std-pho_aido.jpg
+  [IMAGE] "Gen AI Don't" -> https://ecm.capitalone.com/edam/asset/a071d23c-4aa9-49bc-a233-b2852f408d46/il-std-pho_aidont.jpg
+  [IMAGE] 'Yoga' -> https://ecm.capitalone.com/edam/asset/d79bb063-e1af-4da6-8834-ef24fcf49e69/thumbnail/webimage-il-std-ph-Yoga
+Original image
+  [IMAGE] 'Yoga do' -> https://ecm.capitalone.com/edam/asset/3c6ec65c-3017-472e-9496-4f31eafd261d/thumbnail/webimage-il-std-ph-YogaDo
+For all public-facing photography, retouching must be minimal. This is restricted to edits like recoloring clothing or removing non-essential objects.
+  [IMAGE] 'Yoga dont' -> https://ecm.capitalone.com/edam/asset/c37106b6-cd29-4ad9-81f6-86c415a37c27/thumbnail/webimage-il-std-ph-YogaDont
+Don’t make extensive compositional updates to public-facing imagery. This includes adding or modifying human anatomy, including changing poses and expressions, as well as making changes to surrounding environments that are unrealistic, difficult to understand or physically impossible. Changes like these carry a high risk of error.
+  [IMAGE] 'Office' -> https://ecm.capitalone.com/edam/asset/f310715b-b7dd-429f-8a56-9e1ea967d24f/thumbnail/webimage-il-std-ph-Office
+Original image
+  [IMAGE] 'Office do' -> https://ecm.capitalone.com/edam/asset/ca1eb833-fff1-4e93-9c5e-56681108037a/thumbnail/webimage-il-std-ph-OfficeDo
+Do make sure all updates feel natural and realistic, such as slight changes to lighting and textures.
+  [IMAGE] 'Office dont' -> https://ecm.capitalone.com/edam/asset/ef7e91be-1a3f-42a5-b9db-9c61a6098d39/thumbnail/webimage-il-std-ph-OfficeDont
+Don’t make changes that create obviously artificial or distracting results. This includes awkward elements like unrealistic poses (e.g., an unmet high five) or unexpected additions (e.g., an extra hand on a table).
+## <spacersize:2>
+## Questions or feedback?
