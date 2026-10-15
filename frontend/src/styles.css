@@ -463,8 +463,29 @@ ul {
   margin-right: auto;
 }
 
-.panel-actions .button {
+.panel-actions .button,
+.panel-tools .button {
   width: auto;
+}
+
+.panel-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.panel-tools .button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.form-notice {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.9rem;
 }
 
 .markdown-editor,

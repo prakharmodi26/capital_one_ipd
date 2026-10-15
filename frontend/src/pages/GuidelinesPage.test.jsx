@@ -1,7 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AppRoutes } from "../App";
 import { AuthProvider } from "../auth/AuthProvider";
 import { GUIDELINE_V1, installFakeBackend } from "../test/fakeBackend";
@@ -96,5 +96,85 @@ describe("as an admin", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Someone saved a newer version");
     expect(editor).toHaveValue(`${GUIDELINE_V1.markdown}My change.`);
+  });
+});
+describe("Markdown import and export", () => {
+  // Catch downloads: remember each file's name and text instead of saving it.
+  function captureDownloads() {
+    const downloads = [];
+    const blobs = new Map();
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+    URL.createObjectURL = (blob) => {
+      const url = `blob:test-${blobs.size}`;
+      blobs.set(url, blob);
+      return url;
+    };
+    URL.revokeObjectURL = () => {};
+    onTestFinished(() => {
+      URL.createObjectURL = original.create;
+      URL.revokeObjectURL = original.revoke;
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function () {
+      downloads.push({ name: this.download, blob: blobs.get(this.href) });
+    });
+    return downloads;
+  }
+
+  const importInput = () => screen.getByLabelText("Import Markdown file");
+
+  it("imports a Markdown file into the editor without saving it", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    const file = new File(["# Imported guideline\n\nUse warm tones.\n"], "new-rules.md", { type: "text/markdown" });
+    await user.upload(importInput(), file);
+
+    await waitFor(() => expect(editor).toHaveValue("# Imported guideline\n\nUse warm tones.\n"));
+    expect(screen.getByRole("status")).toHaveTextContent("Imported new-rules.md");
+    expect(within(history()).queryByRole("button", { name: /Version 2/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeEnabled();
+  });
+
+  it("refuses files that are not Markdown and keeps the current text", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup({ applyAccept: false });
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    await user.upload(importInput(), new File(["not text"], "photo.png", { type: "image/png" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a Markdown file (.md).");
+    expect(editor).toHaveValue(GUIDELINE_V1.markdown);
+  });
+
+  it("exports exactly what is in the editor", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const downloads = captureDownloads();
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    await user.click(screen.getByRole("button", { name: "Export .md" }));
+    await user.type(editor, "Draft line.");
+    await user.click(screen.getByRole("button", { name: "Export .md" }));
+
+    expect(downloads.map((d) => d.name)).toEqual(["brand-guideline-v1.md", "brand-guideline-draft.md"]);
+    expect(await downloads[0].blob.text()).toBe(GUIDELINE_V1.markdown);
+    expect(await downloads[1].blob.text()).toBe(`${GUIDELINE_V1.markdown}Draft line.`);
+  });
+
+  it("lets a regular user export the active guideline", async () => {
+    installFakeBackend({ signedInAs: "user" });
+    const downloads = captureDownloads();
+    const user = userEvent.setup();
+    openGuidelines();
+
+    await user.click(await screen.findByRole("button", { name: "Export .md" }));
+
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0].name).toBe("brand-guideline-v1.md");
+    expect(await downloads[0].blob.text()).toBe(GUIDELINE_V1.markdown);
   });
 });

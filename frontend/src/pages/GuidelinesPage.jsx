@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { fetchActiveGuideline, fetchGuidelineVersions, saveGuidelineVersion } from "../api/guidelines";
 import { hasRole, useAuth } from "../auth/context";
+import { downloadMarkdown, readMarkdownFile } from "../markdownFile";
 import { ROLES } from "../navigation";
 
 export function GuidelinesPage() {
@@ -73,10 +74,13 @@ export function GuidelinesPage() {
 }
 
 /** Admin editor. Starts from the active version; nothing is stored until "Save and use". */
+/** Admin editor. Starts from the active version; nothing is stored until "Save and use". */
 function GuidelineEditor({ active, onSaved }) {
   const [draft, setDraft] = useState(active.markdown);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const fileInput = useRef(null);
 
   const unchanged = draft === active.markdown;
   const empty = draft.trim() === "";
@@ -92,11 +96,53 @@ function GuidelineEditor({ active, onSaved }) {
     }
   }
 
+  async function handleImport(event) {
+    const file = event.target.files[0];
+    event.target.value = ""; // so choosing the same file again still triggers a change
+    if (!file) return;
+    setError(null);
+    setNotice(null);
+    try {
+      setDraft(await readMarkdownFile(file));
+      setNotice(`Imported ${file.name}. Review it, then "Save and use" to make it active.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function handleDiscard() {
+    setDraft(active.markdown);
+    setNotice(null);
+  }
+
+  function handleExport() {
+    const name = unchanged ? `brand-guideline-v${active.sequence}.md` : "brand-guideline-draft.md";
+    downloadMarkdown(name, draft);
+  }
+
   return (
     <div className="panel">
       <div className="panel-header">
         <h2>Edit guideline</h2>
         <span className="muted small">Started from version {active.sequence}</span>
+      </div>
+
+      <div className="panel-tools">
+        <button type="button" className="button button-ghost" onClick={() => fileInput.current.click()}>
+          Import .md
+        </button>
+        <button type="button" className="button button-ghost" onClick={handleExport}>
+          Export .md
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".md,.markdown,.txt,text/markdown,text/plain"
+          aria-label="Import Markdown file"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={handleImport}
+        />
       </div>
 
       <label className="field">
@@ -110,6 +156,11 @@ function GuidelineEditor({ active, onSaved }) {
         />
       </label>
 
+      {notice && (
+        <p className="form-notice" role="status">
+          {notice}
+        </p>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -118,7 +169,7 @@ function GuidelineEditor({ active, onSaved }) {
 
       <div className="panel-actions">
         <span className="muted small">{unchanged ? "No changes yet." : "Unsaved changes. They are lost if you leave this page."}</span>
-        <button type="button" className="button button-ghost" disabled={unchanged || saving} onClick={() => setDraft(active.markdown)}>
+        <button type="button" className="button button-ghost" disabled={unchanged || saving} onClick={handleDiscard}>
           Discard changes
         </button>
         <button type="button" className="button button-primary" disabled={unchanged || empty || saving} onClick={handleSave}>
@@ -137,6 +188,15 @@ function GuidelineViewer({ title, version }) {
         <span className="muted small">
           Saved by {version.created_by} on {formatDate(version.created_at)}
         </span>
+      </div>
+        <div className="panel-tools">
+        <button
+          type="button"
+          className="button button-ghost"
+          onClick={() => downloadMarkdown(`brand-guideline-v${version.sequence}.md`, version.markdown)}
+        >
+          Export .md
+        </button>
       </div>
       <pre className="markdown-view">{version.markdown}</pre>
     </div>
