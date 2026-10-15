@@ -99,54 +99,7 @@ def test_every_read_endpoint_requires_a_session(path):
 
 # --- users --------------------------------------------------------------
 
-
-def test_users_list_is_paginated(user):
-    body = user.get(f"{API}/users").json()
-    assert {u["role"] for u in body["data"]} == {"user", "admin"}
-    assert body["pagination"]["total_items"] == len(body["data"])
-
-
-def test_regular_user_cannot_create_users(user):
-    response = user.post(
-        f"{API}/users",
-        {"email": "n@example.com", "username": "n", "password": "pw-12345-xyz", "role": "user"},
-        content_type="application/json",
-    )
-    assert response.status_code == 403
-
-
-def test_admin_can_create_user(admin):
-    response = admin.post(
-        f"{API}/users",
-        {"email": "n@example.com", "username": "n", "password": "pw-12345-xyz", "role": "user"},
-        content_type="application/json",
-    )
-    assert response.status_code == 201
-    assert response.json()["data"]["email"] == "n@example.com"
-
-
-def test_create_user_validates_input(admin):
-    response = admin.post(f"{API}/users", {"email": "bad"}, content_type="application/json")
-    assert response.status_code == 400
-    fields = {e["field"] for e in response.json()["error"]["field_errors"]}
-    assert {"email", "username", "password"} <= fields
-
-
-def test_admin_can_patch_and_reset_password(admin):
-    uid = stubs.USER_ID
-    patched = admin.patch(
-        f"{API}/users/{uid}", {"status": "deactivated"}, content_type="application/json"
-    )
-    assert patched.status_code == 200 and patched.json()["data"]["status"] == "deactivated"
-    assert admin.post(f"{API}/users/{uid}/password-reset").status_code == 204
-
-
-def test_regular_user_cannot_patch_user(user):
-    response = user.patch(
-        f"{API}/users/{stubs.USER_ID}", {"role": "admin"}, content_type="application/json"
-    )
-    assert response.status_code == 403
-
+# Users: the admin user APIs are real now, see tests/test_admin_users.py.
 
 # --- guidelines ---------------------------------------------------------
 
