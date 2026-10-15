@@ -232,3 +232,48 @@ Future machine clients may reuse selected `/api/v1` domain capabilities with
 scoped service credentials. That work requires stable integration
 documentation, rate limits, and idempotency keys. It must not create a second
 analysis implementation. No service credentials are implemented for the MVP.
+
+### Users
+
+These work on the real users table. Sign-in is still the fake demo login
+until task 3.2 is done.
+
+- `GET /users`: any signed-in person can see the list of users. Passwords are
+  never included.
+- `POST /users`: admin only. Makes a new account.
+  Send `{email, username, password, role}`. Role is optional and defaults to
+  `user`.
+  - The email can't already be used (capital letters don't matter).
+  - The username can't already be used.
+  - The password needs 10 or more characters and can't be too simple (like
+    all numbers or a common password).
+  - If something is wrong, you get a 400 error saying which field.
+- `PATCH /users/{id}`: admin only. Change someone's role or turn their account
+  off and on. Send `{role}` and/or `{status}`.
+  - Turning an account off (`"deactivated"`) also signs them out everywhere.
+  - You can't remove the last admin. You get a 409 `LAST_ADMIN` error.
+- `POST /users/{id}/password-reset`: admin only. Sets a new password for
+  someone. Send `{password}`. There is no email, so the admin tells the person
+  their new password. This also signs them out everywhere.
+
+### Access requests
+
+People without an account can ask for one. The account is only made if an
+admin says yes. There is no email. Admins see the requests in the app.
+
+- `POST /access-requests`: anyone, no sign-in needed. Send
+  `{email, username, password, reason}`.
+  - Same email, username and password rules as making a user.
+  - One waiting request per email.
+  - If the email or username already has an account, you get a 400 error.
+- `GET /access-requests`: admin only. Shows the requests that are waiting,
+  oldest first. Add `?status=approved` or `?status=rejected` to see old ones.
+- `POST /access-requests/{id}/approve`: admin only. Makes a normal user
+  account with the password the person picked. If someone already made that
+  account in the meantime, you get a 409 `ACCOUNT_EXISTS` error.
+- `POST /access-requests/{id}/reject`: admin only. Says no. No account is
+  made, and the person can ask again later.
+- Each request can only be decided once. Trying again gives a 409
+  `REQUEST_DECIDED` error.
+- The password is scrambled (hashed) as soon as it arrives. Admins never see
+  it. After the request is decided, we delete the scrambled copy too.

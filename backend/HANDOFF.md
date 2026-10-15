@@ -14,6 +14,8 @@ building on the backend. For how to run it, see `backend/README.md`.
 | Local Postgres, Redis, MinIO | Compose file at `infra/docker/compose.yaml`. |
 | Stub endpoints for the frontend | Done. 18 paths, listed below. |
 | 2.8 Logging and readiness | Done. Every log line is JSON with a request ID. Every request gets one summary line. Passwords and tokens are hidden. New `GET /api/v1/ready` checks the database. The final endpoint review happens once the endpoints have real logic. | 
+| Access requests | Done. People can ask for an account from the login page. An admin approves or rejects it in the app. Approving makes a normal user with the password they picked. The admin never sees it. No email. |
+
 Not done yet: real authentication (tier B: backlog 3.2 and 3.5) and all real
 endpoint logic. See "What is not built".
 
@@ -83,6 +85,14 @@ means the `admin` role (a regular user gets 403).
 | `PATCH /users/{id}` | admin | Body `{role?, status?}`. Use `status: "deactivated"` to deactivate. |
 | `POST /users/{id}/password-reset` | admin | 204. |
 
+### Access requests
+
+| Method and path | Who | What it does |
+| --- | --- | --- |
+| `POST /access-requests` | anyone | Ask for an account. Send `{email, username, password, reason}`. |
+| `GET /access-requests` | admin | See waiting requests. `?status=approved` or `?status=rejected` for old ones. |
+| `POST /access-requests/{id}/approve` | admin | Say yes. Makes the account. |
+| `POST /access-requests/{id}/reject` | admin | Say no. No account is made. |
 ### Guidelines
 
 | Method and path | Access | Notes |

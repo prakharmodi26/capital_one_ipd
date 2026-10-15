@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/context";
 import { Logo } from "../layout/Logo";
@@ -66,7 +66,9 @@ export function LoginPage() {
             {submitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <p className="muted small">Accounts are created by an administrator.</p>
+                <p className="muted small">
+          No account? <Link to="/request-access">Request access</Link>
+        </p>
       </div>
     </div>
   );

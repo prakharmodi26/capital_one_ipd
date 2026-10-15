@@ -54,3 +54,17 @@ src/
 To add a view: add an entry to `NAV_SECTIONS` in `src/navigation.js` (set
 `roles: ["admin"]` for admin-only) and map its path to a component in
 `PAGES` in `src/App.jsx`.
+
+## Pages that work so far
+
+- **Sign in** (`/login`): tells you when your password is wrong or when you
+  tried too many times. Has a link to ask for an account.
+- **Request access** (`/request-access`): anyone can ask an admin for an
+  account.
+- **Brand guidelines** (`/guidelines`): everyone can read the current
+  guideline and older versions. Admins can edit it, save it as the new
+  version, load a `.md` file into the editor, and download any version as a
+  `.md` file. If someone else saved first, your edits stay so you don't lose
+  them.
+- **Access requests** (`/admin/access-requests`): admins only. Approve or
+  reject requests.

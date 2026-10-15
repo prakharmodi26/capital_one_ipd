@@ -7,8 +7,8 @@ import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
-
-
+import { RequestAccessPage } from "./pages/RequestAccessPage";
+import { AccessRequestsPage } from "./pages/AccessRequestsPage";
 
 // Which component renders each nav path. Placeholders get replaced as the
 // backlog items for each view land.
@@ -20,6 +20,7 @@ const PAGES = {
   "/review": <PlaceholderPage title="Review queue" description="Results the system was unsure about, waiting for a human decision." />,
   "/guidelines": <GuidelinesPage />,
   "/admin/users": <PlaceholderPage title="Users" description="Create accounts, change roles, deactivate users, and reset passwords." />,
+    "/admin/access-requests": <AccessRequestsPage />,
 };
 
 function routeFor(item) {
@@ -31,12 +32,12 @@ function routeFor(item) {
     </Route>
   );
 }
-
 export function AppRoutes() {
   return (
     <Routes>
       <Route element={<RedirectIfAuthenticated />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/request-access" element={<RequestAccessPage />} />
       </Route>
 
       <Route element={<RequireAuth />}>
