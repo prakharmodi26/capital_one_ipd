@@ -8,7 +8,6 @@ dependencies = [
     "celery[redis]>=5.5",
     "django>=5.2,<5.3",
     "djangorestframework>=3.16",
-    "djangorestframework-stubs>=3.18.1",
     "drf-spectacular>=0.30.0",
     "psycopg[binary]>=3.3.6",
     "pydantic-settings>=2.15.0",
