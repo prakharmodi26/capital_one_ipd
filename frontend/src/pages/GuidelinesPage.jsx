@@ -1,0 +1,187 @@
+import { useEffect, useState } from "react";
+import { ApiError } from "../api/client";
+import { fetchActiveGuideline, fetchGuidelineVersions, saveGuidelineVersion } from "../api/guidelines";
+import { hasRole, useAuth } from "../auth/context";
+import { ROLES } from "../navigation";
+
+export function GuidelinesPage() {
+  const { user } = useAuth();
+  const isAdmin = hasRole(user, [ROLES.ADMIN]);
+
+  const [active, setActive] = useState(null);
+  const [versions, setVersions] = useState([]);
+  const [loadError, setLoadError] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchActiveGuideline(), fetchGuidelineVersions()])
+      .then(([current, all]) => {
+        if (cancelled) return;
+        setActive(current);
+        setVersions(all);
+        setSelectedId(current.id);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError("We couldn't load the guidelines. Try again in a moment.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // A successful save becomes the active version and the newest entry in the history.
+  function handleSaved(saved) {
+    setActive(saved);
+    setVersions((old) => [saved, ...old.map((v) => ({ ...v, is_active: false }))]);
+    setSelectedId(saved.id);
+  }
+
+  const selected = versions.find((v) => v.id === selectedId) ?? active;
+
+  return (
+    <section className="page">
+      <header className="page-header">
+        <h1>Brand guidelines</h1>
+        <p className="muted">The rules every photo is checked against, and every version saved so far.</p>
+      </header>
+
+      {loadError && (
+        <p className="form-error" role="alert">
+          {loadError}
+        </p>
+      )}
+      {!active && !loadError && <p className="muted">Loading guidelines…</p>}
+
+      {active && (
+        <div className="guidelines-layout">
+          {isAdmin ? (
+            <GuidelineEditor key={active.id} active={active} onSaved={handleSaved} />
+          ) : (
+            <GuidelineViewer title={`Active guideline · version ${active.sequence}`} version={active} />
+          )}
+
+          <VersionHistory versions={versions} selectedId={selected?.id} onSelect={setSelectedId} />
+
+          {selected && selected.id !== active.id && (
+            <GuidelineViewer title={`Version ${selected.sequence}`} version={selected} />
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Admin editor. Starts from the active version; nothing is stored until "Save and use". */
+function GuidelineEditor({ active, onSaved }) {
+  const [draft, setDraft] = useState(active.markdown);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+
+  const unchanged = draft === active.markdown;
+  const empty = draft.trim() === "";
+
+  async function handleSave() {
+    setSaving(true);
+    setError(null);
+    try {
+      onSaved(await saveGuidelineVersion(draft, active.sequence));
+    } catch (err) {
+      setError(saveErrorMessage(err));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="panel">
+      <div className="panel-header">
+        <h2>Edit guideline</h2>
+        <span className="muted small">Started from version {active.sequence}</span>
+      </div>
+
+      <label className="field">
+        <span>Guideline (Markdown)</span>
+        <textarea
+          className="markdown-editor"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          spellCheck="false"
+          rows={16}
+        />
+      </label>
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="panel-actions">
+        <span className="muted small">{unchanged ? "No changes yet." : "Unsaved changes. They are lost if you leave this page."}</span>
+        <button type="button" className="button button-ghost" disabled={unchanged || saving} onClick={() => setDraft(active.markdown)}>
+          Discard changes
+        </button>
+        <button type="button" className="button button-primary" disabled={unchanged || empty || saving} onClick={handleSave}>
+          {saving ? "Saving…" : "Save and use"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function GuidelineViewer({ title, version }) {
+  return (
+    <div className="panel">
+      <div className="panel-header">
+        <h2>{title}</h2>
+        <span className="muted small">
+          Saved by {version.created_by} on {formatDate(version.created_at)}
+        </span>
+      </div>
+      <pre className="markdown-view">{version.markdown}</pre>
+    </div>
+  );
+}
+
+function VersionHistory({ versions, selectedId, onSelect }) {
+  return (
+    <div className="panel">
+      <div className="panel-header">
+        <h2>Version history</h2>
+      </div>
+      <ol className="version-list" aria-label="Guideline versions">
+        {versions.map((v) => (
+          <li key={v.id}>
+            <button
+              type="button"
+              className={`version-item${v.id === selectedId ? " is-selected" : ""}`}
+              aria-pressed={v.id === selectedId}
+              onClick={() => onSelect(v.id)}
+            >
+              <span className="version-number">Version {v.sequence}</span>
+              {v.is_active && <span className="badge">Active</span>}
+              <span className="muted small">
+                {v.created_by} · {formatDate(v.created_at)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function saveErrorMessage(error) {
+  if (error instanceof ApiError) {
+    if (error.code === "GUIDELINE_CONFLICT") {
+      return "Someone saved a newer version while you were editing. Your text is still here: copy it, reload the page, and apply your changes to the latest version.";
+    }
+    if (error.code === "FORBIDDEN") return "Only admins can change the guidelines.";
+    if (error.code === "VALIDATION_ERROR") return "The guideline can't be empty.";
+  }
+  return "We couldn't save the guideline. Try again in a moment.";
+}
+
+function formatDate(iso) {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}

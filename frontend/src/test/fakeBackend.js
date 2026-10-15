@@ -32,9 +32,25 @@ const json = (status, body) =>
 
 const error = (status, code, message) => json(status, { error: { code, message, request_id: "test", field_errors: [] } });
 
-/** Installs a fetch mock. `signedInAs` is "user", "admin" or null. */
-export function installFakeBackend({ signedInAs = null } = {}) {
+
+export const GUIDELINE_V1 = {
+  id: "guideline-1",
+  sequence: 1,
+  markdown: "# Brand photography\n\n## Lighting\nPrefer bright, natural light.\n",
+  contract_version: "1",
+  content_hash: "0".repeat(64),
+  created_by: "demo_admin",
+  created_at: "2026-01-02T00:00:00Z",
+  is_active: true,
+};
+
+/**
+ * Installs a fetch mock. `signedInAs` is "user", "admin" or null.
+ * `guidelineVersions` replaces the stored guideline history (newest first).
+ */
+export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUIDELINE_V1] } = {}) {
   let current = signedInAs ? USERS[signedInAs] : null;
+  let guidelines = guidelineVersions;
 
   const fetchMock = vi.fn(async (url, init = {}) => {
     const method = init.method ?? "GET";
@@ -57,6 +73,35 @@ export function installFakeBackend({ signedInAs = null } = {}) {
       if (init.headers?.["X-CSRFToken"] !== "test-csrf-token") return error(403, "FORBIDDEN", "CSRF failed.");
       current = null;
       return new Response(null, { status: 204 });
+    }
+       if (path === "/guidelines/active" && method === "GET") {
+      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+      return json(200, { data: guidelines.find((g) => g.is_active) });
+    }
+    if (path.startsWith("/guidelines/versions") && method === "GET") {
+      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+      return json(200, {
+        data: guidelines,
+        pagination: { page: 1, page_size: 100, total_items: guidelines.length, total_pages: 1 },
+      });
+    }
+    if (path === "/guidelines/versions" && method === "POST") {
+      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+      if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
+      const { markdown, expected_sequence } = JSON.parse(init.body);
+      const latest = Math.max(...guidelines.map((g) => g.sequence));
+      if (expected_sequence !== latest) return error(409, "GUIDELINE_CONFLICT", "The guideline changed after you opened it.");
+      const saved = {
+        ...guidelines[0],
+        id: `guideline-${latest + 1}`,
+        sequence: latest + 1,
+        markdown,
+        created_by: current.username,
+        created_at: "2026-01-03T00:00:00Z",
+        is_active: true,
+      };
+      guidelines = [saved, ...guidelines.map((g) => ({ ...g, is_active: false }))];
+      return json(201, { data: saved });
     }
     return error(404, "NOT_FOUND", "Not found.");
   });
