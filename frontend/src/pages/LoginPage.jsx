@@ -76,6 +76,7 @@ function messageFor(error) {
   if (error instanceof ApiError) {
     if (error.code === "INVALID_CREDENTIALS") return "Incorrect email or password.";
     if (error.code === "VALIDATION_ERROR") return "Enter a valid email address and password.";
+    if (error.code === "RATE_LIMITED") return "Too many sign-in attempts. Wait a few minutes and try again.";
   }
   return "We couldn't reach the server. Try again in a moment.";
 }

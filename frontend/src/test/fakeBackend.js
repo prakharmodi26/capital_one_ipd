@@ -21,6 +21,8 @@ export const USERS = {
     deactivated_at: null,
   },
 };
+// Signing in as this address behaves like an account blocked after too many wrong passwords.
+export const BLOCKED_EMAIL = "blocked@example.com";
 
 const json = (status, body) =>
   new Response(body === null ? null : JSON.stringify(body), {
@@ -44,6 +46,7 @@ export function installFakeBackend({ signedInAs = null } = {}) {
     }
     if (path === "/auth/login" && method === "POST") {
       const { email, password } = JSON.parse(init.body);
+      if (email === BLOCKED_EMAIL) return error(429, "RATE_LIMITED", "Too many attempts.");
       const match = Object.values(USERS).find((u) => u.email === email);
       if (!match || password !== "password") return error(401, "INVALID_CREDENTIALS", "Invalid email or password.");
       current = match;
