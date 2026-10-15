@@ -70,3 +70,33 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.status = self.Status.DEACTIVATED
         self.deactivated_at = timezone.now()
         self.save(update_fields=["status", "deactivated_at"])
+
+
+class AccessRequest(models.Model):
+    """Someone asking for an account. An admin approves or rejects it."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending"
+        APPROVED = "approved"
+        REJECTED = "rejected"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    email = models.EmailField()
+    username = models.CharField(max_length=64)
+    password_hash = models.CharField(max_length=128)
+    reason = models.TextField(max_length=500)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["email"],
+                condition=models.Q(status="pending"),
+                name="one_pending_request_per_email",
+            )
+        ]

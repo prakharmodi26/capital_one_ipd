@@ -2,7 +2,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from modules.accounts.models import User
+from modules.accounts.models import AccessRequest, User
 
 
 class UserSerializer(serializers.Serializer):
@@ -65,3 +65,44 @@ def _check_password(value):
 class UserUpdateSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=User.Role.choices, required=False)
     status = serializers.ChoiceField(choices=User.Status.choices, required=False)
+
+
+class AccessRequestCreateSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    username = serializers.CharField(max_length=64)
+    password = serializers.CharField(write_only=True, min_length=10, trim_whitespace=False)
+    reason = serializers.CharField(max_length=500)
+
+    def validate_email(self, value):
+        value = value.lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError(
+                "An account with this email already exists. Ask an admin to reset your password."
+            )
+        pending = AccessRequest.objects.filter(
+            email__iexact=value, status=AccessRequest.Status.PENDING
+        )
+        if pending.exists():
+            raise serializers.ValidationError(
+                "A request for this email is already waiting for an admin."
+            )
+        return value
+
+    def validate_username(self, value):
+        if User.objects.filter(username=value).exists():
+            raise serializers.ValidationError("This username is taken.")
+        return value
+
+    def validate_password(self, value):
+        _check_password(value)
+        return value
+
+
+class AccessRequestSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    email = serializers.EmailField()
+    username = serializers.CharField()
+    reason = serializers.CharField()
+    status = serializers.ChoiceField(choices=AccessRequest.Status.choices)
+    created_at = serializers.DateTimeField()
+    decided_at = serializers.DateTimeField(allow_null=True)

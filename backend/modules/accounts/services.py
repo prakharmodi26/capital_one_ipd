@@ -3,11 +3,12 @@
 Views stay thin and call these functions, so the rules live in one place.
 """
 
+from django.contrib.auth.hashers import make_password
 from django.contrib.sessions.models import Session
 from django.db import transaction
 from django.utils import timezone
 
-from modules.accounts.models import User
+from modules.accounts.models import AccessRequest, User
 from shared.api.exceptions import Conflict
 
 # Keys a session can use to point at its user: Django's real login (3.2) and
@@ -74,3 +75,55 @@ def _active_admin_count(*, exclude):
         .exclude(pk=exclude.pk)
         .count()
     )
+
+
+def submit_access_request(*, email, username, password, reason):
+    """Save a request. The password is hashed right away so nobody can read it."""
+    return AccessRequest.objects.create(
+        email=email.lower(),
+        username=username,
+        password_hash=make_password(password),
+        reason=reason,
+    )
+
+
+@transaction.atomic
+def approve_access_request(request_id, *, admin):
+    """Create the account with the password the person chose, then close the request."""
+    access = _lock_pending(request_id)
+    taken = (
+        User.objects.filter(email__iexact=access.email).exists()
+        or User.objects.filter(username=access.username).exists()
+    )
+    if taken:
+        raise Conflict("ACCOUNT_EXISTS", "A user with this email or username already exists.")
+
+    user = User(email=access.email, username=access.username, role=User.Role.USER)
+    user.password = access.password_hash  # already hashed, so we copy it as is
+    user.save()
+
+    _decide(access, AccessRequest.Status.APPROVED, admin)
+    return user
+
+
+@transaction.atomic
+def reject_access_request(request_id, *, admin):
+    access = _lock_pending(request_id)
+    _decide(access, AccessRequest.Status.REJECTED, admin)
+    return access
+
+
+def _lock_pending(request_id):
+    """Load the request and lock it, so two admins can't decide it at the same time."""
+    access = AccessRequest.objects.select_for_update().get(pk=request_id)
+    if access.status != AccessRequest.Status.PENDING:
+        raise Conflict("REQUEST_DECIDED", "This request was already approved or rejected.")
+    return access
+
+
+def _decide(access, status, admin):
+    access.status = status
+    access.decided_at = timezone.now()
+    access.decided_by = admin
+    access.password_hash = ""  # we don't need it anymore, so don't keep it around
+    access.save(update_fields=["status", "decided_at", "decided_by", "password_hash"])
