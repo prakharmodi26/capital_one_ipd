@@ -1,6 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
+from django.contrib.auth import authenticate, login, logout
 from django.middleware.csrf import get_token
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -18,12 +19,12 @@ from modules.accounts.serializers import (
     UserUpdateSerializer,
 )
 from shared import stubs
+from shared.api.auth import CsrfOnlyAuthentication, IsAdminRole
 from shared.api.exceptions import InvalidCredentials
-from shared.api.stub_auth import SESSION_KEY, IsAdminRole, find_account
 
 
 class LoginView(APIView):
-    authentication_classes: list = []
+    authentication_classes: list = [CsrfOnlyAuthentication]
     permission_classes = [AllowAny]
 
     def get_authenticate_header(self, request):
@@ -33,22 +34,22 @@ class LoginView(APIView):
     def post(self, request):
         data = LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        account = find_account(data.validated_data["email"].lower())
-        if (
-            account is None
-            or account["status"] != "active"
-            or data.validated_data["password"] != stubs.DEMO_PASSWORD
-        ):
+        # Unknown, wrong-password and deactivated accounts all fail the same way.
+        user = authenticate(
+            request._request,
+            username=data.validated_data["email"].lower(),
+            password=data.validated_data["password"],
+        )
+        if user is None:
             raise InvalidCredentials()
-        request._request.session.cycle_key()
-        request._request.session[SESSION_KEY] = account["email"]
-        return Response(SessionSerializer({"user": account}).data)
+        login(request._request, user)  # rotates the session key
+        return Response(SessionSerializer({"user": user}).data)
 
 
 class LogoutView(APIView):
     @extend_schema(request=None, responses={204: None})
     def post(self, request):
-        request._request.session.flush()
+        logout(request._request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -59,7 +60,7 @@ class SessionView(APIView):
 
     @extend_schema(responses=SessionSerializer)
     def get(self, request):
-        return Response(SessionSerializer({"user": find_account(request.user.email)}).data)
+        return Response(SessionSerializer({"user": request.user}).data)
 
 
 class UserListCreateView(ListAPIView):

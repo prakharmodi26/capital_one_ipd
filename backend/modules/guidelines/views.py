@@ -10,8 +10,8 @@ from rest_framework.views import APIView
 
 from modules.guidelines.serializers import GuidelineSaveSerializer, GuidelineVersionSerializer
 from shared import stubs
+from shared.api.auth import IsAdminRole
 from shared.api.exceptions import Conflict
-from shared.api.stub_auth import IsAdminRole
 
 
 class ActiveGuidelineView(APIView):

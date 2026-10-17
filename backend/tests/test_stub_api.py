@@ -12,6 +12,15 @@ pytestmark = pytest.mark.django_db
 API = "/api/v1"
 
 
+@pytest.fixture(autouse=True)
+def demo_accounts(db):
+    """Login is real now; the stub endpoints just need signed-in users with each role."""
+    from modules.accounts.models import User
+
+    User.objects.create_user("user@example.com", "demo-user", "password")
+    User.objects.create_user("admin@example.com", "demo-admin", "password", role=User.Role.ADMIN)
+
+
 def login(email="user@example.com", password="password", **client_kw):
     client = Client(**client_kw)
     response = client.post(
@@ -63,8 +72,15 @@ def test_logout_ends_the_session(user):
 
 
 def test_state_changing_request_requires_csrf_when_signed_in():
-    client, _ = login(enforce_csrf_checks=True)
-    response = client.post(f"{API}/auth/logout")
+    client = Client(enforce_csrf_checks=True)
+    token = client.get(f"{API}/auth/session").cookies["csrftoken"].value
+    client.post(
+        f"{API}/auth/login",
+        {"email": "user@example.com", "password": "password"},
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=token,
+    )
+    response = client.post(f"{API}/auth/logout")  # signed in, but no token header
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "FORBIDDEN"
 

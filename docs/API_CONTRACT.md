@@ -106,12 +106,13 @@ Expected status codes include:
 
 Until each endpoint has real logic, it serves fixed fake data through its real
 serializers, so the OpenAPI schema at `/api/schema` is already the contract.
-Stub sign-in uses real session cookies and enforces CSRF. Demo accounts:
-`user@example.com` and `admin@example.com`, both with password `password`.
+Sign-in is real: `/auth/login`, `/auth/logout` and `/auth/session` use the
+`User` table, real session cookies and CSRF. Create the first admin with
+`python manage.py bootstrap_admin`; there are no demo accounts.
 Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
 the `X-CSRFToken` header on state-changing requests.
 
-Stubbed now: auth, users, guideline read/save/activate, submissions (upload,
+Stubbed now: users, guideline read/save/activate, submissions (upload,
 list, detail, runs, download), analysis runs, `review-queue` and `history`.
 Upload and submission creation are combined in `POST /submissions` (multipart
 `file`); there is no separate `/uploads` yet. Not stubbed: batches, chat,

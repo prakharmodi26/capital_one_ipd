@@ -142,7 +142,7 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["shared.api.stub_auth.StubSessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["shared.api.auth.ApiSessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["shared.api.renderers.EnvelopeRenderer"],
     "DEFAULT_PAGINATION_CLASS": "shared.api.pagination.StandardPagination",

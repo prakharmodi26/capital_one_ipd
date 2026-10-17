@@ -20,9 +20,11 @@ uv run python manage.py runserver
 - Logs print to the terminal as JSON, one line per event. Change how much you
   see with `LOG_LEVEL` in `backend/.env`. More in "Logging" in `CONTRIBUTING.md`.
 - Interactive API docs: <http://localhost:8000/api/docs> (schema at `/api/schema`)
-- Sprint 1 endpoints are stubs with fixed fake data. Sign in as
-  `user@example.com` or `admin@example.com` with password `password`.
-  See "Sprint 1 stubs" in `docs/API_CONTRACT.md`.
+- Sign-in is real. Create the first admin once (prompts for the password, or
+  set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME` and
+  `BOOTSTRAP_ADMIN_PASSWORD`; it does nothing if an admin already exists):
+  `uv run python manage.py bootstrap_admin`. The other endpoints are still
+  stubs with fixed fake data. See "Sprint 1 stubs" in `docs/API_CONTRACT.md`.
 
 ## Run the workers
 
