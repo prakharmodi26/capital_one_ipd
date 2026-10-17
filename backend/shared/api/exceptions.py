@@ -100,4 +100,7 @@ def api_exception_handler(exc, context):
             _flatten(exc.detail),
         )
     message = "Not found." if isinstance(exc, Http404) else str(getattr(exc, "detail", exc))
-    return _error(request, code, message, response.status_code)
+    result = _error(request, code, message, response.status_code)
+    if "Retry-After" in response:  # set by DRF for Throttled; keep it on our envelope
+        result["Retry-After"] = response["Retry-After"]
+    return result

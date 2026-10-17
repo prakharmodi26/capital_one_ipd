@@ -27,6 +27,11 @@ class Env(BaseSettings):
 
     redis_url: str
 
+    # Sign-in rate limiting: failed attempts counted per window (seconds).
+    login_max_failures_per_account: int = 5  # per email + client IP
+    login_max_failures_per_ip: int = 20  # across all emails from one client IP
+    login_failure_window_seconds: int = 900
+
 
 def load_env() -> Env:
     try:

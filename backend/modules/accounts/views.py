@@ -21,6 +21,7 @@ from modules.accounts.serializers import (
 from shared import stubs
 from shared.api.auth import CsrfOnlyAuthentication, IsAdminRole
 from shared.api.exceptions import InvalidCredentials
+from shared.api.login_throttle import LoginThrottle
 
 
 class LoginView(APIView):
@@ -34,14 +35,17 @@ class LoginView(APIView):
     def post(self, request):
         data = LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        email = data.validated_data["email"].lower()
+        throttle = LoginThrottle(request._request, email)
+        throttle.check()  # 429 before any password work once over the limit
         # Unknown, wrong-password and deactivated accounts all fail the same way.
         user = authenticate(
-            request._request,
-            username=data.validated_data["email"].lower(),
-            password=data.validated_data["password"],
+            request._request, username=email, password=data.validated_data["password"]
         )
         if user is None:
+            throttle.record_failure()
             raise InvalidCredentials()
+        throttle.clear()
         login(request._request, user)  # rotates the session key
         return Response(SessionSerializer({"user": user}).data)
 

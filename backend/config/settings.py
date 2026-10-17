@@ -203,6 +203,22 @@ CELERY_BEAT_SCHEDULE = {
 # and sent again. Keep it above the normal wait of a large bulk backlog.
 ANALYSIS_RECONCILE_AFTER_SECONDS = 900
 
+# Shared by every API process, so sign-in failure counts add up across them.
+# Transient only: losing it resets the counters, nothing durable lives here.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env.redis_url,
+        "KEY_PREFIX": "brandphoto",
+    }
+}
+
+LOGIN_THROTTLE = {
+    "max_failures_per_account": env.login_max_failures_per_account,
+    "max_failures_per_ip": env.login_max_failures_per_ip,
+    "window_seconds": env.login_failure_window_seconds,
+}
+
 AUTH_USER_MODEL = "accounts.User"
 
 PASSWORD_HASHERS = [

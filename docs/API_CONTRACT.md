@@ -128,6 +128,22 @@ Names are provisional; behavior is authoritative.
 - `POST /auth/logout`
 - `GET /auth/session`
 
+Sign-in safeguards:
+
+- `POST /auth/login` requires a valid CSRF token like every other
+  state-changing request. Call `GET /auth/session` first to receive the cookie
+  and send it back as `X-CSRFToken`. A missing or wrong token returns 403
+  `FORBIDDEN`.
+- A successful sign-in issues a new session id; the previous one stops working.
+- Failed sign-ins are counted in Redis per email + client IP (default 5) and per
+  client IP (default 20) in a 15 minute window. Over a limit, sign-in returns
+  429 `RATE_LIMITED` with a `Retry-After` header, even for a correct password.
+  The response is identical for existing and unknown emails. A successful
+  sign-in resets the email + IP counter. Limits are set by
+  `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_IP` and
+  `LOGIN_FAILURE_WINDOW_SECONDS`. If Redis is unreachable the limiter allows
+  the attempt and logs a warning.
+
 ### Users: admin only where mutating
 
 - `GET /users`

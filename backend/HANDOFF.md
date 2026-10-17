@@ -56,7 +56,7 @@ have CORS added on the backend.
 - Every response has an `X-Request-ID` header.
 - Timestamps are ISO 8601 UTC. IDs are UUID strings.
 
-Error codes you will see: `UNAUTHENTICATED` (401), `INVALID_CREDENTIALS` (401),
+Error codes you will see: `UNAUTHENTICATED` (401), `INVALID_CREDENTIALS` (401), `RATE_LIMITED` (429, with `Retry-After`),
 `FORBIDDEN` (403, including a missing CSRF token), `NOT_FOUND` (404),
 `GUIDELINE_CONFLICT` (409), `PAYLOAD_TOO_LARGE` (413),
 `UNSUPPORTED_MEDIA_TYPE` (415), `VALIDATION_ERROR` (400).
