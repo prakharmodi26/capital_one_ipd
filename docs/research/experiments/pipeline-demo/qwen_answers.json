@@ -1,0 +1,122 @@
+{
+  "il-std-ph-6.png": {
+    "bright_light": {
+      "status": "pass",
+      "reason": "The scene is well-lit with even illumination and no dark shadows."
+    },
+    "natural_light": {
+      "status": "pass",
+      "reason": "Light appears to come from the large arched window, suggesting natural daylight without artificial filtering or coloring."
+    },
+    "uncluttered": {
+      "status": "pass",
+      "reason": "The setting is clean and airy, with minimal objects on the table and a simple background."
+    },
+    "illustration_overlay": false,
+    "ai_suspected": false,
+    "mood_words": [
+      "calm",
+      "focused",
+      "creative",
+      "retired",
+      "peaceful"
+    ],
+    "candid_score": 1.0
+  },
+  "il-std-ph-9.png": {
+    "bright_light": {
+      "status": "pass",
+      "reason": "The subject is well-lit with even illumination and no harsh shadows."
+    },
+    "natural_light": {
+      "status": "fail",
+      "reason": "The lighting has a strong blue and teal color cast, indicating artificial or colored lighting, not natural light."
+    },
+    "uncluttered": {
+      "status": "pass",
+      "reason": "The background is plain and simple, with no distractions, creating an uncluttered setting."
+    },
+    "illustration_overlay": false,
+    "ai_suspected": false,
+    "mood_words": [
+      "joyful",
+      "confident",
+      "radiant",
+      "calm",
+      "bright"
+    ],
+    "candid_score": 0.0
+  },
+  "il-std-ph-24.png": {
+    "bright_light": {
+      "status": "pass",
+      "reason": "The room is well-lit with even, bright illumination and no dark shadows."
+    },
+    "natural_light": {
+      "status": "pass",
+      "reason": "Light appears to come from large windows, creating soft, natural illumination without harsh or colored filters."
+    },
+    "uncluttered": {
+      "status": "pass",
+      "reason": "The living room is spacious and tidy, with minimal furniture and decor, creating an airy, uncluttered feel."
+    },
+    "illustration_overlay": false,
+    "ai_suspected": false,
+    "mood_words": [
+      "joyful",
+      "playful",
+      "cozy",
+      "warm",
+      "together"
+    ],
+    "candid_score": 1.0
+  },
+  "il-std-ph-25.png": {
+    "bright_light": {
+      "status": "pass",
+      "reason": "The scene is well-lit with even illumination and no dark shadows."
+    },
+    "natural_light": {
+      "status": "pass",
+      "reason": "Light appears to come from large windows, creating soft, natural illumination without harsh or colored filters."
+    },
+    "uncluttered": {
+      "status": "fail",
+      "reason": "The space is filled with various objects including books, art supplies, a bicycle, and a bathtub, making it visually crowded."
+    },
+    "illustration_overlay": false,
+    "ai_suspected": false,
+    "mood_words": [
+      "creative",
+      "calm",
+      "focused",
+      "artistic",
+      "cozy"
+    ],
+    "candid_score": 1.0
+  },
+  "il-std-ph-38.png": {
+    "bright_light": {
+      "status": "pass",
+      "reason": "The image is brightly lit with even illumination and no dark shadows."
+    },
+    "natural_light": {
+      "status": "fail",
+      "reason": "The lighting appears artificial and stylized, with a uniform yellow background suggesting studio or digital lighting, not natural light."
+    },
+    "uncluttered": {
+      "status": "fail",
+      "reason": "The background is filled with illustrated elements and figures, making the composition visually busy and cluttered."
+    },
+    "illustration_overlay": true,
+    "ai_suspected": false,
+    "mood_words": [
+      "joyful",
+      "energetic",
+      "playful",
+      "bright",
+      "cheerful"
+    ],
+    "candid_score": 0.0
+  }
+}
