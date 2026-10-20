@@ -107,7 +107,9 @@ An admin has all user capabilities and can:
 - Without email integration, an admin performs password resets.
 - Deactivation preserves the user's historical uploads, messages, reviews, and
   immutable username attribution.
-
+- Anyone can ask for an account, but it only exists once an admin approves it.
+- Deployment configuration creates the first admin.
+- After that, admins make, approve, and turn off accounts.
 ## Guideline management
 
 - There is exactly one active guideline version at a time.
