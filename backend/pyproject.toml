@@ -38,4 +38,6 @@ dev = [
 [tool.pytest_env]
 # DB settings come from backend/.env locally and from the environment in CI.
 DJANGO_SECRET_KEY = "test-secret-key-not-for-production"
+# Settings derived from DEBUG (such as Secure cookies) must match production.
+DEBUG = "false"
 REDIS_URL = "redis://localhost:6379/0"

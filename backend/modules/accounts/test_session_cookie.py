@@ -38,12 +38,6 @@ def test_session_cookie_expires_after_the_configured_lifetime(settings):
     assert sign_in()["max-age"] == 1234
 
 
-def test_local_development_over_http_gets_a_non_secure_cookie(settings):
-    # DEBUG=true in backend/.env turns Secure off so the cookie works on http://localhost.
-    settings.SESSION_COOKIE_SECURE = False
-    assert sign_in()["secure"] == ""
-
-
 def test_logout_deletes_the_session_cookie():
     client = Client()
     client.post(

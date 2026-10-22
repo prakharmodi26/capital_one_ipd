@@ -45,8 +45,10 @@ class LoginView(APIView):
             request._request, username=email, password=data.validated_data["password"]
         )
         if user is None:
-            throttle.check_ip()  # a busy shared address never blocks a correct password
-            throttle.record_failure()
+            try:
+                throttle.check_ip()  # a busy shared address never blocks a correct password
+            finally:
+                throttle.record_failure()
             raise InvalidCredentials()
         throttle.clear()
         services.sign_in(request._request, user)

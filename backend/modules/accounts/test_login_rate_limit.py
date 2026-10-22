@@ -88,6 +88,17 @@ def test_ip_limit_never_blocks_a_correct_password():
     assert "sessionid" in client.cookies
 
 
+def test_failures_over_the_ip_limit_still_count_against_the_account():
+    client = Client()
+    emails = ["a@example.com", "b@example.com", "c@example.com"]
+    for email in emails + emails:  # IP reaches its limit; each account has 2 failures
+        attempt(client, email=email)
+    assert attempt(client).status_code == 429  # third failure for a@example.com
+    response = attempt(client, password=PASSWORD)
+    assert response.status_code == 429
+    assert "sessionid" not in client.cookies
+
+
 def test_wrong_password_over_the_ip_limit_looks_the_same_for_any_email():
     client = Client()
     emails = ["a@example.com", "b@example.com", "c@example.com"]
