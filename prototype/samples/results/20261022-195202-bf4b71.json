@@ -1,6 +1,6 @@
 {
-  "id": "20261022-193950-46a9ea",
-  "created_at": "2026-10-22T23:39:50+00:00",
+  "id": "20261022-195202-bf4b71",
+  "created_at": "2026-10-22T23:52:02+00:00",
   "state": "done",
   "mode": "single",
   "guideline": {
@@ -21,7 +21,7 @@
     },
     {
       "id": "natural_bright_lighting",
-      "name": "Natural bright lighting (edited by admin)",
+      "name": "Natural bright lighting",
       "importance": "must",
       "must_pass": true,
       "applies_to": [
@@ -165,23 +165,12 @@
       ]
     },
     {
-      "id": "no_people_staring_at_devices",
-      "name": "No people staring at devices",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "lifestyle",
-        "products"
-      ]
-    },
-    {
       "id": "aerial_photos_directly_above",
       "name": "Aerial photos directly above",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
-        "environments",
-        "lifestyle"
+        "environments"
       ]
     },
     {
@@ -190,8 +179,7 @@
       "importance": "important",
       "must_pass": false,
       "applies_to": [
-        "environments",
-        "lifestyle"
+        "all"
       ]
     }
   ],
@@ -200,13 +188,13 @@
       "id": "authentic_vs_artificial",
       "positive_word": "authentic",
       "opposite_word": "artificial",
-      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes. Represent customers across their lives and situations."
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
     },
     {
       "id": "natural_vs_forced",
       "positive_word": "natural",
       "opposite_word": "forced",
-      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated. Don't force an unnatural application of a brand color."
+      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated."
     },
     {
       "id": "bright_vs_dark",
@@ -215,22 +203,22 @@
       "guideline_quote": "Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters."
     },
     {
-      "id": "simple_vs_cluttered",
-      "positive_word": "simple",
-      "opposite_word": "cluttered",
-      "guideline_quote": "Capture real moments. The setting around people should be open, easy to understand and thoughtfully styled. Details should add to the story without overcomplicating the message."
-    },
-    {
-      "id": "cinematic_vs_flat",
+      "id": "cinematic_vs_staged",
       "positive_word": "cinematic",
-      "opposite_word": "flat",
+      "opposite_word": "staged",
       "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
     },
     {
-      "id": "realistic_vs_unrealistic",
+      "id": "simple_vs_cluttered",
+      "positive_word": "simple",
+      "opposite_word": "cluttered",
+      "guideline_quote": "Do use environments that are bright and airy. Don't feature environments with unnecessary clutter or a crowded feel. Do use photos with thoughtful, simple details. Don't use photos with unrelated details or complex styling."
+    },
+    {
+      "id": "realistic_vs_distorted",
       "positive_word": "realistic",
-      "opposite_word": "unrealistic",
-      "guideline_quote": "Do make sure all updates feel natural and realistic, such as slight changes to lighting and textures. Don't make changes that create obviously artificial or distracting results, such as unrealistic poses (an unmet high five) or unexpected additions (an extra hand on a table)."
+      "opposite_word": "distorted",
+      "guideline_quote": "Don't use photos that have extreme angles that distort proportions. Don't use distorted wide-angle photos."
     },
     {
       "id": "coherent_vs_muddy",
@@ -239,10 +227,10 @@
       "guideline_quote": "Odd or extreme angles muddy the story. Sweeping environmental shots should be as close to eye level as possible."
     },
     {
-      "id": "vibrant_vs_dull",
-      "positive_word": "vibrant",
-      "opposite_word": "dull",
-      "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
+      "id": "minimalist_vs_overdone",
+      "positive_word": "minimalist",
+      "opposite_word": "overdone",
+      "guideline_quote": "Use the palette to build consistency, with a simple, refined, subtle and deliberate approach."
     }
   ],
   "settings": {
@@ -588,17 +576,17 @@
     "authentic_real_life_storytelling": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The image captures a genuine, joyful family moment with natural interaction and emotion, clearly reflecting real life.",
+      "evidence": "The image captures a genuine, joyful family moment with natural interactions and expressions, clearly reflecting real life.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9998,
+        "probability": 0.9993,
         "alternatives": [
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0002
+            "probability": 0.0006
           },
           {
             "levels": [
@@ -623,12 +611,92 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "natural_bright_lighting": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The scene is brightly lit by natural light from large windows, with soft, even illumination and no harsh shadows or filters.",
+      "evidence": "The room is brightly lit by natural light from large windows, with soft, even illumination and no harsh shadows or filters.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9996,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0004
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 29.32
+    },
+    "grid_framing": {
+      "status": "done",
+      "level": "mostly_yes",
+      "evidence": "The composition is mostly balanced with strong horizontal and vertical lines, though the dancing figures slightly disrupt strict 2x grid alignment.",
+      "level_probability": {
+        "level": "mostly_yes",
+        "probability": 0.9809,
+        "alternatives": [
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.0089
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.008
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0021
+          },
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 29.32
+    },
+    "clear_focal_point": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The dancing father and child are clearly the focal point, emphasized by motion, central placement, and lighting.",
       "level_probability": {
         "level": "clearly_yes",
         "probability": 0.9999,
@@ -664,87 +732,7 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
-    },
-    "grid_framing": {
-      "status": "done",
-      "level": "mostly_yes",
-      "evidence": "The composition is balanced with strong horizontal and vertical lines from furniture and windows, aligning well with a 2x grid, though minor asymmetry in the family’s positioning exists.",
-      "level_probability": {
-        "level": "mostly_yes",
-        "probability": 0.9861,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0067
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0048
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0024
-          },
-          {
-            "levels": [
-              "not_applicable"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 31.12
-    },
-    "clear_focal_point": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The dancing father and child are clearly the focal point, emphasized by their central position, motion, and interaction, drawing immediate viewer attention.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "eye_level_perspective": {
       "status": "done",
@@ -785,29 +773,29 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "crisp_depth_of_field": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The foreground subjects are in sharp focus, and background details like furniture, plants, and windows are clearly visible and recognizable.",
+      "evidence": "The subjects are in sharp focus, and background details like furniture and plants are clearly visible and recognizable.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9928,
+        "probability": 0.9538,
         "alternatives": [
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0071
+            "probability": 0.046
           },
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "probability": 0.0001
           },
           {
             "levels": [
@@ -826,29 +814,29 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "thoughtful_setting_details": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The setting is bright, airy, and thoughtfully styled with meaningful details like plants, a patterned rug, and framed art, enhancing the story without clutter.",
+      "evidence": "The setting is bright and airy, with meaningful details like plants, a rug, and framed art that enhance the homey, lived-in feel.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9658,
+        "probability": 0.9511,
         "alternatives": [
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0341
+            "probability": 0.0489
           },
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "probability": 0.0001
           },
           {
             "levels": [
@@ -867,15 +855,15 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "personal_identity_details": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "Clothing, accessories (striped socks, watch), posture, and expressions reflect genuine personal identity and authentic family style.",
+      "evidence": "Clothing, accessories (like the watch and socks), and body language reflect genuine personal style and identity.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9974,
+        "probability": 0.9973,
         "alternatives": [
           {
             "levels": [
@@ -908,29 +896,29 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "shapes_in_environment": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "Shapes like the rectangular sofa, coffee table, and framed art are naturally integrated into the environment, contributing to the room’s harmony.",
+      "evidence": "Shapes like the sofa, coffee table, and framed art are naturally integrated into the living space, not forced or stock-like.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9833,
+        "probability": 0.8128,
         "alternatives": [
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0167
+            "probability": 0.1871
           },
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "probability": 0.0001
           },
           {
             "levels": [
@@ -941,30 +929,29 @@
           },
           {
             "levels": [
-              "clearly_not",
-              "clearly_yes"
+              "mixed"
             ],
             "probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "color_palette_compliance": {
       "status": "done",
       "level": "mostly_yes",
-      "evidence": "The image uses a soft, natural color palette with blues, yellows, and neutrals, consistent with a refined brand aesthetic, though no specific brand palette is referenced.",
+      "evidence": "The image uses a harmonious palette of blues, yellows, and neutrals, mostly aligned with a natural, brand-appropriate aesthetic.",
       "level_probability": {
         "level": "mostly_yes",
-        "probability": 0.9978,
+        "probability": 0.9982,
         "alternatives": [
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0018
+            "probability": 0.0013
           },
           {
             "levels": [
@@ -988,12 +975,12 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "color_harmony_and_contrast": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "Colors are balanced and harmonious, with effective contrast between the yellow sweater and blue tones, enhancing visual interest without clashing.",
+      "evidence": "Colors are balanced and unified, with effective contrast between the yellow sweater and blue tones, enhancing visual appeal.",
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
@@ -1029,22 +1016,22 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "natural_color_editing": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "Color editing appears natural, preserving the lighting and context of the scene without forced saturation or unnatural tones.",
+      "evidence": "Color editing appears natural, enhancing the scene without oversaturation or artificial effects, respecting the lighting and context.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9991,
+        "probability": 0.99,
         "alternatives": [
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0008
+            "probability": 0.01
           },
           {
             "levels": [
@@ -1070,12 +1057,12 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "detail_preserved_after_color_editing": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "Textures like fabric, wood, and rug patterns remain clearly visible and recognizable after color editing.",
+      "evidence": "Textures like the rug, fabric of clothing, and wood grain remain clearly visible and recognizable after color editing.",
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
@@ -1084,46 +1071,6 @@
             "levels": [
               "clearly_not",
               "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "cannot_assess",
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 31.12
-    },
-    "clean_mask_edges": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "All edges, including fingers and clothing, are clean with no visible mask lines or color remnants.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9999,
-        "alternatives": [
-          {
-            "levels": [
-              "cannot_assess"
             ],
             "probability": 0.0
           },
@@ -1143,19 +1090,59 @@
           },
           {
             "levels": [
-              "not_applicable"
+              "cannot_assess"
             ],
             "probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
+    },
+    "clean_mask_edges": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "All edges, including the moving child and father’s arms, are clean with no visible mask lines or remnants.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9982,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0018
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 29.32
     },
     "no_illustration_overlaid": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The image is purely photographic with no visible illustrations or overlays.",
+      "evidence": "The image is purely photographic with no visible illustrations or overlays interacting with the scene.",
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
@@ -1191,7 +1178,7 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "no_artificial_retouching_artifacts": {
       "status": "done",
@@ -1232,63 +1219,22 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "device_imagery_sparingly_used": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "A laptop is visible on the coffee table but is not the focal point; the emphasis remains on human interaction.",
+      "evidence": "A laptop is visible on the coffee table but is not the focal point, and no one is interacting with it.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9922,
+        "probability": 0.9956,
         "alternatives": [
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0077
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0001
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 31.12
-    },
-    "no_people_staring_at_devices": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "No one is staring at a device; the mother is looking at the dancing child, and the child is engaged with the father.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
+            "probability": 0.0043
           },
           {
             "levels": [
@@ -1314,32 +1260,26 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "aerial_photos_directly_above": {
       "status": "done",
       "level": "not_applicable",
-      "evidence": "This is not an aerial photo; it is taken from ground level.",
+      "evidence": "This is not an aerial photo; it is taken from ground level, so the characteristic does not apply.",
       "level_probability": {
         "level": "not_applicable",
-        "probability": 0.9997,
+        "probability": 1.0,
         "alternatives": [
           {
             "levels": [
               "cannot_assess"
             ],
-            "probability": 0.0002
+            "probability": 0.0
           },
           {
             "levels": [
               "clearly_not",
               "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "cannot_assess"
             ],
             "probability": 0.0
           },
@@ -1348,51 +1288,56 @@
               "not_applicable"
             ],
             "probability": 0.0
+          },
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     },
     "wide_angle_with_clear_focal_point": {
       "status": "done",
-      "level": "not_applicable",
-      "evidence": "The photo is not a wide-angle shot; it is a standard perspective capturing a medium-sized area.",
+      "level": "clearly_yes",
+      "evidence": "The wide-angle view captures the entire living room but maintains a clear focal point on the dancing father and child.",
       "level_probability": {
-        "level": "not_applicable",
-        "probability": 0.9959,
+        "level": "clearly_yes",
+        "probability": 0.9227,
         "alternatives": [
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.002
+            "probability": 0.0668
           },
           {
             "levels": [
-              "clearly_not",
-              "clearly_yes"
+              "not_applicable"
             ],
-            "probability": 0.002
+            "probability": 0.0099
           },
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "probability": 0.0004
           },
           {
             "levels": [
               "mixed"
             ],
-            "probability": 0.0
+            "probability": 0.0001
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 31.12
+      "latency_s": 29.32
     }
   },
   "mood": {
@@ -1401,22 +1346,22 @@
       "authentic_vs_artificial": "present",
       "natural_vs_forced": "present",
       "bright_vs_dark": "present",
+      "cinematic_vs_staged": "present",
       "simple_vs_cluttered": "present",
-      "cinematic_vs_flat": "present",
-      "realistic_vs_unrealistic": "present",
+      "realistic_vs_distorted": "present",
       "coherent_vs_muddy": "present",
-      "vibrant_vs_dull": "present"
+      "minimalist_vs_overdone": "present"
     },
-    "latency_s": 31.12
+    "latency_s": 29.32
   },
   "timing": {
-    "total_s": 31.19
+    "total_s": 29.36
   },
   "summary": {
     "level_counts": {
       "clearly_yes": 16,
       "mostly_yes": 2,
-      "not_applicable": 2
+      "not_applicable": 1
     },
     "label": "counts only - not calibrated, no verdict"
   }

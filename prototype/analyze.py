@@ -21,7 +21,7 @@ SYSTEM = (
     "Do not give an overall approval or verdict. Return only the requested JSON."
 )
 
-EVIDENCE = {"type": "string", "maxLength": 240}
+EVIDENCE = {"type": "string", "maxLength": 600}
 
 
 def level_schema(field_ids: list[str] | None = None) -> dict:
@@ -52,7 +52,7 @@ def field_block(f: dict) -> str:
 
 LEVEL_RULES = ("Pick the one level that best matches what is visible. Use cannot_assess when the image does not "
                "show enough to judge. Use not_applicable when this characteristic does not apply to this kind of photo. "
-               "Give the level first, then one short sentence naming what you see.")
+               "Give the level first, then one short sentence (under 35 words, ending with a full stop) naming what you see.")
 
 
 def context_text(prepared: Prepared, photo_type: str | None, measurements: dict | None) -> str:
@@ -120,7 +120,7 @@ async def fill_single_call(job: dict, card: dict, active: list[dict], prepared: 
         job["answers"][f["id"]]["status"] = "running"
     try:
         r = await qwen.chat_json(SYSTEM, content(prompt, prepared), schema, name="full_card",
-                                 max_tokens=500 + 160 * len(active), logprobs=True)
+                                 max_tokens=500 + 200 * len(active), logprobs=True)
     except qwen.QwenError as exc:
         for f in active:
             job["answers"][f["id"]].update(status="error", error={"kind": exc.kind, "message": exc.message})

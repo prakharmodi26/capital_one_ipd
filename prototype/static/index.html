@@ -30,7 +30,8 @@
   table { border-collapse:collapse; width:100%; }
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { font-size:12px; color:var(--mute); font-weight:600; }
-  td textarea { min-height:54px; }
+  td textarea { min-height:34px; overflow:hidden; resize:none; }
+  #fieldsTable { table-layout:fixed; } #fieldsTable select { width:auto; min-width:130px; }
   tr.detail td { background:#fafbfc; }
   .levels { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; }
   .levels label { font-size:12px; color:var(--mute); display:block; }
@@ -211,13 +212,13 @@ $("#loadCard").onclick = async () => {
 function syncJson() { $("#rawJson").value = JSON.stringify(card, null, 2); }
 function renderCard() {
   const fields = card.fields;
-  $("#fieldsTable").innerHTML = `<tr><th>Name</th><th>Importance</th><th>Must-pass</th><th>Applies to</th><th style="width:40%">Definition</th><th></th></tr>` +
+  $("#fieldsTable").innerHTML = `<tr><th style="width:22%">Name</th><th style="width:150px">Importance</th><th style="width:70px">Must-pass</th><th style="width:150px">Applies to</th><th>Definition</th><th style="width:90px"></th></tr>` +
     fields.map((f, i) => `<tr data-i="${i}">
-      <td><input type="text" data-k="name" value="${esc(f.name)}"><div class="mute small">${esc(f.id)}</div></td>
+      <td><textarea data-k="name" rows="1">${esc(f.name)}</textarea><div class="mute small" style="word-break:break-all">${esc(f.id)}</div></td>
       <td><select data-k="importance">${IMPORTANCE.map(x => `<option ${x === f.importance ? "selected" : ""}>${x}</option>`).join("")}</select></td>
       <td><input type="checkbox" data-k="must_pass" ${f.must_pass ? "checked" : ""}></td>
-      <td><input type="text" data-k="applies_to" value="${esc(f.applies_to.join(", "))}"></td>
-      <td><textarea data-k="definition" rows="2">${esc(f.definition)}</textarea></td>
+      <td><textarea data-k="applies_to" rows="1">${esc(f.applies_to.join(", "))}</textarea></td>
+      <td><textarea data-k="definition" rows="1">${esc(f.definition)}</textarea></td>
       <td><button class="link" data-act="toggle">levels</button> <button class="link err" data-act="del">remove</button></td></tr>
       ${openDetails.has(f.id) ? `<tr class="detail"><td colspan="6">
         <div class="levels">${LEVELS.map(l => `<div><label>${l}</label><textarea data-lvl="${l}" rows="4">${esc(f.levels[l])}</textarea></div>`).join("")}</div>
@@ -228,9 +229,11 @@ function renderCard() {
       <td><button class="link err" data-act="delm">remove</button></td></tr>`).join("");
   $("#notCompiled").innerHTML = card.not_compiled.length ? `<h3>Rules not turned into fields (cannot be judged from one photo)</h3><ul class="small mute">` +
     card.not_compiled.map(n => `<li>"${esc(n.guideline_quote.slice(0, 140))}" - ${esc(n.reason)}</li>`).join("") + "</ul>" : "";
-  syncJson();
+  syncJson(); autosize($("#cardPanel"));
 }
+function autosize(root) { root.querySelectorAll("textarea").forEach(x => { x.style.height = "auto"; x.style.height = x.scrollHeight + 2 + "px"; }); }
 $("#fieldsTable").addEventListener("input", e => {
+  if (e.target.tagName === "TEXTAREA") { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + 2 + "px"; }
   const tr = e.target.closest("tr"); if (!tr) return;
   const detail = tr.classList.contains("detail"); const row = detail ? tr.previousElementSibling : tr;
   const f = card.fields[+row.dataset.i];
@@ -310,7 +313,7 @@ function poll(id, imgUrl) {
 function pill(level, extra) { return `<span class="pill lv-${esc(level)}">${esc(level)}</span>${extra || ""}`; }
 function probHtml(a) {
   const p = a.level_probability; if (!p) return "";
-  const alts = (p.alternatives || []).filter(x => x.probability >= 0.01).map(x => `${x.levels.length > 1 ? x.levels[0].split("_")[0] + "_*" : x.levels[0]} ${x.probability}`).join(", ");
+  const alts = (p.alternatives || []).filter(x => x.probability >= 0.01).map(x => `${x.levels.join(" or ")} ${x.probability}`).join("; ");
   return `<div class="prob" title="${esc(p.note)}">p=${p.probability} (model probability, uncalibrated)${alts ? "<br>others: " + esc(alts) : ""}</div><div class="bar"><i style="width:${Math.round(p.probability * 100)}%"></i></div>`;
 }
 function renderMeta(job) {
@@ -335,7 +338,7 @@ function renderJob(job, el, imgUrl, elapsed) {
     if (a.status === "error") cell = pill("error") + ` <span class="err small">${esc(a.error.kind)}: ${esc(a.error.message)}</span>`;
     else if (a.status === "done") cell = pill(a.level, a.skipped ? ` <span class="mute small">${esc(a.skipped)}</span>` : "") + (a.evidence ? `<div class="small">${esc(a.evidence)}</div>` : "") + probHtml(a);
     else cell = pill(a.status) + (a.status === "running" ? ' <span class="spin"></span>' : "");
-    return `<tr><td>${esc(f.name)} <span class="imp">${esc(f.importance)}${f.must_pass ? ' <span class="must">must-pass</span>' : ""}</span></td><td>${cell}</td><td class="small mute">${a.latency_s ? a.latency_s + "s" : ""}</td></tr>`;
+    return `<tr><td>${esc(f.name)} <span class="imp ${f.must_pass ? "must" : ""}">${f.must_pass ? "must-pass" : esc(f.importance)}</span></td><td>${cell}</td><td class="small mute">${a.latency_s ? a.latency_s + "s" : ""}</td></tr>`;
   }).join("");
   const mood = job.mood;
   const moodHtml = !mood.status || mood.status === "pending" ? "" : mood.status === "error" ? `<span class="err">${esc(mood.error.kind)}: ${esc(mood.error.message)}</span>` :

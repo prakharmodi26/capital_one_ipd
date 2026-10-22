@@ -1,6 +1,6 @@
 {
-  "id": "20261022-193921-7752d5",
-  "created_at": "2026-10-22T23:39:21+00:00",
+  "id": "20261022-195124-d7209a",
+  "created_at": "2026-10-22T23:51:24+00:00",
   "state": "done",
   "mode": "per_field",
   "guideline": {
@@ -21,7 +21,7 @@
     },
     {
       "id": "natural_bright_lighting",
-      "name": "Natural bright lighting (edited by admin)",
+      "name": "Natural bright lighting",
       "importance": "must",
       "must_pass": true,
       "applies_to": [
@@ -165,23 +165,12 @@
       ]
     },
     {
-      "id": "no_people_staring_at_devices",
-      "name": "No people staring at devices",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "lifestyle",
-        "products"
-      ]
-    },
-    {
       "id": "aerial_photos_directly_above",
       "name": "Aerial photos directly above",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
-        "environments",
-        "lifestyle"
+        "environments"
       ]
     },
     {
@@ -190,8 +179,7 @@
       "importance": "important",
       "must_pass": false,
       "applies_to": [
-        "environments",
-        "lifestyle"
+        "all"
       ]
     }
   ],
@@ -200,13 +188,13 @@
       "id": "authentic_vs_artificial",
       "positive_word": "authentic",
       "opposite_word": "artificial",
-      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes. Represent customers across their lives and situations."
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
     },
     {
       "id": "natural_vs_forced",
       "positive_word": "natural",
       "opposite_word": "forced",
-      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated. Don't force an unnatural application of a brand color."
+      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated."
     },
     {
       "id": "bright_vs_dark",
@@ -215,22 +203,22 @@
       "guideline_quote": "Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters."
     },
     {
-      "id": "simple_vs_cluttered",
-      "positive_word": "simple",
-      "opposite_word": "cluttered",
-      "guideline_quote": "Capture real moments. The setting around people should be open, easy to understand and thoughtfully styled. Details should add to the story without overcomplicating the message."
-    },
-    {
-      "id": "cinematic_vs_flat",
+      "id": "cinematic_vs_staged",
       "positive_word": "cinematic",
-      "opposite_word": "flat",
+      "opposite_word": "staged",
       "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
     },
     {
-      "id": "realistic_vs_unrealistic",
+      "id": "simple_vs_cluttered",
+      "positive_word": "simple",
+      "opposite_word": "cluttered",
+      "guideline_quote": "Do use environments that are bright and airy. Don't feature environments with unnecessary clutter or a crowded feel. Do use photos with thoughtful, simple details. Don't use photos with unrelated details or complex styling."
+    },
+    {
+      "id": "realistic_vs_distorted",
       "positive_word": "realistic",
-      "opposite_word": "unrealistic",
-      "guideline_quote": "Do make sure all updates feel natural and realistic, such as slight changes to lighting and textures. Don't make changes that create obviously artificial or distracting results, such as unrealistic poses (an unmet high five) or unexpected additions (an extra hand on a table)."
+      "opposite_word": "distorted",
+      "guideline_quote": "Don't use photos that have extreme angles that distort proportions. Don't use distorted wide-angle photos."
     },
     {
       "id": "coherent_vs_muddy",
@@ -239,10 +227,10 @@
       "guideline_quote": "Odd or extreme angles muddy the story. Sweeping environmental shots should be as close to eye level as possible."
     },
     {
-      "id": "vibrant_vs_dull",
-      "positive_word": "vibrant",
-      "opposite_word": "dull",
-      "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
+      "id": "minimalist_vs_overdone",
+      "positive_word": "minimalist",
+      "opposite_word": "overdone",
+      "guideline_quote": "Use the palette to build consistency, with a simple, refined, subtle and deliberate approach."
     }
   ],
   "settings": {
@@ -252,13 +240,13 @@
     "concurrency": 4
   },
   "image": {
-    "name": "Dont_dark_filtered.png",
-    "sha256": "d33dd5ae1cc5931519637a44a8b46469f20691237fbec4b5efd18bd85cf39ed9"
+    "name": "Do_natural_light.png",
+    "sha256": "1ecc0e86d4a72ff711c698d84a14b53d9467aad788feb59f8679dc12e69322a7"
   },
   "metadata": {
     "format": "PNG",
     "width": 896,
-    "height": 716,
+    "height": 683,
     "mode": "RGB",
     "icc_profile": "none",
     "exif_tag_count": 0,
@@ -270,11 +258,11 @@
     "orientation_applied": true,
     "oriented_size": [
       896,
-      716
+      683
     ],
     "model_size": [
       896,
-      716
+      683
     ],
     "alpha_fraction_below_opaque": 0.0,
     "alpha_background": "white",
@@ -283,7 +271,7 @@
   "model_metadata": {
     "format": "PNG",
     "original_width": 896,
-    "original_height": 716,
+    "original_height": 683,
     "mode": "RGB"
   },
   "measurements": {
@@ -292,18 +280,18 @@
       "orientation_applied": true,
       "oriented_size": [
         896,
-        716
+        683
       ],
       "model_size": [
         896,
-        716
+        683
       ],
       "alpha_fraction_below_opaque": 0.0,
       "alpha_background": "white",
       "color_management": "assumed_srgb_no_profile",
       "analysis_size": [
         512,
-        409
+        390
       ],
       "analysis_max_side_px": 512,
       "resize": "downsample_only_lanczos_no_upscale",
@@ -312,49 +300,49 @@
     },
     "measurements": {
       "lightness_mean": {
-        "value": 28.088457,
+        "value": 73.70514,
         "unit": "CIELAB L* (0..100)",
         "definition": "Arithmetic mean perceptual lightness of the analyzed whole raster, D65 sRGB.",
         "limitation": "Bright objects/backgrounds raise this; does not identify natural lighting or mood."
       },
       "lightness_median": {
-        "value": 25.523503,
+        "value": 79.427973,
         "unit": "CIELAB L* (0..100)",
         "definition": "Median perceptual lightness over all analyzed pixels.",
         "limitation": "Not an exposure recommendation."
       },
       "near_black_fraction": {
-        "value": 0.0,
+        "value": 0.00343,
         "unit": "fraction (0..1)",
         "definition": "Share of analyzed pixels with CIELAB L* <= 5.",
         "limitation": "Near-black pixels are not proof of crushed camera shadows; black objects count."
       },
       "near_white_fraction": {
-        "value": 5e-06,
+        "value": 0.19659,
         "unit": "fraction (0..1)",
         "definition": "Share of analyzed pixels with CIELAB L* >= 95.",
         "limitation": "Near-white pixels are not proof of blown highlights; white objects and alpha background count."
       },
       "contrast_p95_minus_p05": {
-        "value": 35.295483,
+        "value": 64.859743,
         "unit": "L* units",
         "definition": "95th minus 5th percentile whole-raster lightness.",
         "limitation": "Scene content and cropping change this; not harsh-light detection."
       },
       "contrast_rms_lightness": {
-        "value": 10.508432,
+        "value": 22.161558,
         "unit": "L* standard deviation",
         "definition": "Standard deviation of whole-raster lightness around its mean.",
         "limitation": "Content dependent; not a quality score."
       },
       "sharpness_laplacian_variance": {
-        "value": 228.317163,
+        "value": 582.037239,
         "unit": "squared 8-bit-equivalent L* response",
         "definition": "Variance of 3x3-neighborhood discrete Laplacian on L* scaled to 0..255 at the reported analysis size.",
         "limitation": "Texture, noise and resolution raise it; no universal blur threshold; no semantic subject localization."
       },
       "sharpness_tenengrad": {
-        "value": 2961.847872,
+        "value": 12836.98394,
         "unit": "squared Sobel response",
         "definition": "Mean squared 3x3 Sobel gradient magnitude on L* scaled to 0..255.",
         "limitation": "Alternative edge-strength measure; texture/noise/size confounded, not focus confidence."
@@ -366,103 +354,103 @@
         "limitation": "Texture, sharpening, compression and resizing bias this; not measured sensor noise."
       },
       "colorfulness_rg_yb": {
-        "value": 67.305371,
+        "value": 55.450121,
         "unit": "opponent-channel index (8-bit RGB)",
         "definition": "Opponent-channel spread plus 0.3 times opponent-channel mean magnitude.",
         "limitation": "Not color harmony, brand fit, or perceived oversaturation."
       },
       "saturation_mean": {
-        "value": 0.704066,
+        "value": 0.207397,
         "unit": "HSV saturation (0..1)",
         "definition": "Mean HSV saturation in encoded sRGB.",
         "limitation": "Dark colors can have high saturation; not a brand limit."
       },
       "chroma_mean": {
-        "value": 20.458951,
+        "value": 12.472499,
         "unit": "CIELAB C*ab units",
         "definition": "Mean sqrt(a*^2+b*^2) over analyzed pixels.",
         "limitation": "Chroma varies with color and lightness, not a quality score."
       },
       "chroma_p95": {
-        "value": 31.571011,
+        "value": 47.251057,
         "unit": "CIELAB C*ab units",
         "definition": "95th percentile CIELAB chroma.",
         "limitation": "Not a guideline threshold."
       },
       "chroma_above_50_fraction": {
-        "value": 0.008925,
+        "value": 0.010702,
         "unit": "fraction (0..1)",
         "definition": "Share of pixels with CIELAB chroma > 50.",
         "limitation": "50 is an experimental descriptive cutoff, not a Capital One requirement."
       },
       "color_cast_mean_a": {
-        "value": -3.951325,
+        "value": 4.200291,
         "unit": "CIELAB a* units",
         "definition": "Whole-raster average a* opponent coordinate.",
         "limitation": "Scene color composition dominates; not a white-balance error estimate."
       },
       "color_cast_mean_b": {
-        "value": -12.05746,
+        "value": 6.861578,
         "unit": "CIELAB b* units",
         "definition": "Whole-raster average b* opponent coordinate.",
         "limitation": "Scene color composition dominates; not a white-balance error estimate."
       },
       "near_neutral_pixel_fraction": {
-        "value": 0.055705,
+        "value": 0.432687,
         "unit": "fraction (0..1)",
         "definition": "Share with chroma < 12 and 20 < L* < 95.",
         "limitation": "Heuristic neutral candidates may be colored surfaces; cannot establish illumination."
       },
       "hue_occupied_bins": {
-        "value": 4.0,
+        "value": 3.0,
         "unit": "count of 30-degree hue bins (0..12)",
         "definition": "Number of 12 hue bins carrying >= 3% of saturated nonblack pixels.",
         "limitation": "Binning/threshold dependent; no harmony or clash judgment."
       },
       "hue_circular_spread": {
-        "value": 0.23347,
+        "value": 0.367215,
         "unit": "circular variance (0..1)",
         "definition": "1 minus length of mean hue unit vector for saturation > .15 and value > .1.",
         "limitation": "Opposite complementary hues can have high spread; not disharmony."
       },
       "edge_density": {
-        "value": 0.029077,
+        "value": 0.087941,
         "unit": "fraction (0..1)",
         "definition": "Share marked by Canny edges at thresholds 100/200 on analyzed 8-bit-equivalent L*.",
         "limitation": "Fine detail/text/noise inflate it; blur reduces it; does not count objects or semantic clutter."
       },
       "edge_component_count": {
-        "value": 116.0,
+        "value": 132.0,
         "unit": "count",
         "definition": "Count of connected Canny-edge components with at least 8 pixels.",
         "limitation": "Experimental segment proxy only; not semantic segments and highly scale dependent."
       },
       "saliency_center_x": {
-        "value": 0.569513,
+        "value": 0.454937,
         "unit": "normalized x (0 left..1 right)",
         "definition": "Center of mass of spectral-residual saliency.",
         "limitation": "Low-level contrast proxy; not human gaze, subject center, or correct balance."
       },
       "saliency_center_y": {
-        "value": 0.59943,
+        "value": 0.620406,
         "unit": "normalized y (0 top..1 bottom)",
         "definition": "Center of mass of spectral-residual saliency.",
         "limitation": "Not a subject detector."
       },
       "saliency_center_distance": {
-        "value": 0.171571,
+        "value": 0.181814,
         "unit": "normalized distance (0 center..1 corner)",
         "definition": "Distance of saliency mass center from frame center.",
         "limitation": "Centered does not mean well composed; symmetric clutter also centers."
       },
       "saliency_top10_mass_fraction": {
-        "value": 0.646567,
+        "value": 0.32763,
         "unit": "fraction (0..1)",
         "definition": "Share of spectral-residual saliency mass in its highest-valued 10% of pixels.",
         "limitation": "Heuristic focal concentration; texture/background often dominate."
       },
       "near_horizontal_line_tilt": {
-        "value": -7.460566,
+        "value": 0.0,
         "unit": "degrees (-30..30; positive downward-right)",
         "definition": "Length-weighted median orientation of detected long lines within 30 degrees of horizontal.",
         "limitation": "Null when no qualifying line; lines may be furniture/text, not the horizon or camera roll."
@@ -474,82 +462,82 @@
         {
           "row": 0,
           "column": 0,
-          "laplacian_variance": 3.621683
+          "laplacian_variance": 8.003213
         },
         {
           "row": 0,
           "column": 1,
-          "laplacian_variance": 3.738268
+          "laplacian_variance": 84.471644
         },
         {
           "row": 0,
           "column": 2,
-          "laplacian_variance": 150.15199
+          "laplacian_variance": 110.199783
         },
         {
           "row": 0,
           "column": 3,
-          "laplacian_variance": 7.431897
+          "laplacian_variance": 8.529909
         },
         {
           "row": 1,
           "column": 0,
-          "laplacian_variance": 3.740199
+          "laplacian_variance": 151.47003
         },
         {
           "row": 1,
           "column": 1,
-          "laplacian_variance": 49.141842
+          "laplacian_variance": 603.886056
         },
         {
           "row": 1,
           "column": 2,
-          "laplacian_variance": 1021.278411
+          "laplacian_variance": 849.988932
         },
         {
           "row": 1,
           "column": 3,
-          "laplacian_variance": 292.001945
+          "laplacian_variance": 167.370272
         },
         {
           "row": 2,
           "column": 0,
-          "laplacian_variance": 3.643135
+          "laplacian_variance": 588.083102
         },
         {
           "row": 2,
           "column": 1,
-          "laplacian_variance": 354.589069
+          "laplacian_variance": 1000.353169
         },
         {
           "row": 2,
           "column": 2,
-          "laplacian_variance": 848.039892
+          "laplacian_variance": 1547.951243
         },
         {
           "row": 2,
           "column": 3,
-          "laplacian_variance": 117.163021
+          "laplacian_variance": 292.752113
         },
         {
           "row": 3,
           "column": 0,
-          "laplacian_variance": 88.217152
+          "laplacian_variance": 2167.479408
         },
         {
           "row": 3,
           "column": 1,
-          "laplacian_variance": 223.167372
+          "laplacian_variance": 706.892427
         },
         {
           "row": 3,
           "column": 2,
-          "laplacian_variance": 416.510866
+          "laplacian_variance": 449.555375
         },
         {
           "row": 3,
           "column": 3,
-          "laplacian_variance": 71.598096
+          "laplacian_variance": 565.194861
         }
       ]
     },
@@ -557,28 +545,28 @@
       "definition": "Six median-cut RGB representatives and pixel shares at <=128px. Quantization bins, not semantic object colors.",
       "colors": [
         {
-          "srgb_hex": "#213543",
-          "fraction": 0.245864
+          "srgb_hex": "#dadbdb",
+          "fraction": 0.275112
         },
         {
-          "srgb_hex": "#034361",
-          "fraction": 0.229703
+          "srgb_hex": "#7c6250",
+          "fraction": 0.225367
         },
         {
-          "srgb_hex": "#1b4263",
-          "fraction": 0.198529
+          "srgb_hex": "#fcfdfd",
+          "fraction": 0.166614
         },
         {
-          "srgb_hex": "#103949",
-          "fraction": 0.165135
+          "srgb_hex": "#c7a07f",
+          "fraction": 0.140466
         },
         {
-          "srgb_hex": "#667561",
-          "fraction": 0.116192
+          "srgb_hex": "#989a9b",
+          "fraction": 0.116151
         },
         {
-          "srgb_hex": "#1d4c63",
-          "fraction": 0.044577
+          "srgb_hex": "#e9e9e6",
+          "fraction": 0.076291
         }
       ],
       "brand_distance_status": "not_computed_no_authoritative_palette"
@@ -587,256 +575,18 @@
   "answers": {
     "authentic_real_life_storytelling": {
       "status": "done",
-      "level": "clearly_not",
-      "evidence": "The image features a person posing against a solid blue background with dramatic, colored lighting, indicating a studio setup rather than a natural, real-life context.",
+      "level": "mostly_not",
+      "evidence": "The image shows an older person with headphones, working on a model ship at a table with a laptop, in front of a large arched window; the scene is well-lit and composed, suggesting a staged or stock photography setup rather than a spontaneous, authentic moment.",
       "level_probability": {
-        "level": "clearly_not",
-        "probability": 0.7656,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.2335
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0009
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.72
-    },
-    "natural_bright_lighting": {
-      "status": "done",
-      "level": "clearly_not",
-      "evidence": "The image uses strong blue and teal artificial lighting, creating a dramatic, unnatural effect with harsh color casts and shadows, which contradicts the desired natural bright lighting.",
-      "level_probability": {
-        "level": "clearly_not",
-        "probability": 1.0,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.76
-    },
-    "grid_framing": {
-      "status": "done",
-      "level": "mostly_yes",
-      "evidence": "The person is positioned slightly off-center to the right, creating a strong visual anchor on the right half of the frame, which aligns with the 2x grid’s right column, while the left side remains open, suggesting intentional composition; a",
-      "level_probability": {
-        "level": "mostly_yes",
-        "probability": 0.7803,
+        "level": "mostly_not",
+        "probability": 0.8145,
         "alternatives": [
           {
             "levels": [
               "clearly_not",
               "clearly_yes"
             ],
-            "probability": 0.1956
-          },
-          {
-            "levels": [
-              "mostly_not"
-            ],
-            "probability": 0.0178
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0043
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0019
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 5.79
-    },
-    "clear_focal_point": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The person's face is clearly the focal point, emphasized by direct lighting, centered composition, and contrasting color against the dark blue background.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "alternatives": [
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.71
-    },
-    "eye_level_perspective": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The image is shot at eye level, with the person’s face and shoulders centered and aligned naturally, showing no extreme or distorting angles.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.43
-    },
-    "crisp_depth_of_field": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The subject is in sharp focus with clear facial features and braided hair, and the background is a smooth, uniform blue with no distracting blur, allowing all elements to be recognizable.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9953,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0045
-          },
-          {
-            "levels": [
-              "clearly_not"
-            ],
-            "probability": 0.0001
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.65
-    },
-    "thoughtful_setting_details": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The setting is a simple, solid blue background that is bright and airy, allowing the subject to stand out without any clutter or distracting details.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.6726,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.318
+            "probability": 0.1817
           },
           {
             "levels": [
@@ -847,317 +597,35 @@
           },
           {
             "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0024
-          },
-          {
-            "levels": [
               "mixed"
             ],
-            "probability": 0.0022
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.38
-    },
-    "personal_identity_details": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The person's styled braids with light-colored tips, warm smile, and simple black top reflect a clear and authentic personal identity.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "alternatives": [
+            "probability": 0.0002
+          },
           {
             "levels": [
-              "mostly_not",
               "mostly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.35
-    },
-    "shapes_in_environment": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The braided hair forms natural, organic shapes that are integrated into the person's appearance, and the lighting creates soft, purposeful highlights and shadows that enhance the contours of the face and shoulders without appearing forced.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.5703,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.3868
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0298
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0059
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0039
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.73
-    },
-    "color_palette_compliance": {
-      "status": "done",
-      "level": "cannot_assess",
-      "evidence": "The image shows a person against a blue background with teal lighting, but there is no visible brand palette or context to determine if the colors align with a specific brand's color scheme.",
-      "level_probability": {
-        "level": "cannot_assess",
-        "probability": 0.8623,
-        "alternatives": [
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.1242
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0073
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0031
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0027
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.55
-    },
-    "color_harmony_and_contrast": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The image features a harmonious blue-toned lighting that complements the subject’s skin and braids, creating a balanced and visually cohesive composition with effective contrast against the dark background.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.6367,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.3628
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0004
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.37
-    },
-    "natural_color_editing": {
-      "status": "done",
-      "level": "clearly_not",
-      "evidence": "The image features heavy, unnatural blue and teal color grading that creates an artificial, stylized look, disrupting the natural appearance of skin tones and lighting.",
-      "level_probability": {
-        "level": "clearly_not",
-        "probability": 0.9413,
-        "alternatives": [
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0565
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0015
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0006
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.96
-    },
-    "detail_preserved_after_color_editing": {
-      "status": "done",
-      "level": "mostly_yes",
-      "evidence": "Most subtle details like the texture of the braids and skin are visible, though some areas are affected by the strong blue lighting which slightly reduces clarity.",
-      "level_probability": {
-        "level": "mostly_yes",
-        "probability": 0.9685,
-        "alternatives": [
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0246
-          },
-          {
-            "levels": [
-              "mixed"
-            ],
-            "probability": 0.0043
-          },
-          {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0024
-          },
-          {
-            "levels": [
-              "mostly_not"
             ],
             "probability": 0.0001
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.48
+      "latency_s": 5.39
     },
-    "clean_mask_edges": {
+    "natural_bright_lighting": {
       "status": "done",
-      "level": "cannot_assess",
-      "evidence": "The image shows a person with braided hair against a blue background, but there is no visible evidence of mask edges, remnants, or artifacts to assess the cleanliness of any masking.",
+      "level": "clearly_yes",
+      "evidence": "The image is clearly bright and naturally lit, with soft, even light coming through a large arched window, creating minimal shadows and no visible filters or harsh lighting.",
       "level_probability": {
-        "level": "cannot_assess",
-        "probability": 0.5448,
+        "level": "clearly_yes",
+        "probability": 0.9999,
         "alternatives": [
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.4112
-          },
-          {
-            "levels": [
-              "not_applicable"
-            ],
-            "probability": 0.0377
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.004
-          },
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0022
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 5.07
-    },
-    "no_illustration_overlaid": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The image is a straightforward photograph of a person against a solid blue background with no visible illustrations or overlays.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "alternatives": [
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0
+            "probability": 0.0001
           },
           {
             "levels": [
@@ -1168,143 +636,80 @@
           },
           {
             "levels": [
-              "cannot_assess",
               "clearly_not",
               "clearly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "cannot_assess"
             ],
             "probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.07
+      "latency_s": 3.79
     },
-    "no_artificial_retouching_artifacts": {
+    "grid_framing": {
       "status": "done",
-      "level": "clearly_yes",
-      "evidence": "No artificial or physically impossible retouching artifacts are visible; the person's features and braids appear natural and consistent with the lighting.",
+      "level": "mostly_yes",
+      "evidence": "The image is mostly aligned to the 2x grid, with the person and laptop centered, but the arched window and model ships create slight asymmetry in the composition.",
       "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
+        "level": "mostly_yes",
+        "probability": 0.7748,
         "alternatives": [
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0
-          },
           {
             "levels": [
               "clearly_not",
               "clearly_yes"
             ],
-            "probability": 0.0
+            "probability": 0.1771
+          },
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.0366
+          },
+          {
+            "levels": [
+              "mostly_not"
+            ],
+            "probability": 0.0067
           },
           {
             "levels": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0
+            "probability": 0.0047
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.1
+      "latency_s": 3.79
     },
-    "device_imagery_sparingly_used": {
+    "clear_focal_point": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The image features a person smiling against a blue background with no visible devices, emphasizing human focus and simplicity.",
+      "evidence": "The person in the center, wearing headphones and focused on a model ship, is clearly the focal point, emphasized by lighting, framing, and placement in front of a bright arched window.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9394,
+        "probability": 0.9997,
         "alternatives": [
           {
             "levels": [
-              "not_applicable"
+              "mostly_not",
+              "mostly_yes"
             ],
-            "probability": 0.0601
+            "probability": 0.0003
           },
           {
             "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0006
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.2
-    },
-    "no_people_staring_at_devices": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The person is smiling and looking directly at the camera, with no devices visible and no indication of interaction with a screen or device.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9985,
-        "alternatives": [
-          {
-            "levels": [
-              "not_applicable"
-            ],
-            "probability": 0.0011
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0004
-          },
-          {
-            "levels": [
-              "cannot_assess"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 3.15
-    },
-    "aerial_photos_directly_above": {
-      "status": "done",
-      "level": "not_applicable",
-      "evidence": "This is a portrait of a person against a solid blue background, not an aerial photo of an environment or lifestyle scene.",
-      "level_probability": {
-        "level": "not_applicable",
-        "probability": 1.0,
-        "alternatives": [
-          {
-            "levels": [
-              "cannot_assess"
+              "mostly_not",
+              "mostly_yes"
             ],
             "probability": 0.0
           },
@@ -1320,10 +725,203 @@
               "mixed"
             ],
             "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.84
+    },
+    "eye_level_perspective": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The image is shot at eye level, with the person seated at a table and the camera aligned with their eyes, creating a natural and undistorted view of the scene.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9998,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0002
           },
           {
             "levels": [
-              "not_applicable"
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.97
+    },
+    "crisp_depth_of_field": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The person and foreground objects like the model ship and tools are sharply in focus, while the background window and frame remain clearly recognizable, indicating crisp depth of field.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.8069,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.1917
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0008
+          },
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.0005
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.97
+    },
+    "thoughtful_setting_details": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The setting is bright and airy, with a large arched window providing natural light, and simple, meaningful details like model ships and tools that enhance the story of craftsmanship without clutter.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9859,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0141
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.96
+    },
+    "personal_identity_details": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The person wears glasses, a plaid shirt, and bright blue headphones, and is focused on crafting a model ship, reflecting personal style and authentic engagement in a hobby.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.938,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0619
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0002
+          },
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.16
+    },
+    "shapes_in_environment": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The arched wooden window, model ships, and tools are all naturally integrated into the workspace, creating a cohesive and purposeful environment.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9988,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0012
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "mixed"
             ],
             "probability": 0.0
           }
@@ -1332,17 +930,150 @@
       },
       "latency_s": 3.14
     },
-    "wide_angle_with_clear_focal_point": {
+    "color_palette_compliance": {
       "status": "done",
-      "level": "not_applicable",
-      "evidence": "This is a portrait-style photo with a plain background and no visible wide-angle distortion; it does not appear to be a wide-angle shot, so the characteristic does not apply.",
+      "level": "mixed",
+      "evidence": "The image features a blue and white headset and a blue laptop base, which may align with a brand palette, but the rest of the scene includes natural wood tones, neutral whites, and a plaid shirt with multiple colors, creating visual inconsistency.",
       "level_probability": {
-        "level": "not_applicable",
-        "probability": 0.9999,
+        "level": "mixed",
+        "probability": 0.7621,
         "alternatives": [
           {
             "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.1115
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0939
+          },
+          {
+            "levels": [
               "cannot_assess"
+            ],
+            "probability": 0.0282
+          },
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0021
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 4.67
+    },
+    "color_harmony_and_contrast": {
+      "status": "done",
+      "level": "mostly_yes",
+      "evidence": "The image features a balanced color palette with warm wood tones, cool blue accents from the headphones and laptop, and neutral whites, creating harmony; minor contrast is present but not overly dramatic.",
+      "level_probability": {
+        "level": "mostly_yes",
+        "probability": 0.7873,
+        "alternatives": [
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.2119
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0007
+          },
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.0001
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.33
+    },
+    "natural_color_editing": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The colors appear natural and well-balanced, with realistic skin tones, lighting from the window, and consistent hues in the clothing, headphones, and model ships, indicating subtle, authentic color editing.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.7717,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.2281
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0002
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.98
+    },
+    "detail_preserved_after_color_editing": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The fabric texture of the plaid shirt, skin details on the hands, wood grain on the ship models, and the headset material are all clearly visible and well-preserved after color editing.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9952,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0048
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "mixed"
             ],
             "probability": 0.0
           },
@@ -1350,6 +1081,70 @@
             "levels": [
               "clearly_not",
               "clearly_yes"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.39
+    },
+    "clean_mask_edges": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "All edges, including fingers, objects, and the background, are clean with no visible mask lines or remnants of old colors.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.7576,
+        "alternatives": [
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.2171
+          },
+          {
+            "levels": [
+              "not_applicable"
+            ],
+            "probability": 0.0222
+          },
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0022
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0007
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.91
+    },
+    "no_illustration_overlaid": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The image is a clear photograph of a person working on a model ship with a laptop and tools; no illustration is overlaid on the photo.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 1.0,
+        "alternatives": [
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "cannot_assess"
             ],
             "probability": 0.0
           },
@@ -1369,7 +1164,162 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 2.58
+      "latency_s": 3.29
+    },
+    "no_artificial_retouching_artifacts": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "No artificial or physically impossible retouching artifacts are visible; the person, objects, and background appear natural and consistent with a real photograph.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 1.0,
+        "alternatives": [
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.15
+    },
+    "device_imagery_sparingly_used": {
+      "status": "done",
+      "level": "clearly_not",
+      "evidence": "The person is focused on a laptop, which is prominently placed on the table in front of them, and they are looking directly at the screen while working on a model ship.",
+      "level_probability": {
+        "level": "clearly_not",
+        "probability": 0.7429,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.2414
+          },
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.012
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0029
+          },
+          {
+            "levels": [
+              "clearly_yes"
+            ],
+            "probability": 0.0007
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.37
+    },
+    "aerial_photos_directly_above": {
+      "status": "done",
+      "level": "not_applicable",
+      "evidence": "This is an indoor portrait of a person working at a table, not an aerial photo of an environment.",
+      "level_probability": {
+        "level": "not_applicable",
+        "probability": 1.0,
+        "alternatives": [
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "not_applicable"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.9
+    },
+    "wide_angle_with_clear_focal_point": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The wide-angle photo clearly focuses on the person working at the table, with no noticeable distortion; the arched window in the background is well-framed and adds depth without warping.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9942,
+        "alternatives": [
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0057
+          },
+          {
+            "levels": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "mixed"
+            ],
+            "probability": 0.0
+          },
+          {
+            "levels": [
+              "cannot_assess"
+            ],
+            "probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.4
     }
   },
   "mood": {
@@ -1377,25 +1327,26 @@
     "axes": {
       "authentic_vs_artificial": "present",
       "natural_vs_forced": "present",
-      "bright_vs_dark": "absent",
+      "bright_vs_dark": "present",
+      "cinematic_vs_staged": "absent",
       "simple_vs_cluttered": "present",
-      "cinematic_vs_flat": "present",
-      "realistic_vs_unrealistic": "present",
+      "realistic_vs_distorted": "present",
       "coherent_vs_muddy": "present",
-      "vibrant_vs_dull": "present"
+      "minimalist_vs_overdone": "present"
     },
-    "latency_s": 2.78
+    "latency_s": 3.17
   },
   "timing": {
-    "total_s": 19.95
+    "total_s": 17.93
   },
   "summary": {
     "level_counts": {
-      "clearly_not": 3,
+      "mostly_not": 1,
+      "clearly_yes": 13,
       "mostly_yes": 2,
-      "clearly_yes": 11,
-      "cannot_assess": 2,
-      "not_applicable": 2
+      "mixed": 1,
+      "clearly_not": 1,
+      "not_applicable": 1
     },
     "label": "counts only - not calibrated, no verdict"
   }
