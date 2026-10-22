@@ -16,8 +16,9 @@ Vite proxies `/api` to `http://localhost:8000`, so the browser sees one origin
 and Django's session and CSRF cookies work without CORS. Point the proxy
 elsewhere with `VITE_API_PROXY_TARGET=http://host:port npm run dev`.
 
-Demo accounts while the backend is stubbed (password `password`):
-`user@example.com` (role `user`) and `admin@example.com` (role `admin`).
+Sign-in uses real accounts. Create the first admin with the backend
+`bootstrap_admin` command (see `backend/README.md`). There are no built-in
+demo accounts. Admins can create users or approve access requests.
 
 ## Check it
 

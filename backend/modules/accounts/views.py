@@ -1,3 +1,4 @@
+from django.contrib.auth import authenticate, login, logout
 from django.db import IntegrityError
 from django.middleware.csrf import get_token
 from drf_spectacular.utils import extend_schema
@@ -20,13 +21,13 @@ from modules.accounts.serializers import (
     UserSerializer,
     UserUpdateSerializer,
 )
-from shared import stubs
+from shared.api.auth import CsrfOnlyAuthentication, IsAdminRole
 from shared.api.exceptions import InvalidCredentials
-from shared.api.stub_auth import SESSION_KEY, IsAdminRole, find_account
+from shared.api.login_throttle import LoginThrottle
 
 
 class LoginView(APIView):
-    authentication_classes: list = []
+    authentication_classes: list = [CsrfOnlyAuthentication]
     permission_classes = [AllowAny]
 
     def get_authenticate_header(self, request):
@@ -36,22 +37,25 @@ class LoginView(APIView):
     def post(self, request):
         data = LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        account = find_account(data.validated_data["email"].lower())
-        if (
-            account is None
-            or account["status"] != "active"
-            or data.validated_data["password"] != stubs.DEMO_PASSWORD
-        ):
+        email = data.validated_data["email"].lower()
+        throttle = LoginThrottle(request._request, email)
+        throttle.check()  # 429 before any password work once over the limit
+        # Unknown, wrong-password and deactivated accounts all fail the same way.
+        user = authenticate(
+            request._request, username=email, password=data.validated_data["password"]
+        )
+        if user is None:
+            throttle.record_failure()
             raise InvalidCredentials()
-        request._request.session.cycle_key()
-        request._request.session[SESSION_KEY] = account["email"]
-        return Response(SessionSerializer({"user": account}).data)
+        throttle.clear()
+        login(request._request, user)  # rotates the session key
+        return Response(SessionSerializer({"user": user}).data)
 
 
 class LogoutView(APIView):
     @extend_schema(request=None, responses={204: None})
     def post(self, request):
-        request._request.session.flush()
+        logout(request._request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -62,7 +66,7 @@ class SessionView(APIView):
 
     @extend_schema(responses=SessionSerializer)
     def get(self, request):
-        return Response(SessionSerializer({"user": find_account(request.user.email)}).data)
+        return Response(SessionSerializer({"user": request.user}).data)
 
 
 class UserListCreateView(ListAPIView):
@@ -143,7 +147,7 @@ class AccessRequestApproveView(APIView):
     @extend_schema(request=None, responses={201: UserSerializer})
     def post(self, request, request_id):
         _get_access_request_or_404(request_id)
-        user = services.approve_access_request(request_id, admin=_acting_admin(request))
+        user = services.approve_access_request(request_id, admin=request.user)
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
@@ -153,19 +157,13 @@ class AccessRequestRejectView(APIView):
     @extend_schema(request=None, responses=AccessRequestSerializer)
     def post(self, request, request_id):
         _get_access_request_or_404(request_id)
-        access = services.reject_access_request(request_id, admin=_acting_admin(request))
+        access = services.reject_access_request(request_id, admin=request.user)
         return Response(AccessRequestSerializer(access).data)
 
 
 def _get_access_request_or_404(request_id):
     if not AccessRequest.objects.filter(pk=request_id).exists():
         raise NotFound()
-
-
-def _acting_admin(request):
-    # With the fake login, the signed-in admin isn't a real row in the users table,
-    # so this can be None. Once real login (3.2) lands, it is always the real admin.
-    return User.objects.filter(email=request.user.email).first()
 
 
 def _get_user_or_404(user_id):

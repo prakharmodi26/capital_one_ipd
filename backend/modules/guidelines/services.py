@@ -10,7 +10,6 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from modules.accounts.models import User
 from modules.guidelines.models import ActiveGuideline, GuidelineActivation, GuidelineVersion
 from shared.api.exceptions import Conflict
-from shared.api.stub_auth import StubUser
 
 CONTRACT_VERSION = "1"
 
@@ -23,16 +22,6 @@ def versions():
 
 def active_version():
     return get_object_or_404(versions(), is_active=True)
-
-
-def resolve_guideline_actor(request_user):
-    """Bridge the temporary stub identity to the provisioned User with the same email."""
-    if isinstance(request_user, StubUser):
-        actor = User.objects.filter(email=request_user.email.lower()).first()
-        if actor is None:
-            raise PermissionDenied("No provisioned account matches the signed-in admin.")
-        return actor
-    return request_user
 
 
 def _require_admin(actor):

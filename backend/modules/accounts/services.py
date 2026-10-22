@@ -4,15 +4,16 @@ Views stay thin and call these functions, so the rules live in one place.
 """
 
 from django.contrib.auth.hashers import make_password
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.sessions.models import Session
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from modules.accounts.models import AccessRequest, User
+from modules.audit.models import AuditEvent
 from shared.api.exceptions import Conflict
 
-# Keys a session can use to point at its user: Django's real login (3.2) and
-# the Sprint 1 stub login, which stores the email.
+# Also clear legacy Sprint 1 sessions, which identified users by email.
 _DJANGO_USER_KEY = "_auth_user_id"
 _STUB_EMAIL_KEY = "stub_email"
 
@@ -127,3 +128,29 @@ def _decide(access, status, admin):
     access.decided_by = admin
     access.password_hash = ""  # we don't need it anymore, so don't keep it around
     access.save(update_fields=["status", "decided_at", "decided_by", "password_hash"])
+
+
+# Serializes concurrent bootstrap runs so two of them cannot both create an admin.
+_BOOTSTRAP_LOCK_KEY = 726_001
+
+
+def bootstrap_first_admin(*, email, username, password):
+    """Create the first admin. Returns the user, or None if an admin already exists."""
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_BOOTSTRAP_LOCK_KEY])
+        if User.objects.filter(role=User.Role.ADMIN).exists():
+            return None
+        validate_password(password, user=User(email=email, username=username))
+        user = User.objects.create_user(
+            email=email, username=username, password=password, role=User.Role.ADMIN
+        )
+        # No actor: the account is created by the deployment, not by a signed-in user.
+        AuditEvent.objects.create(
+            actor=None,
+            action="user.bootstrap_admin",
+            target_type="user",
+            target_id=str(user.pk),
+            after={"role": user.role, "status": user.status},
+        )
+        return user

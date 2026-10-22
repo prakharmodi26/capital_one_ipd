@@ -142,7 +142,7 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["shared.api.stub_auth.StubSessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["shared.api.auth.ApiSessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["shared.api.renderers.EnvelopeRenderer"],
     "DEFAULT_PAGINATION_CLASS": "shared.api.pagination.StandardPagination",
@@ -202,6 +202,22 @@ CELERY_BEAT_SCHEDULE = {
 # A run still `queued` this long after creation is assumed lost from the broker
 # and sent again. Keep it above the normal wait of a large bulk backlog.
 ANALYSIS_RECONCILE_AFTER_SECONDS = 900
+
+# Shared by every API process, so sign-in failure counts add up across them.
+# Transient only: losing it resets the counters, nothing durable lives here.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env.redis_url,
+        "KEY_PREFIX": "brandphoto",
+    }
+}
+
+LOGIN_THROTTLE = {
+    "max_failures_per_account": env.login_max_failures_per_account,
+    "max_failures_per_ip": env.login_max_failures_per_ip,
+    "window_seconds": env.login_failure_window_seconds,
+}
 
 AUTH_USER_MODEL = "accounts.User"
 
