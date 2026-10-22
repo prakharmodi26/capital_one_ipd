@@ -101,41 +101,7 @@ def test_every_read_endpoint_requires_a_session(path):
 
 # Users: the admin user APIs are real now, see tests/test_admin_users.py.
 
-# --- guidelines ---------------------------------------------------------
-
-
-def test_active_guideline(user):
-    data = user.get(f"{API}/guidelines/active").json()["data"]
-    assert data["is_active"] is True and data["markdown"]
-
-
-def test_guideline_versions_list_and_detail(user):
-    assert user.get(f"{API}/guidelines/versions").json()["pagination"]["total_items"] >= 1
-    assert user.get(f"{API}/guidelines/versions/{stubs.GUIDELINE_ID}").status_code == 200
-    assert user.get(f"{API}/guidelines/versions/{stubs.MISSING_ID}").status_code == 404
-
-
-def test_save_and_activate_are_admin_only(user, admin):
-    body = {"markdown": "# New", "expected_sequence": 1}
-    assert (
-        user.post(f"{API}/guidelines/versions", body, content_type="application/json").status_code
-        == 403
-    )
-    created = admin.post(f"{API}/guidelines/versions", body, content_type="application/json")
-    assert created.status_code == 201 and created.json()["data"]["is_active"] is True
-    path = f"{API}/guidelines/versions/{stubs.GUIDELINE_ID}/activate"
-    assert user.post(path).status_code == 403
-    assert admin.post(path).status_code == 200
-
-
-def test_stale_guideline_save_is_409(admin):
-    response = admin.post(
-        f"{API}/guidelines/versions",
-        {"markdown": "# New", "expected_sequence": 99},
-        content_type="application/json",
-    )
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "GUIDELINE_CONFLICT"
+# Guidelines use the database now; see tests/test_guidelines.py.
 
 
 # --- submissions and runs ----------------------------------------------

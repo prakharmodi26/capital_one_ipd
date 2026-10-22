@@ -9,6 +9,7 @@ export function GuidelinesPage() {
   const { user } = useAuth();
   const isAdmin = hasRole(user, [ROLES.ADMIN]);
 
+  const [loaded, setLoaded] = useState(false);
   const [active, setActive] = useState(null);
   const [versions, setVersions] = useState([]);
   const [loadError, setLoadError] = useState(null);
@@ -21,7 +22,8 @@ export function GuidelinesPage() {
         if (cancelled) return;
         setActive(current);
         setVersions(all);
-        setSelectedId(current.id);
+        setSelectedId(current?.id ?? null);
+        setLoaded(true);
       })
       .catch(() => {
         if (!cancelled) setLoadError("We couldn't load the guidelines. Try again in a moment.");
@@ -52,19 +54,21 @@ export function GuidelinesPage() {
           {loadError}
         </p>
       )}
-      {!active && !loadError && <p className="muted">Loading guidelines…</p>}
+      {!loaded && !loadError && <p className="muted">Loading guidelines…</p>}
 
-      {active && (
+      {loaded && (
         <div className="guidelines-layout">
           {isAdmin ? (
-            <GuidelineEditor key={active.id} active={active} onSaved={handleSaved} />
-          ) : (
+            <GuidelineEditor key={active?.id ?? "first"} active={active} onSaved={handleSaved} />
+          ) : active ? (
             <GuidelineViewer title={`Active guideline · version ${active.sequence}`} version={active} />
+          ) : (
+            <p className="muted">No guideline has been saved yet. An admin can create the first version.</p>
           )}
 
           <VersionHistory versions={versions} selectedId={selected?.id} onSelect={setSelectedId} />
 
-          {selected && selected.id !== active.id && (
+          {selected && selected.id !== active?.id && (
             <GuidelineViewer title={`Version ${selected.sequence}`} version={selected} />
           )}
         </div>
@@ -73,23 +77,27 @@ export function GuidelinesPage() {
   );
 }
 
-/** Admin editor. Starts from the active version; nothing is stored until "Save and use". */
-/** Admin editor. Starts from the active version; nothing is stored until "Save and use". */
+/**
+ * Admin editor. Starts from the active version, or from an empty draft before the first
+ * save; nothing is stored until "Save and use".
+ */
 function GuidelineEditor({ active, onSaved }) {
-  const [draft, setDraft] = useState(active.markdown);
+  const baseMarkdown = active?.markdown ?? "";
+  const baseSequence = active?.sequence ?? 0;
+  const [draft, setDraft] = useState(baseMarkdown);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const fileInput = useRef(null);
 
-  const unchanged = draft === active.markdown;
+  const unchanged = draft === baseMarkdown;
   const empty = draft.trim() === "";
 
   async function handleSave() {
     setSaving(true);
     setError(null);
     try {
-      onSaved(await saveGuidelineVersion(draft, active.sequence));
+      onSaved(await saveGuidelineVersion(draft, baseSequence));
     } catch (err) {
       setError(saveErrorMessage(err));
       setSaving(false);
@@ -111,12 +119,12 @@ function GuidelineEditor({ active, onSaved }) {
   }
 
   function handleDiscard() {
-    setDraft(active.markdown);
+    setDraft(baseMarkdown);
     setNotice(null);
   }
 
   function handleExport() {
-    const name = unchanged ? `brand-guideline-v${active.sequence}.md` : "brand-guideline-draft.md";
+    const name = active && unchanged ? `brand-guideline-v${active.sequence}.md` : "brand-guideline-draft.md";
     downloadMarkdown(name, draft);
   }
 
@@ -124,7 +132,7 @@ function GuidelineEditor({ active, onSaved }) {
     <div className="panel">
       <div className="panel-header">
         <h2>Edit guideline</h2>
-        <span className="muted small">Started from version {active.sequence}</span>
+        <span className="muted small">{active ? `Started from version ${active.sequence}` : "No version saved yet"}</span>
       </div>
 
       <div className="panel-tools">
@@ -209,6 +217,7 @@ function VersionHistory({ versions, selectedId, onSelect }) {
       <div className="panel-header">
         <h2>Version history</h2>
       </div>
+      {versions.length === 0 && <p className="muted small">No versions saved yet.</p>}
       <ol className="version-list" aria-label="Guideline versions">
         {versions.map((v) => (
           <li key={v.id}>

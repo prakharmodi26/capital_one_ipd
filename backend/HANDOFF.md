@@ -21,7 +21,8 @@ endpoint logic. See "What is not built".
 
 ## Important: the endpoints return fake data
 
-Every endpoint below returns **fixed fake data** and does not read or write the
+Endpoints still listed as stubbed in "Sprint 1 stubs" in
+`docs/API_CONTRACT.md` return **fixed fake data** and do not read or write the
 database. An upload returns new IDs but stores nothing. The shapes come from the
 real serializers, so the contract should not change much when the logic is
 filled in. The fake data lives in `shared/stubs.py`.
@@ -94,6 +95,9 @@ means the `admin` role (a regular user gets 403).
 | `POST /access-requests/{id}/approve` | admin | Say yes. Makes the account. |
 | `POST /access-requests/{id}/reject` | admin | Say no. No account is made. |
 ### Guidelines
+
+These now use the database. See `docs/API_CONTRACT.md` for fresh-database and
+demo admin provisioning behavior.
 
 | Method and path | Access | Notes |
 | --- | --- | --- |

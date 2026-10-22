@@ -7,11 +7,11 @@ class GuidelineVersionSerializer(serializers.Serializer):
     markdown = serializers.CharField()
     contract_version = serializers.CharField()
     content_hash = serializers.CharField()
-    created_by = serializers.CharField()
+    created_by = serializers.CharField(source="created_by.username")
     created_at = serializers.DateTimeField()
     is_active = serializers.BooleanField()
 
 
 class GuidelineSaveSerializer(serializers.Serializer):
-    markdown = serializers.CharField()
-    expected_sequence = serializers.IntegerField(min_value=1)
+    markdown = serializers.CharField(trim_whitespace=False)
+    expected_sequence = serializers.IntegerField(min_value=0)

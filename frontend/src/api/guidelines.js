@@ -1,9 +1,14 @@
-import { apiFetch } from "./client";
+import { ApiError, apiFetch } from "./client";
 
-/** The guideline version the analysis pipeline uses right now. */
+/** The guideline version the analysis pipeline uses right now, or null before the first save. */
 export async function fetchActiveGuideline() {
-  const body = await apiFetch("/guidelines/active");
-  return body.data;
+  try {
+    const body = await apiFetch("/guidelines/active");
+    return body.data;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 }
 
 /** Every saved version, newest first. */

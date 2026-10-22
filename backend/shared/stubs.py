@@ -55,17 +55,6 @@ USERS = [
     },
 ]
 
-GUIDELINE = {
-    "id": GUIDELINE_ID,
-    "sequence": 1,
-    "markdown": "# Brand photography\n\n## Lighting\nPrefer bright, natural light.\n",
-    "contract_version": "1",
-    "content_hash": "0" * 64,
-    "created_by": "demo_admin",
-    "created_at": _t(2),
-    "is_active": True,
-}
-
 
 def _characteristics(lighting, color, focal, framing):
     explanations = {
