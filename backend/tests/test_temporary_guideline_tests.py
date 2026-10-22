@@ -54,6 +54,14 @@ class FakeAdapter:
 
 
 @pytest.fixture
+def accounts(db):
+    from modules.accounts.models import User
+
+    User.objects.create_user("user@example.com", "demo-user", "password")
+    User.objects.create_user("admin@example.com", "demo-admin", "password", role=User.Role.ADMIN)
+
+
+@pytest.fixture
 def fake(monkeypatch):
     adapter = FakeAdapter()
     monkeypatch.setattr("modules.analysis.temporary_test_views.QwenAdapter", lambda: adapter)
@@ -61,7 +69,7 @@ def fake(monkeypatch):
 
 
 @pytest.mark.django_db
-def test_analysis_chat_are_stateless_and_excluded_from_history(fake):
+def test_analysis_chat_are_stateless_and_excluded_from_history(fake, accounts):
     admin = login("admin@example.com")[0]
     before = admin.get("/api/v1/history").json()
     submissions = admin.get("/api/v1/submissions").json()
@@ -107,17 +115,25 @@ def test_analysis_chat_are_stateless_and_excluded_from_history(fake):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("suffix", ["", "/messages"])
-def test_permissions_and_csrf(suffix, fake):
+def test_permissions_and_csrf(suffix, fake, accounts):
     path = PATH + suffix
     assert Client().post(path).status_code == 401
     assert login()[0].post(path).status_code == 403
-    admin = login("admin@example.com", enforce_csrf_checks=True)[0]
-    assert admin.post(path, {"file": image_file()}).status_code == 403
+    admin = Client(enforce_csrf_checks=True)
+    token = admin.get("/api/v1/auth/session").cookies["csrftoken"].value
+    signed_in = admin.post(
+        "/api/v1/auth/login",
+        {"email": "admin@example.com", "password": "password"},
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=token,
+    )
+    assert signed_in.status_code == 200
+    assert admin.post(path, {"file": image_file()}).status_code == 403  # signed in, no token
     assert fake.calls == []
 
 
 @pytest.mark.django_db
-def test_signed_context_rejects_tampering_and_wrong_image(fake):
+def test_signed_context_rejects_tampering_and_wrong_image(fake, accounts):
     admin = login("admin@example.com")[0]
     preview = admin.post(PATH, {"markdown": "Natural light", "file": image_file()}).json()["data"]
     body = {
@@ -134,7 +150,7 @@ def test_signed_context_rejects_tampering_and_wrong_image(fake):
 
 
 @pytest.mark.django_db
-def test_accepted_unicode_candidate_can_be_used_in_chat(fake):
+def test_accepted_unicode_candidate_can_be_used_in_chat(fake, accounts):
     admin = login("admin@example.com")[0]
     preview = admin.post(PATH, {"markdown": "é" * 50_000, "file": image_file()}).json()["data"]
     fake.replies = [{"answer": "The candidate is pinned."}]
@@ -150,7 +166,7 @@ def test_accepted_unicode_candidate_can_be_used_in_chat(fake):
 
 
 @pytest.mark.django_db
-def test_invalid_input_and_model_failure_are_safe(fake):
+def test_invalid_input_and_model_failure_are_safe(fake, accounts):
     admin = login("admin@example.com")[0]
     assert admin.post(PATH, {"markdown": " ", "file": image_file()}).status_code == 400
     bad = SimpleUploadedFile("bad.png", b"not a png", "image/png")

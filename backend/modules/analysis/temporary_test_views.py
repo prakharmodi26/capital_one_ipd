@@ -6,8 +6,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from modules.analysis import temporary_tests
+from shared.api.auth import IsAdminRole
 from shared.api.exceptions import PayloadTooLarge
-from shared.api.stub_auth import IsAdminRole
 from shared.vision import QwenAdapter
 
 
