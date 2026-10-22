@@ -106,13 +106,14 @@ Expected status codes include:
 
 Until each endpoint has real logic, it serves fixed fake data through its real
 serializers, so the OpenAPI schema at `/api/schema` is already the contract.
-Stub sign-in uses real session cookies and enforces CSRF. Demo accounts:
-`user@example.com` and `admin@example.com`, both with password `password`.
+Sign-in is real: `/auth/login`, `/auth/logout` and `/auth/session` use the
+`User` table, real session cookies and CSRF. Create the first admin with
+`python manage.py bootstrap_admin`; there are no demo accounts.
 Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
 the `X-CSRFToken` header on state-changing requests.
 
-Stubbed now: auth, submissions (upload, list, detail, runs, download),
-analysis runs, `review-queue` and `history`.
+Stubbed now: submissions (upload, list, detail, runs, download), analysis
+runs, `review-queue` and `history`.
 Upload and submission creation are combined in `POST /submissions` (multipart
 `file`); there is no separate `/uploads` yet. Not stubbed: batches, chat,
 deletion, audit, reanalyze, retry and review events.
@@ -126,6 +127,25 @@ Names are provisional; behavior is authoritative.
 - `POST /auth/login`
 - `POST /auth/logout`
 - `GET /auth/session`
+
+Sign-in safeguards:
+
+- `POST /auth/login` requires a valid CSRF token like every other
+  state-changing request. Call `GET /auth/session` first to receive the cookie
+  and send it back as `X-CSRFToken`. A missing or wrong token returns 403
+  `FORBIDDEN`.
+- A successful sign-in from an anonymous session, or from a session signed in
+  as a different user, issues a new session id; the previous one stops
+  working. Signing in again as the user already signed in on that session
+  keeps the current session id.
+- Failed sign-ins are counted in Redis per email + client IP (default 5) and per
+  client IP (default 20) in a 15 minute window. Over a limit, sign-in returns
+  429 `RATE_LIMITED` with a `Retry-After` header, even for a correct password.
+  The response is identical for existing and unknown emails. A successful
+  sign-in resets the email + IP counter. Limits are set by
+  `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_IP` and
+  `LOGIN_FAILURE_WINDOW_SECONDS`. If Redis is unreachable the limiter allows
+  the attempt and logs a warning.
 
 ### Users: admin only where mutating
 
@@ -175,16 +195,6 @@ the activated version. It changes only the active pointer and appends a
 hashes, and creation metadata remain unchanged. Unknown IDs return `404`.
 General administrative audit events and additional rollback concurrency
 protection are separate backlog items.
-
-While sign-in uses the Sprint 1 stub, guideline writes look up the real user
-row whose email matches the stub actor. The bridge never creates a row. If no
-row matches, the write returns `403` and changes nothing; a matching row must
-still be an active admin. Provision the demo admin first, for example with
-`POST /users` as the stub admin
-(`{"email": "admin@example.com", "username": "demo_admin", "password": "...", "role": "admin"}`)
-or `uv run python manage.py createsuperuser --email admin@example.com --username demo_admin`.
-Real authenticated users use their existing row directly; this bridge does not
-implement login.
 
 ### Upload and live submission
 
@@ -274,8 +284,7 @@ analysis implementation. No service credentials are implemented for the MVP.
 
 ### Users
 
-These work on the real users table. Sign-in is still the fake demo login
-until task 3.2 is done.
+These work on the real users table, as do sign-in and session authentication.
 
 - `GET /users`: any signed-in person can see the list of users. Passwords are
   never included.

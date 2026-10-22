@@ -15,22 +15,22 @@ from modules.accounts.models import User
 from modules.guidelines import services
 from modules.guidelines.models import ActiveGuideline, GuidelineActivation, GuidelineVersion
 from shared.api.exceptions import Conflict
-from shared.api.stub_auth import StubUser
 
 pytestmark = pytest.mark.django_db
 API = "/api/v1/guidelines"
+PASSWORD = "guideline-pass-123"
 
 
 @pytest.fixture
 def actor():
-    return User.objects.create_user("admin@example.com", "demo_admin", role="admin")
+    return User.objects.create_user("admin@example.com", "demo_admin", PASSWORD, role="admin")
 
 
-def sign_in_stub_admin():
+def sign_in(email):
     client = Client()
     client.post(
         "/api/v1/auth/login",
-        {"email": "admin@example.com", "password": "password"},
+        {"email": email, "password": PASSWORD},
         content_type="application/json",
     )
     return client
@@ -38,7 +38,7 @@ def sign_in_stub_admin():
 
 @pytest.fixture
 def admin(actor):
-    return sign_in_stub_admin()
+    return sign_in(actor.email)
 
 
 def save(client, markdown, expected_sequence):
@@ -124,12 +124,8 @@ def test_write_validation(admin):
 
 def test_regular_users_can_read_but_cannot_write(admin):
     first = save(admin, "# G", 0).json()["data"]
-    client = Client()
-    client.post(
-        "/api/v1/auth/login",
-        {"email": "user@example.com", "password": "password"},
-        content_type="application/json",
-    )
+    User.objects.create_user("user@example.com", "demo_user", PASSWORD)
+    client = sign_in("user@example.com")
     for path in ["active", "versions", f"versions/{first['id']}"]:
         assert client.get(f"{API}/{path}").status_code == 200
     assert save(client, "# Forbidden", 1).status_code == 403
@@ -138,13 +134,13 @@ def test_regular_users_can_read_but_cannot_write(admin):
     assert Client().post(f"{API}/versions/{first['id']}/activate").status_code == 401
 
 
-def test_guideline_writes_enforce_csrf():
+def test_guideline_writes_enforce_csrf(actor):
     client = Client(enforce_csrf_checks=True)
     client.get("/api/v1/auth/session")
     csrf = client.cookies["csrftoken"].value
     client.post(
         "/api/v1/auth/login",
-        {"email": "admin@example.com", "password": "password"},
+        {"email": actor.email, "password": PASSWORD},
         content_type="application/json",
         HTTP_X_CSRFTOKEN=csrf,
     )
@@ -160,22 +156,6 @@ def test_service_rechecks_database_permissions(actor, status, role):
     with pytest.raises(PermissionDenied):
         services.activate_version(uuid4(), actor=actor)
     assert GuidelineVersion.objects.count() == 0
-
-
-def test_stub_actor_resolves_existing_user_by_email(actor):
-    stub = StubUser(uuid4(), actor.email, actor.username, "admin")
-    assert services.resolve_guideline_actor(stub).pk == actor.pk
-    assert services.resolve_guideline_actor(actor) is actor
-    assert User.objects.count() == 1
-
-
-def test_stub_admin_without_provisioned_account_cannot_write():
-    client = sign_in_stub_admin()
-    response = save(client, "# G", 0)
-    assert response.status_code == 403
-    assert client.post(f"{API}/versions/{uuid4()}/activate").status_code == 403
-    assert User.objects.count() == GuidelineVersion.objects.count() == 0
-    assert GuidelineActivation.objects.count() == ActiveGuideline.objects.count() == 0
 
 
 @pytest.mark.parametrize("initialized", [False, True])

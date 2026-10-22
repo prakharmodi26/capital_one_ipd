@@ -53,6 +53,10 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.status == self.Status.ACTIVE
 
     @property
+    def is_admin(self):
+        return self.role == self.Role.ADMIN
+
+    @property
     def is_staff(self):
         return self.role == self.Role.ADMIN
 

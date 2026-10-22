@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from modules.guidelines import services
 from modules.guidelines.serializers import GuidelineSaveSerializer, GuidelineVersionSerializer
-from shared.api.stub_auth import IsAdminRole
+from shared.api.auth import IsAdminRole
 
 
 class ActiveGuidelineView(APIView):
@@ -29,9 +29,7 @@ class GuidelineVersionListCreateView(ListAPIView):
     def post(self, request):
         data = GuidelineSaveSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        version = services.save_version(
-            **data.validated_data, actor=services.resolve_guideline_actor(request.user)
-        )
+        version = services.save_version(**data.validated_data, actor=request.user)
         return Response(GuidelineVersionSerializer(version).data, status=status.HTTP_201_CREATED)
 
 
@@ -47,7 +45,5 @@ class GuidelineActivateView(APIView):
 
     @extend_schema(request=None, responses=GuidelineVersionSerializer)
     def post(self, request, version_id):
-        version = services.activate_version(
-            version_id, actor=services.resolve_guideline_actor(request.user)
-        )
+        version = services.activate_version(version_id, actor=request.user)
         return Response(GuidelineVersionSerializer(version).data)

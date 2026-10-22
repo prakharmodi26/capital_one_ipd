@@ -1,7 +1,6 @@
 """Admin user management against the real User table (task 3.6).
 
-Sign-in is still the Sprint 1 stub, so `user` and `admin` below are the demo
-accounts. The users they manage are real database rows.
+Both the signed-in actors and the users they manage are real database rows.
 """
 
 import pytest
@@ -18,12 +17,19 @@ MISSING_ID = "00000000-0000-4000-8000-ffffffffffff"
 
 
 def _login(email):
+    User.objects.create_user(
+        email,
+        email.split("@")[0],
+        "password",
+        role=User.Role.ADMIN if email == "admin@example.com" else User.Role.USER,
+    )
     client = Client()
-    client.post(
+    response = client.post(
         f"{API}/auth/login",
         {"email": email, "password": "password"},
         content_type="application/json",
     )
+    assert response.status_code == 200
     return client
 
 
@@ -81,8 +87,8 @@ def test_list_shows_real_users_paginated(user):
 
     body = user.get(f"{API}/users").json()
 
-    assert [u["username"] for u in body["data"]] == ["a", "b"]
-    assert body["pagination"]["total_items"] == 2
+    assert [u["username"] for u in body["data"]] == ["user", "a", "b"]
+    assert body["pagination"]["total_items"] == 3
     assert "password" not in body["data"][0]
 
 
@@ -105,7 +111,7 @@ def test_admin_creates_a_real_user_with_a_hashed_password(admin):
 
 def test_regular_user_cannot_create_users(user):
     assert _create(user).status_code == 403
-    assert not User.objects.exists()
+    assert not User.objects.filter(email="new@example.com").exists()
 
 
 def test_create_rejects_missing_fields(admin):
@@ -175,7 +181,7 @@ def test_deactivating_ends_only_that_users_sessions(admin):
 
 
 def test_last_active_admin_cannot_be_removed(admin):
-    boss = _make("boss@example.com", "boss", role="admin")
+    boss = User.objects.get(email="admin@example.com")
 
     for change in ({"role": "user"}, {"status": "deactivated"}):
         response = _patch(admin, boss.id, change)
@@ -234,3 +240,37 @@ def test_regular_user_cannot_reset_passwords(user):
 
 def test_reset_for_unknown_user_is_404(admin):
     assert _reset(admin, MISSING_ID, "brand-new-password-42").status_code == 404
+
+
+@pytest.mark.parametrize("action", ["deactivate", "reset_password"])
+def test_account_changes_end_real_login_sessions(admin, action):
+    sam = _make()
+    clients = [Client(enforce_csrf_checks=True), Client(enforce_csrf_checks=True)]
+    for client in clients:
+        token = client.get(f"{API}/auth/session").cookies["csrftoken"].value
+        response = client.post(
+            f"{API}/auth/login",
+            {"email": sam.email, "password": GOOD_PASSWORD},
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        assert response.status_code == 200
+        assert client.get(f"{API}/auth/session").status_code == 200
+
+    if action == "deactivate":
+        assert _patch(admin, sam.pk, {"status": "deactivated"}).status_code == 200
+    else:
+        assert _reset(admin, sam.pk, "brand-new-password-42").status_code == 204
+
+    for client in clients:
+        assert client.get(f"{API}/auth/session").status_code == 401
+        token = client.cookies["csrftoken"].value
+        assert (
+            client.post(
+                f"{API}/auth/login",
+                {"email": sam.email, "password": GOOD_PASSWORD},
+                content_type="application/json",
+                HTTP_X_CSRFTOKEN=token,
+            ).status_code
+            == 401
+        )

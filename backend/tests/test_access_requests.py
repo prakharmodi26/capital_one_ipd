@@ -11,12 +11,19 @@ GOOD_PASSWORD = "correct-horse-battery"
 
 
 def _login(email):
+    User.objects.create_user(
+        email,
+        email.split("@")[0],
+        "password",
+        role=User.Role.ADMIN if email == "admin@example.com" else User.Role.USER,
+    )
     client = Client()
-    client.post(
+    response = client.post(
         f"{API}/auth/login",
         {"email": email, "password": "password"},
         content_type="application/json",
     )
+    assert response.status_code == 200
     return client
 
 
@@ -119,6 +126,7 @@ def test_approving_creates_an_account_with_the_chosen_password(anon, admin):
     closed = AccessRequest.objects.get(pk=request_id)
     assert closed.status == AccessRequest.Status.APPROVED
     assert closed.decided_at is not None
+    assert closed.decided_by == User.objects.get(email="admin@example.com")
     assert closed.password_hash == ""
     assert admin.get(f"{API}/access-requests").json()["data"] == []
 
