@@ -31,6 +31,12 @@ DEBUG = env.debug
 
 ALLOWED_HOSTS = [h.strip() for h in env.allowed_hosts.split(",") if h.strip()]
 
+QWEN_BASE_URL = env.qwen_base_url
+QWEN_API_KEY = env.qwen_api_key
+QWEN_MODEL = env.qwen_model
+QWEN_TIMEOUT_SECONDS = env.qwen_timeout_seconds
+QWEN_JSON_SCHEMA = env.qwen_json_schema
+
 
 # Application definition
 
@@ -177,6 +183,12 @@ LOGGING = {
         },
     },
     "root": {"handlers": ["stdout"], "level": env.log_level},
+    # SDK debug output includes request payloads, even when our own logs are safe.
+    "loggers": {
+        "openai": {"level": "WARNING"},
+        "httpx": {"level": "WARNING"},
+        "httpcore": {"level": "WARNING"},
+    },
 }
 
 # Celery (read by config/celery.py with the CELERY_ prefix). Redis is transient

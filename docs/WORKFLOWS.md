@@ -28,6 +28,22 @@ stateDiagram-v2
 6. A stale candidate receives a conflict and does not overwrite newer work.
 7. Rollback reactivates an existing immutable version and writes an audit event.
 
+### Temporary test area
+
+An admin selects **Test guideline** in the Markdown editor, uploads a JPEG or
+PNG of at most 20 MB, and selects **Run test analysis**. The test uses the draft
+as it existed when the request began. It displays a provisional result and
+opens a temporary explanatory chat. Editing the draft later leaves that chat
+pinned to the tested candidate; another test starts a fresh conversation.
+The UI shows pending and retryable error states for model calls.
+
+**Close test**, leaving the editor, refreshing, discarding edits or successfully
+saving a new guideline clears the temporary area. Closing while a request is
+pending cancels the browser request and ignores a late response. Reopening
+starts with no image, result or messages. The server retains no test resource
+and never creates submissions, analysis runs, shared-chat records or history
+entries for these calls.
+
 ## Live analysis
 
 ```mermaid

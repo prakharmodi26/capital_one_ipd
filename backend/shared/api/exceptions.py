@@ -14,6 +14,11 @@ class PayloadTooLarge(exceptions.APIException):
     default_code = "payload_too_large"
 
 
+class ModelServiceError(exceptions.APIException):
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "The model could not complete this test. Please try again."
+
+
 class Conflict(exceptions.APIException):
     """409 with a domain-specific error code, e.g. Conflict("GUIDELINE_CONFLICT", "...")."""
 
@@ -31,6 +36,7 @@ class InvalidCredentials(exceptions.AuthenticationFailed):
 
 
 _CODES = {
+    ModelServiceError: "MODEL_UNAVAILABLE",
     InvalidCredentials: "INVALID_CREDENTIALS",
     PayloadTooLarge: "PAYLOAD_TOO_LARGE",
     exceptions.NotAuthenticated: "UNAUTHENTICATED",

@@ -35,6 +35,12 @@ class Env(BaseSettings):
     # How long a sign-in lasts before the user must sign in again (seconds).
     session_lifetime_seconds: int = 8 * 60 * 60
 
+    qwen_base_url: str = ""
+    qwen_api_key: SecretStr = SecretStr("")
+    qwen_model: str = ""
+    qwen_timeout_seconds: float = 240
+    qwen_json_schema: bool = True
+
 
 def load_env() -> Env:
     try:

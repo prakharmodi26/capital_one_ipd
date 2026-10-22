@@ -9,6 +9,8 @@ dependencies = [
     "django>=5.2,<5.3",
     "djangorestframework>=3.16",
     "drf-spectacular>=0.30.0",
+    "openai>=2,<3",
+    "pillow>=11,<13",
     "psycopg[binary]>=3.3.6",
     "pydantic-settings>=2.15.0",
 ]
