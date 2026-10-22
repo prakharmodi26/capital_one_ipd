@@ -134,7 +134,10 @@ Sign-in safeguards:
   state-changing request. Call `GET /auth/session` first to receive the cookie
   and send it back as `X-CSRFToken`. A missing or wrong token returns 403
   `FORBIDDEN`.
-- A successful sign-in issues a new session id; the previous one stops working.
+- A successful sign-in from an anonymous session, or from a session signed in
+  as a different user, issues a new session id; the previous one stops
+  working. Signing in again as the user already signed in on that session
+  keeps the current session id.
 - Failed sign-ins are counted in Redis per email + client IP (default 5) and per
   client IP (default 20) in a 15 minute window. Over a limit, sign-in returns
   429 `RATE_LIMITED` with a `Retry-After` header, even for a correct password.
