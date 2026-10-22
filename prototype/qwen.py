@@ -114,8 +114,10 @@ def level_probabilities(tokens: list[dict] | None, key_marker: str | None, candi
     Finds the first `"level": "` after `key_marker` (e.g. a field id key) in the token text and walks the value tokens. At each
     position, alternatives that cannot still spell one of the candidate values are discarded and the remainder is
     renormalized (softmax over allowed tokens only). The chosen level's probability is the product over positions.
-    `alternatives` lists the other candidate groups that were visible as forks, with their mass; a fork alternative
-    like "mostly" covers several levels, so it is reported as a group rather than split artificially.
+    `others` gives every other level seen as a fork with its own probability. A level is exact when the fork token
+    leaves a single candidate (its remaining tokens are then forced). When the fork token is shared (for example
+    "clearly" covers clearly_not and clearly_yes), the distinguishing next token is not in top_logprobs, because those
+    are conditional on the chosen path; such levels get probability None (shown as n/a) plus the combined group mass.
 
     Returns None when the token stream cannot be aligned. Raw model probability, uncalibrated.
     """
@@ -156,12 +158,17 @@ def level_probabilities(tokens: list[dict] | None, key_marker: str | None, candi
         for a in allowed:
             if a["token"] != token["token"] and total:
                 members = sorted(c for c in candidates if c.startswith(acc + a["token"]))
-                forks.append({"levels": members, "probability": round(prob * math.exp(a["logprob"]) / total, 4)})
+                if chosen in members:  # a different split of the chosen value (e.g. "m" + "ostly"), not another level
+                    continue
+                mass = round(prob * math.exp(a["logprob"]) / total, 4)
+                for level in members:
+                    forks.append({"level": level, "probability": mass if len(members) == 1 else None,
+                                  "group": members, "group_probability": mass})
         prob *= step
         acc += token["token"]
         index += 1
         if not chosen.startswith(acc):
             return None
     return {"level": chosen, "probability": round(prob, 4),
-            "alternatives": sorted(forks, key=lambda f: -f["probability"])[:4],
+            "others": sorted(forks, key=lambda f: -f["group_probability"])[:8],
             "note": "model probability over allowed level tokens, uncalibrated"}

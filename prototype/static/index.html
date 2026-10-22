@@ -313,7 +313,14 @@ function poll(id, imgUrl) {
 function pill(level, extra) { return `<span class="pill lv-${esc(level)}">${esc(level)}</span>${extra || ""}`; }
 function probHtml(a) {
   const p = a.level_probability; if (!p) return "";
-  const alts = (p.alternatives || []).filter(x => x.probability >= 0.01).map(x => `${x.levels.join(" or ")} ${x.probability}`).join("; ");
+  const seen = new Set(), parts = [];
+  for (const x of (p.others || [])) {
+    if (x.group_probability < 0.01) continue;
+    if (x.probability !== null) { parts.push(`${x.level} ${x.probability}`); continue; }
+    const key = x.group.join("|"); if (seen.has(key)) continue; seen.add(key);
+    parts.push(`${x.group.map(g => g + " n/a").join(", ")} (shared first token, together ${x.group_probability})`);
+  }
+  const alts = parts.join("; ");
   return `<div class="prob" title="${esc(p.note)}">p=${p.probability} (model probability, uncalibrated)${alts ? "<br>others: " + esc(alts) : ""}</div><div class="bar"><i style="width:${Math.round(p.probability * 100)}%"></i></div>`;
 }
 function renderMeta(job) {

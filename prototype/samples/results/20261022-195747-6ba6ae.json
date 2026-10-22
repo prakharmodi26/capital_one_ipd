@@ -1,6 +1,6 @@
 {
-  "id": "20261022-195143-168ca3",
-  "created_at": "2026-10-22T23:51:43+00:00",
+  "id": "20261022-195747-6ba6ae",
+  "created_at": "2026-10-22T23:57:47+00:00",
   "state": "done",
   "mode": "per_field",
   "guideline": {
@@ -579,39 +579,80 @@
       "evidence": "The person is posed against a plain blue background with dramatic, colored lighting, suggesting a studio setup rather than a natural, real-life moment, which reduces the authenticity of the storytelling.",
       "level_probability": {
         "level": "mostly_not",
-        "probability": 0.6501,
-        "alternatives": [
+        "probability": 0.6572,
+        "others": [
           {
-            "levels": [
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
               "clearly_not",
               "clearly_yes"
             ],
-            "probability": 0.348
+            "group_probability": 0.3409
           },
           {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
             ],
-            "probability": 0.0019
+            "group_probability": 0.3409
           },
           {
-            "levels": [
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
               "clearly_not",
               "clearly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.27
+      "latency_s": 1.57
     },
     "natural_bright_lighting": {
       "status": "done",
@@ -620,38 +661,79 @@
       "level_probability": {
         "level": "clearly_not",
         "probability": 1.0,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.11
+      "latency_s": 1.39
     },
     "grid_framing": {
       "status": "done",
@@ -659,38 +741,80 @@
       "evidence": "The person is positioned slightly off-center to the right, creating a near 2x grid alignment with strong visual balance, though not perfectly centered.",
       "level_probability": {
         "level": "mostly_yes",
-        "probability": 0.7866,
-        "alternatives": [
+        "probability": 0.7909,
+        "others": [
           {
-            "levels": [
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
               "clearly_not",
               "clearly_yes"
             ],
-            "probability": 0.1699
+            "group_probability": 0.1656
           },
           {
-            "levels": [
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.1656
+          },
+          {
+            "level": "mostly_not",
+            "probability": 0.037,
+            "group": [
               "mostly_not"
             ],
-            "probability": 0.0368
+            "group_probability": 0.037
           },
           {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.0045
-          },
-          {
-            "levels": [
+            "level": "mixed",
+            "probability": 0.0021,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0021
+            "group_probability": 0.0021
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.1
+      "latency_s": 1.41
     },
     "clear_focal_point": {
       "status": "done",
@@ -699,38 +823,79 @@
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.1
+      "latency_s": 1.39
     },
     "eye_level_perspective": {
       "status": "done",
@@ -739,38 +904,79 @@
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 2.98
+      "latency_s": 1.3
     },
     "crisp_depth_of_field": {
       "status": "done",
@@ -778,39 +984,80 @@
       "evidence": "The subject is in sharp focus with clear facial features and braided hair, and the solid blue background is uniformly in focus and recognizable, showing no blur.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9947,
-        "alternatives": [
+        "probability": 0.9948,
+        "others": [
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0051
+            "group_probability": 0.0051
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0051
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 2.97
+      "latency_s": 1.42
     },
     "thoughtful_setting_details": {
       "status": "done",
@@ -819,37 +1066,79 @@
       "level_probability": {
         "level": "clearly_yes",
         "probability": 0.5746,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.4084
+            "group_probability": 0.4084
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.4084
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0064,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0064
+            "group_probability": 0.0064
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0048
+            "group_probability": 0.0048
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0048
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0036,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0036
+            "group_probability": 0.0036
+          },
+          {
+            "level": "clearly_not",
+            "probability": 0.0013,
+            "group": [
+              "clearly_not"
+            ],
+            "group_probability": 0.0013
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0004,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0004
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.09
+      "latency_s": 1.51
     },
     "personal_identity_details": {
       "status": "done",
@@ -858,38 +1147,79 @@
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 2.67
+      "latency_s": 1.29
     },
     "shapes_in_environment": {
       "status": "done",
@@ -897,38 +1227,80 @@
       "evidence": "The braided hair forms natural, organic shapes that are integrated into the person's appearance, and the lighting creates soft, purposeful highlights and shadows that enhance the form without appearing artificial.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.6268,
-        "alternatives": [
+        "probability": 0.6233,
+        "others": [
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.3519
+            "group_probability": 0.3554
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.3554
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0169,
+            "group": [
               "mixed"
             ],
-            "probability": 0.017
+            "group_probability": 0.0169
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0024
+            "group_probability": 0.0024
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0024
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.001,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.001
+            "group_probability": 0.001
+          },
+          {
+            "level": "clearly_not",
+            "probability": 0.0004,
+            "group": [
+              "clearly_not"
+            ],
+            "group_probability": 0.0004
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0003,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0003
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.64
+      "latency_s": 1.52
     },
     "color_palette_compliance": {
       "status": "done",
@@ -936,38 +1308,82 @@
       "evidence": "The image features a dominant blue background and teal lighting on the subject, which may align with a brand palette, but the skin tones and hair colors appear natural and not clearly part of a curated palette, creating visual inconsistency.",
       "level_probability": {
         "level": "mixed",
-        "probability": 0.4525,
-        "alternatives": [
+        "probability": 0.4527,
+        "others": [
           {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.4388,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.4386
+            "group_probability": 0.4388
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0584
+            "group_probability": 0.0585
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0585
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
               "clearly_not",
               "clearly_yes"
             ],
-            "probability": 0.0402
+            "group_probability": 0.0396
           },
           {
-            "levels": [
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0396
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0091,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.009
+            "group_probability": 0.0091
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0013
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0013
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.65
+      "latency_s": 1.63
     },
     "color_harmony_and_contrast": {
       "status": "done",
@@ -976,38 +1392,80 @@
       "level_probability": {
         "level": "clearly_yes",
         "probability": 0.8773,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.1225
+            "group_probability": 0.1225
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0001
+            "group_probability": 0.1225
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.5
+      "latency_s": 1.41
     },
     "natural_color_editing": {
       "status": "done",
@@ -1015,38 +1473,80 @@
       "evidence": "The image features heavy, unnatural blue and teal color grading that creates an artificial, studio-lit effect, disrupting the natural appearance of skin tones and lighting.",
       "level_probability": {
         "level": "clearly_not",
-        "probability": 0.6058,
-        "alternatives": [
+        "probability": 0.606,
+        "others": [
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.3678
+            "group_probability": 0.368
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.368
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0221,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0224
+            "group_probability": 0.0221
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0032
+            "group_probability": 0.0032
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0032
+          },
+          {
+            "level": "clearly_yes",
+            "probability": 0.0006,
+            "group": [
               "clearly_yes"
             ],
-            "probability": 0.0006
+            "group_probability": 0.0006
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.34
+      "latency_s": 1.36
     },
     "detail_preserved_after_color_editing": {
       "status": "done",
@@ -1054,38 +1554,81 @@
       "evidence": "Most subtle details like the texture of the braids and skin are visible, though some fine texture is slightly softened by the blue color grading.",
       "level_probability": {
         "level": "mostly_yes",
-        "probability": 0.9378,
-        "alternatives": [
+        "probability": 0.9364,
+        "others": [
           {
-            "levels": [
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
               "clearly_not",
               "clearly_yes"
             ],
-            "probability": 0.0482
+            "group_probability": 0.0496
           },
           {
-            "levels": [
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0496
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0118,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0118
+            "group_probability": 0.0118
           },
           {
-            "levels": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "probability": 0.002
-          },
-          {
-            "levels": [
+            "level": "mostly_not",
+            "probability": 0.0001,
+            "group": [
               "mostly_not"
             ],
-            "probability": 0.0001
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.31
+      "latency_s": 1.27
     },
     "clean_mask_edges": {
       "status": "done",
@@ -1094,36 +1637,78 @@
       "level_probability": {
         "level": "clearly_yes",
         "probability": 0.7971,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.1954,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.1954
+            "group_probability": 0.1954
           },
           {
-            "levels": [
+            "level": "not_applicable",
+            "probability": 0.0031,
+            "group": [
               "not_applicable"
             ],
-            "probability": 0.0031
+            "group_probability": 0.0031
           },
           {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.002,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0021
+            "group_probability": 0.002
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.002
+            "group_probability": 0.002
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.002
+          },
+          {
+            "level": "clearly_not",
+            "probability": 0.0002,
+            "group": [
+              "clearly_not"
+            ],
+            "group_probability": 0.0002
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0001,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0001
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.31
+      "latency_s": 1.28
     },
     "no_illustration_overlaid": {
       "status": "done",
@@ -1132,37 +1717,79 @@
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.13
+      "latency_s": 1.23
     },
     "no_artificial_retouching_artifacts": {
       "status": "done",
@@ -1171,37 +1798,79 @@
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.19
+      "latency_s": 1.28
     },
     "device_imagery_sparingly_used": {
       "status": "done",
@@ -1210,37 +1879,79 @@
       "level_probability": {
         "level": "clearly_yes",
         "probability": 0.9964,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
+            "level": "not_applicable",
+            "probability": 0.0035,
+            "group": [
               "not_applicable"
             ],
-            "probability": 0.0035
+            "group_probability": 0.0035
           },
           {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
-              "clearly_not",
-              "clearly_yes"
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.17
+      "latency_s": 1.03
     },
     "aerial_photos_directly_above": {
       "status": "done",
@@ -1249,36 +1960,80 @@
       "level_probability": {
         "level": "not_applicable",
         "probability": 1.0,
-        "alternatives": [
+        "others": [
           {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
               "mixed"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
           },
           {
-            "levels": [
-              "not_applicable"
-            ],
-            "probability": 0.0
-          },
-          {
-            "levels": [
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
               "clearly_not",
               "clearly_yes"
             ],
-            "probability": 0.0
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.2
+      "latency_s": 1.31
     },
     "wide_angle_with_clear_focal_point": {
       "status": "done",
@@ -1286,37 +2041,80 @@
       "evidence": "The photo has a clear focal point on the person’s face, with no visible wide-angle distortion; the background is evenly lit and the subject is centered and in focus.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.4652,
-        "alternatives": [
+        "probability": 0.4672,
+        "others": [
           {
-            "levels": [
+            "level": "not_applicable",
+            "probability": 0.3998,
+            "group": [
               "not_applicable"
             ],
-            "probability": 0.3981
+            "group_probability": 0.3998
           },
           {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.1298,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.1334
+            "group_probability": 0.1298
           },
           {
-            "levels": [
+            "level": "cannot_assess",
+            "probability": 0.0016,
+            "group": [
               "cannot_assess"
             ],
-            "probability": 0.0016
+            "group_probability": 0.0016
           },
           {
-            "levels": [
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "probability": 0.0014
+            "group_probability": 0.0014
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0014
+          },
+          {
+            "level": "clearly_not",
+            "probability": 0.0002,
+            "group": [
+              "clearly_not"
+            ],
+            "group_probability": 0.0002
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0001
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 3.28
+      "latency_s": 1.41
     }
   },
   "mood": {
@@ -1331,10 +2129,10 @@
       "coherent_vs_muddy": "present",
       "minimalist_vs_overdone": "present"
     },
-    "latency_s": 4.13
+    "latency_s": 2.28
   },
   "timing": {
-    "total_s": 17.05
+    "total_s": 8.02
   },
   "summary": {
     "level_counts": {
