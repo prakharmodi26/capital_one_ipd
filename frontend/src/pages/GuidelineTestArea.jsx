@@ -122,7 +122,7 @@ export function GuidelineTestArea({ markdown, onClose }) {
             {messages.length >= 22 ? <p className="muted">This preview has reached its conversation limit. Run another test to start fresh.</p> : (
               <form onSubmit={send} className="test-chat-form">
                 <label className="field"><span>Question about the test</span>
-                  <textarea name="test-question" rows={2} maxLength={4000} value={question} onChange={(e) => setQuestion(e.target.value)} disabled={pending} />
+                  <textarea className="reason-input" name="test-question" rows={2} maxLength={4000} value={question} onChange={(e) => setQuestion(e.target.value)} disabled={pending} />
                 </label>
                 <button className="button button-primary" disabled={pending || !question.trim()}>Send message</button>
               </form>
