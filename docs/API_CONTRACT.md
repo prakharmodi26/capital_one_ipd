@@ -234,9 +234,9 @@ of metadata in memory. No temporary upload is written to disk. Invalid inputs
 return `400`, invalid media `415`, oversize images `413`, a guideline, image
 and chat that exceed the model's context or output budget
 `400 MODEL_INPUT_TOO_LONG`, and unavailable or invalid model replies
-`502 MODEL_UNAVAILABLE`. Each request makes one model call without retries. Closing needs no delete request:
-the editor drops the image, signed context and messages. There is no list/read
-endpoint for temporary tests.
+`502 MODEL_UNAVAILABLE`. Each request makes one model call without retries.
+Closing needs no delete request: the editor drops the image, signed context and
+messages. There is no list/read endpoint for temporary tests.
 
 ### Upload and live submission
 

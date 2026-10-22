@@ -608,6 +608,17 @@ ul {
 .temporary-test p { margin: 0.5rem 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .temporary-test h3, .temporary-test h4 { margin: 0.5rem 0; }
 .temporary-test .button { width: auto; }
+.temporary-test input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 .test-characteristics { padding-left: 1.25rem; display: grid; gap: 0.75rem; }
 .test-conversation {
   list-style: none;

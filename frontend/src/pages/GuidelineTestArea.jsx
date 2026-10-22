@@ -83,7 +83,7 @@ export function GuidelineTestArea({ markdown, onClose }) {
             setError(selected?.size > 20 * 1024 * 1024 ? "Choose an image of at most 20 MB." : null);
           }} />
       </label>
-      <div className="panel-tools">
+      <div>
         <button type="button" className="button button-primary" onClick={analyze}
           disabled={pending || !file || file.size > 20 * 1024 * 1024 || !markdown.trim()}>
           {pending && !test ? "Analyzing…" : "Run test analysis"}
