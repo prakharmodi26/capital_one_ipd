@@ -13,9 +13,7 @@ from modules.accounts.models import AccessRequest, User
 from modules.audit.models import AuditEvent
 from shared.api.exceptions import Conflict
 
-# Also clear legacy Sprint 1 sessions, which identified users by email.
 _DJANGO_USER_KEY = "_auth_user_id"
-_STUB_EMAIL_KEY = "stub_email"
 
 
 def create_user(*, email, username, password, role):
@@ -61,11 +59,10 @@ def reset_password(user_id, *, password):
 
 def end_sessions(user):
     """Delete every stored session that belongs to this user."""
-    targets = {_DJANGO_USER_KEY: str(user.pk), _STUB_EMAIL_KEY: user.email}
     stale = [
         s.pk
         for s in Session.objects.filter(expire_date__gt=timezone.now())
-        if any(s.get_decoded().get(key) == value for key, value in targets.items())
+        if s.get_decoded().get(_DJANGO_USER_KEY) == str(user.pk)
     ]
     Session.objects.filter(pk__in=stale).delete()
 
