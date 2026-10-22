@@ -1,0 +1,142 @@
+"""The answer-card contract: meta-schema, validation and guideline hashing.
+
+A card is compiled once per guideline text. It is saved together with the guideline or not at all.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+
+from jsonschema import Draft202012Validator
+
+CARD_VERSION = "card-meta-1"
+LEVELS = ["clearly_not", "mostly_not", "mixed", "mostly_yes", "clearly_yes"]
+# What a model may answer for a level5 field. The two extras are never scored as a level.
+LEVEL5_ANSWERS = LEVELS + ["cannot_assess", "not_applicable"]
+IMPORTANCE = ["must", "important", "nice_to_have"]
+PHOTO_TYPES = ["lifestyle", "portraiture", "still_life", "environments", "products", "texture"]
+MOOD_ANSWERS = ["present", "absent", "cannot_tell"]
+# Adding another answer type later means: add its name here, add its per-type keys to the field schema
+# (e.g. a oneOf on answer_type) and teach analyze.py how to ask for and read it. Only level5 exists today.
+ANSWER_TYPES = ["level5"]
+
+_id = {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,40}$"}
+_text = {"type": "string", "minLength": 1}
+
+FIELD_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "id": _id,
+        "name": {"type": "string", "minLength": 1, "maxLength": 80},
+        "definition": {**_text, "description": "What is judged, phrased so that yes means the guideline's desired condition."},
+        "guideline_quote": {**_text, "description": "Guideline text this field comes from."},
+        "importance": {"enum": IMPORTANCE},
+        "must_pass": {"type": "boolean"},
+        "applies_to": {"type": "array", "items": {"enum": ["all"] + PHOTO_TYPES}, "minItems": 1},
+        "answer_type": {"enum": ANSWER_TYPES},
+        "levels": {
+            "type": "object",
+            "properties": {level: _text for level in LEVELS},
+            "required": LEVELS,
+            "additionalProperties": False,
+        },
+    },
+    "required": ["id", "name", "definition", "guideline_quote", "importance", "must_pass", "applies_to",
+                 "answer_type", "levels"],
+    "additionalProperties": False,
+}
+
+MOOD_AXIS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "id": _id,
+        "positive_word": {"type": "string", "minLength": 1, "maxLength": 40},
+        "opposite_word": {"type": "string", "minLength": 1, "maxLength": 40},
+        "guideline_quote": _text,
+    },
+    "required": ["id", "positive_word", "opposite_word", "guideline_quote"],
+    "additionalProperties": False,
+}
+
+NOT_COMPILED_SCHEMA = {
+    "type": "object",
+    "properties": {"guideline_quote": _text, "reason": _text},
+    "required": ["guideline_quote", "reason"],
+    "additionalProperties": False,
+}
+
+# What the compiler model must produce. Code adds card_version and guideline_hash, never the model.
+COMPILE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "fields": {"type": "array", "items": FIELD_SCHEMA, "minItems": 1, "maxItems": 40},
+        "mood_axes": {"type": "array", "items": MOOD_AXIS_SCHEMA, "maxItems": 12},
+        "not_compiled": {"type": "array", "items": NOT_COMPILED_SCHEMA, "maxItems": 20},
+    },
+    "required": ["fields", "mood_axes", "not_compiled"],
+    "additionalProperties": False,
+}
+
+# The stored, approved card: the compile output plus provenance written by code.
+CARD_SCHEMA = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Answer card meta-schema",
+    "type": "object",
+    "properties": {
+        "card_version": {"const": CARD_VERSION},
+        "guideline_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        **COMPILE_SCHEMA["properties"],
+    },
+    "required": ["card_version", "guideline_hash", "fields", "mood_axes", "not_compiled"],
+    "additionalProperties": False,
+}
+
+_validator = Draft202012Validator(CARD_SCHEMA)
+
+
+def normalize_markdown(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\r", "\n").strip() + "\n"
+
+
+def guideline_hash(markdown: str) -> str:
+    return hashlib.sha256(normalize_markdown(markdown).encode()).hexdigest()
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"\s+", " ", text.replace("’", "'").replace("“", '"').replace("”", '"')).strip().lower()
+
+
+def validate_card(card, markdown: str | None = None) -> list[str]:
+    """Return a list of human-readable problems; empty means the card satisfies the contract.
+
+    With `markdown`, the card must also have been generated from exactly that guideline text.
+    """
+    if not isinstance(card, dict):
+        return ["card is missing or not a JSON object"]
+    problems = [f"{'/'.join(map(str, e.absolute_path)) or 'card'}: {e.message[:200]}"
+                for e in sorted(_validator.iter_errors(card), key=lambda e: list(e.absolute_path))]
+    if problems:
+        return problems
+    for kind in ("fields", "mood_axes"):
+        ids = [item["id"] for item in card[kind]]
+        dupes = sorted({i for i in ids if ids.count(i) > 1})
+        if dupes:
+            problems.append(f"duplicate ids in {kind}: {', '.join(dupes)}")
+    for f in card["fields"]:
+        if "all" in f["applies_to"] and len(f["applies_to"]) > 1:
+            problems.append(f"field {f['id']}: applies_to mixes 'all' with specific photo types")
+    if markdown is not None and card["guideline_hash"] != guideline_hash(markdown):
+        problems.append("card was generated from different guideline text than the one being saved "
+                        "(guideline_hash mismatch); regenerate the card")
+    return problems
+
+
+def quote_warnings(card: dict, markdown: str) -> list[str]:
+    """Non-blocking: quotes the compiler wrote that do not appear verbatim in the guideline."""
+    text = _squash(markdown)
+    out = []
+    for kind in ("fields", "mood_axes", "not_compiled"):
+        for item in card.get(kind, []):
+            if _squash(item["guideline_quote"]) not in text:
+                out.append(f"{kind}/{item.get('id') or item['guideline_quote'][:30]}: quote not found verbatim in guideline")
+    return out
