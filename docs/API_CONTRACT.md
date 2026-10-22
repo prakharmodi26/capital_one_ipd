@@ -111,7 +111,7 @@ Stub sign-in uses real session cookies and enforces CSRF. Demo accounts:
 Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
 the `X-CSRFToken` header on state-changing requests.
 
-Stubbed now: auth, users, guideline read/save/activate, submissions (upload,
+Stubbed now: auth, submissions (upload,
 list, detail, runs, download), analysis runs, `review-queue` and `history`.
 Upload and submission creation are combined in `POST /submissions` (multipart
 `file`); there is no separate `/uploads` yet. Not stubbed: batches, chat,
@@ -146,6 +146,38 @@ Names are provisional; behavior is authoritative.
 
 Temporary test resources must not enter ordinary submission or history lists
 and may be held only for the editor session.
+
+Guideline reads, saves, and activations use the database. All reads require a
+session; writes require an active admin. Responses retain the version fields
+`id`, `sequence`, `markdown`, `contract_version`, `content_hash`, `created_by`
+(username), `created_at`, and `is_active`. Lists are paginated, newest sequence
+first. `is_active` derives from the singleton pointer, not a mutable flag on
+historical versions.
+
+`POST /guidelines/versions` accepts `markdown` and `expected_sequence` (the
+active version loaded by the editor). It creates and activates a new version
+in one transaction and returns `201`. A stale sequence returns `409` with
+`GUIDELINE_CONFLICT`, creating neither a version nor an activation. Markdown
+must be nonblank; its exact whitespace is preserved and its UTF-8 bytes are
+SHA-256 hashed. Contract version remains `1`; grammar validation is deferred.
+New sequences increase beyond all saved versions, including after reactivation.
+
+On a fresh database, the active read returns `404` and the version list is
+empty. Create the first version with `expected_sequence: 0`. The first save
+creates the singleton pointer atomically. Later saves and activations lock that
+row, so only one version is active after each committed write.
+
+`POST /guidelines/versions/{id}/activate` needs no body and returns `200` with
+the activated version. It changes only the active pointer and appends a
+`GuidelineActivation` recording the previous version and actor. Saved content,
+hashes, and creation metadata remain unchanged. Unknown IDs return `404`.
+General administrative audit events and additional rollback concurrency
+protection are separate backlog items.
+
+While sign-in uses the Sprint 1 stub, guideline writes resolve the stub actor
+by email to a real user row, creating an unusable-password row when absent.
+An existing row must still be an active admin. Real authenticated users use
+their existing row directly; this bridge does not implement login.
 
 ### Upload and live submission
 
