@@ -37,15 +37,15 @@ def normalize_image(upload) -> tuple[str, str]:
         raise PayloadTooLarge()
     extension = Path(upload.name).suffix.lower()
     expected = {
-        ".jpg": ("JPEG", "image/jpeg"),
-        ".jpeg": ("JPEG", "image/jpeg"),
-        ".png": ("PNG", "image/png"),
+        ".jpg": ({"JPEG", "MPO"}, "image/jpeg"),
+        ".jpeg": ({"JPEG", "MPO"}, "image/jpeg"),
+        ".png": ({"PNG"}, "image/png"),
     }.get(extension)
     if expected is None or upload.content_type != expected[1]:
         raise UnsupportedMediaType(upload.content_type)
     try:
         with Image.open(io.BytesIO(raw)) as image:
-            if image.format != expected[0] or image.width * image.height > MAX_IMAGE_PIXELS:
+            if image.format not in expected[0] or image.width * image.height > MAX_IMAGE_PIXELS:
                 raise ValueError
             if image.width < 1 or image.height < 1:
                 raise ValueError

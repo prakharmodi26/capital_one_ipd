@@ -57,7 +57,10 @@ class QwenAdapter:
                 )
         except APIError as exc:
             status_code = exc.status_code if isinstance(exc, APIStatusError) else None
-            too_long = status_code == 400 and "context length" in exc.message.lower()
+            too_long = status_code == 400 and any(
+                phrase in exc.message.lower()
+                for phrase in ("context length", "maximum model length", "max_model_len")
+            )
             logger.warning(
                 "Model call failed",
                 extra={

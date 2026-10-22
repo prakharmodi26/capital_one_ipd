@@ -237,6 +237,20 @@ def test_rejects_decompression_bomb_header():
         temporary_tests.normalize_image(SimpleUploadedFile("x.png", bytes(data), "image/png"))
 
 
+def test_accepts_multi_picture_jpeg():
+    output = io.BytesIO()
+    Image.new("RGB", (8, 4), "white").save(
+        output, format="MPO", save_all=True, append_images=[Image.new("RGB", (2, 2))]
+    )
+    with Image.open(io.BytesIO(output.getvalue())) as image:
+        assert image.format == "MPO"
+    url, _hash = temporary_tests.normalize_image(
+        SimpleUploadedFile("x.jpg", output.getvalue(), "image/jpeg")
+    )
+    with Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))) as normalized:
+        assert normalized.size == (8, 4)
+
+
 def test_transparency_is_composited_on_white():
     output = io.BytesIO()
     Image.new("RGBA", (4, 4), (0, 0, 0, 0)).save(output, format="PNG")
@@ -280,6 +294,11 @@ def test_adapter_uses_configured_endpoint_and_guided_json(monkeypatch, settings)
     "status,message,raised",
     [
         (400, "This model's maximum context length is 32768 tokens.", ModelBudgetExceeded),
+        (
+            400,
+            "The decoder prompt (length 33000) is longer than the maximum model length of 32768.",
+            ModelBudgetExceeded,
+        ),
         (400, "Invalid image payload.", ModelUnavailable),
         (503, "Service unavailable.", ModelUnavailable),
     ],
