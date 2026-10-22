@@ -1,10 +1,13 @@
 """Sign-in rate limiting.
 
 Counts failed sign-ins in the shared cache, per email+client IP and per client
-IP, in a fixed window that starts at the first failure. Over the limit, sign-in
-answers 429 even for a correct password, so a guesser gains nothing from
-continuing. A successful sign-in clears that email+IP counter. The email is
-hashed, so no address is stored in the cache.
+IP, in a fixed window that starts at the first failure. Over the per-account
+limit, sign-in answers 429 even for a correct password, so a guesser gains nothing
+from continuing. The per-IP limit never rejects a correct password: behind a
+reverse proxy or the dev proxy every browser shares one address, so blocking it
+would lock every user out. Over that limit, a wrong password answers 429 instead
+of 401. A successful sign-in clears the email+IP counter. The email is hashed, so
+no address is stored in the cache.
 
 If the cache is unreachable the limiter fails open and logs a warning: a Redis
 outage must not lock every user out of the application.
@@ -37,25 +40,29 @@ class LoginThrottle:
         config = settings.LOGIN_THROTTLE
         self.window = config["window_seconds"]
         # (cache key, maximum failures)
-        self.limits = [
-            (f"login_fail:account:{digest}", config["max_failures_per_account"]),
-            (f"login_fail:ip:{ip}", config["max_failures_per_ip"]),
-        ]
+        self.account_limit = (f"login_fail:account:{digest}", config["max_failures_per_account"])
+        self.ip_limit = (f"login_fail:ip:{ip}", config["max_failures_per_ip"])
+        self.limits = [self.account_limit, self.ip_limit]
 
     def check(self):
-        """Raise Throttled when a limit is already reached."""
-        wait = 0
+        """Raise Throttled when the email+IP limit is already reached."""
+        self._raise_if_reached(self.account_limit)
+
+    def check_ip(self):
+        """Raise Throttled when the per-IP limit is reached. Call only after a failed sign-in."""
+        self._raise_if_reached(self.ip_limit)
+
+    def _raise_if_reached(self, limit):
+        key, maximum = limit
         try:
-            for key, maximum in self.limits:
-                if cache.get(key, 0) >= maximum:
-                    started = cache.get(f"{key}:started")
-                    remaining = self.window - (time.time() - started) if started else self.window
-                    wait = max(wait, math.ceil(max(remaining, 1)))
+            if cache.get(key, 0) < maximum:
+                return
+            started = cache.get(f"{key}:started")
         except Exception:
             logger.warning("Sign-in rate limit check skipped: cache unavailable", exc_info=True)
             return
-        if wait:
-            raise Throttled(wait=wait, detail=MESSAGE)
+        remaining = self.window - (time.time() - started) if started else self.window
+        raise Throttled(wait=math.ceil(max(remaining, 1)), detail=MESSAGE)
 
     def record_failure(self):
         try:

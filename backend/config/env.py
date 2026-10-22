@@ -32,6 +32,9 @@ class Env(BaseSettings):
     login_max_failures_per_ip: int = 20  # across all emails from one client IP
     login_failure_window_seconds: int = 900
 
+    # How long a sign-in lasts before the user must sign in again (seconds).
+    session_lifetime_seconds: int = 8 * 60 * 60
+
 
 def load_env() -> Env:
     try:

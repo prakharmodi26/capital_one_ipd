@@ -76,6 +76,29 @@ def test_ip_limit_applies_across_different_emails():
     assert attempt(client, email="d@example.com").status_code == 429
 
 
+def test_ip_limit_never_blocks_a_correct_password():
+    """Behind a proxy every browser shares one address, so a correct password must still work."""
+    client = Client()
+    emails = ["a@example.com", "b@example.com", "c@example.com"]
+    for email in emails + emails:
+        attempt(client, email=email)
+    assert attempt(client, email="d@example.com").status_code == 429  # IP is over its limit
+    response = attempt(client, email="b@example.com", password=PASSWORD)
+    assert response.status_code == 200
+    assert "sessionid" in client.cookies
+
+
+def test_wrong_password_over_the_ip_limit_looks_the_same_for_any_email():
+    client = Client()
+    emails = ["a@example.com", "b@example.com", "c@example.com"]
+    for email in emails + emails:
+        attempt(client, email=email)
+    known = attempt(client, email="a@example.com")
+    unknown = attempt(client, email="nobody@example.com")
+    assert known.status_code == unknown.status_code == 429
+    assert known.json()["error"]["message"] == unknown.json()["error"]["message"]
+
+
 def test_successful_login_resets_the_account_counter():
     client = Client()
     attempt(client)

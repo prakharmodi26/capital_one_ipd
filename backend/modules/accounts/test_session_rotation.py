@@ -39,6 +39,20 @@ def test_session_id_changes_on_login():
     assert after != before
 
 
+def test_session_id_changes_when_the_same_user_signs_in_again():
+    client = Client(enforce_csrf_checks=True)
+    assert log_in(client).status_code == 200
+    first = client.cookies["sessionid"].value
+    assert log_in(client).status_code == 200
+    second = client.cookies["sessionid"].value
+    assert second != first
+    assert client.get(f"{API}/auth/session").status_code == 200
+
+    replay = Client()
+    replay.cookies["sessionid"] = first
+    assert replay.get(f"{API}/auth/session").status_code == 401
+
+
 def test_session_id_from_before_login_does_not_authenticate():
     client = Client(enforce_csrf_checks=True)
     before = start_anonymous_session(client)

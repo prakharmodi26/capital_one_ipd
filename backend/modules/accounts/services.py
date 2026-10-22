@@ -3,6 +3,7 @@
 Views stay thin and call these functions, so the rules live in one place.
 """
 
+from django.contrib.auth import SESSION_KEY, login
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.sessions.models import Session
@@ -14,6 +15,17 @@ from modules.audit.models import AuditEvent
 from shared.api.exceptions import Conflict
 
 _DJANGO_USER_KEY = "_auth_user_id"
+
+
+def sign_in(request, user):
+    """Log the user in on a brand new session id, every time.
+
+    Django's login() keeps the id when the same user signs in again on a session that
+    is already signed in, so rotate it explicitly before logging in.
+    """
+    if SESSION_KEY in request.session:  # not request.user: DRF resets it to anonymous
+        request.session.cycle_key()
+    login(request, user)
 
 
 def create_user(*, email, username, password, role):
