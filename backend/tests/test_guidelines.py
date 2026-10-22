@@ -26,8 +26,7 @@ def actor():
     return User.objects.create_user("admin@example.com", "demo_admin", role="admin")
 
 
-@pytest.fixture
-def admin():
+def sign_in_stub_admin():
     client = Client()
     client.post(
         "/api/v1/auth/login",
@@ -35,6 +34,11 @@ def admin():
         content_type="application/json",
     )
     return client
+
+
+@pytest.fixture
+def admin(actor):
+    return sign_in_stub_admin()
 
 
 def save(client, markdown, expected_sequence):
@@ -56,7 +60,6 @@ def test_api_save_read_activate_preserves_history(admin):
     assert first["markdown"] == markdown
     assert first["content_hash"] == sha256(markdown.encode()).hexdigest()
     assert first["contract_version"] == "1" and first["created_by"] == "demo_admin"
-    assert User.objects.get(email="admin@example.com").has_usable_password() is False
 
     second = save(admin, "# Revised", 1).json()["data"]
     assert second["sequence"] == 2 and second["is_active"] is True
@@ -164,6 +167,15 @@ def test_stub_actor_resolves_existing_user_by_email(actor):
     assert services.resolve_guideline_actor(stub).pk == actor.pk
     assert services.resolve_guideline_actor(actor) is actor
     assert User.objects.count() == 1
+
+
+def test_stub_admin_without_provisioned_account_cannot_write():
+    client = sign_in_stub_admin()
+    response = save(client, "# G", 0)
+    assert response.status_code == 403
+    assert client.post(f"{API}/versions/{uuid4()}/activate").status_code == 403
+    assert User.objects.count() == GuidelineVersion.objects.count() == 0
+    assert GuidelineActivation.objects.count() == ActiveGuideline.objects.count() == 0
 
 
 @pytest.mark.parametrize("initialized", [False, True])

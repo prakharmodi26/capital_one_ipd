@@ -163,7 +163,9 @@ SHA-256 hashed. Contract version remains `1`; grammar validation is deferred.
 New sequences increase beyond all saved versions, including after reactivation.
 
 On a fresh database, the active read returns `404` and the version list is
-empty. Create the first version with `expected_sequence: 0`. The first save
+empty. The guidelines page treats that `404` as "no guideline yet", and an
+admin creates the first version from the editor with `expected_sequence: 0`.
+The first save
 creates the singleton pointer atomically. Later saves and activations lock that
 row, so only one version is active after each committed write.
 
@@ -174,10 +176,15 @@ hashes, and creation metadata remain unchanged. Unknown IDs return `404`.
 General administrative audit events and additional rollback concurrency
 protection are separate backlog items.
 
-While sign-in uses the Sprint 1 stub, guideline writes resolve the stub actor
-by email to a real user row, creating an unusable-password row when absent.
-An existing row must still be an active admin. Real authenticated users use
-their existing row directly; this bridge does not implement login.
+While sign-in uses the Sprint 1 stub, guideline writes look up the real user
+row whose email matches the stub actor. The bridge never creates a row. If no
+row matches, the write returns `403` and changes nothing; a matching row must
+still be an active admin. Provision the demo admin first, for example with
+`POST /users` as the stub admin
+(`{"email": "admin@example.com", "username": "demo_admin", "password": "...", "role": "admin"}`)
+or `uv run python manage.py createsuperuser --email admin@example.com --username demo_admin`.
+Real authenticated users use their existing row directly; this bridge does not
+implement login.
 
 ### Upload and live submission
 

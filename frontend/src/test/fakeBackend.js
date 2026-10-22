@@ -76,7 +76,8 @@ export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUI
     }
        if (path === "/guidelines/active" && method === "GET") {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
-      return json(200, { data: guidelines.find((g) => g.is_active) });
+      const active = guidelines.find((g) => g.is_active);
+      return active ? json(200, { data: active }) : error(404, "NOT_FOUND", "Not found.");
     }
     if (path.startsWith("/guidelines/versions") && method === "GET") {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
@@ -89,10 +90,10 @@ export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUI
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
       if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
       const { markdown, expected_sequence } = JSON.parse(init.body);
-      const latest = Math.max(...guidelines.map((g) => g.sequence));
+      const latest = Math.max(0, ...guidelines.map((g) => g.sequence));
       if (expected_sequence !== latest) return error(409, "GUIDELINE_CONFLICT", "The guideline changed after you opened it.");
       const saved = {
-        ...guidelines[0],
+        ...GUIDELINE_V1,
         id: `guideline-${latest + 1}`,
         sequence: latest + 1,
         markdown,

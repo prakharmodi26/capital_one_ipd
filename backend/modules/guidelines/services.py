@@ -26,16 +26,11 @@ def active_version():
 
 
 def resolve_guideline_actor(request_user):
-    """Bridge the temporary stub identity to a durable, unusable-password User."""
+    """Bridge the temporary stub identity to the provisioned User with the same email."""
     if isinstance(request_user, StubUser):
-        actor, _ = User.objects.get_or_create(
-            email=request_user.email.lower(),
-            defaults={
-                "username": request_user.username,
-                "role": request_user.role,
-                "password": "!",
-            },
-        )
+        actor = User.objects.filter(email=request_user.email.lower()).first()
+        if actor is None:
+            raise PermissionDenied("No provisioned account matches the signed-in admin.")
         return actor
     return request_user
 

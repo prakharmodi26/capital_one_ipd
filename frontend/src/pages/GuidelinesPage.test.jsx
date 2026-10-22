@@ -31,6 +31,15 @@ describe("as a regular user", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save and use" })).not.toBeInTheDocument();
   });
+
+  it("explains that no guideline exists yet instead of showing a load error", async () => {
+    installFakeBackend({ signedInAs: "user", guidelineVersions: [] });
+    openGuidelines();
+
+    expect(await screen.findByText(/No guideline has been saved yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
 });
 
 describe("as an admin", () => {
@@ -56,6 +65,25 @@ describe("as an admin", () => {
     const oldView = await screen.findByRole("heading", { name: "Version 1" });
     expect(oldView.closest(".panel")).toHaveTextContent("Prefer bright, natural light.");
     expect(oldView.closest(".panel")).not.toHaveTextContent("Avoid harsh shadows.");
+  });
+
+  it("creates the first version when no guideline has been saved yet", async () => {
+    installFakeBackend({ signedInAs: "admin", guidelineVersions: [] });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    expect(editor).toHaveValue("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText("No versions saved yet.")).toBeInTheDocument();
+
+    await user.type(editor, "# First rules");
+    await user.click(screen.getByRole("button", { name: "Save and use" }));
+
+    const first = await within(history()).findByRole("button", { name: /Version 1/ });
+    expect(first).toHaveTextContent("Active");
+    expect(screen.getByText("Started from version 1")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Guideline (Markdown)" })).toHaveValue("# First rules");
   });
 
   it("does not allow saving when nothing changed or the guideline is empty", async () => {
