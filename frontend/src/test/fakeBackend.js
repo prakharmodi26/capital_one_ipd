@@ -74,7 +74,7 @@ export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUI
       current = null;
       return new Response(null, { status: 204 });
     }
-       if (path === "/guidelines/active" && method === "GET") {
+    if (path === "/guidelines/active" && method === "GET") {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
       const active = guidelines.find((g) => g.is_active);
       return active ? json(200, { data: active }) : error(404, "NOT_FOUND", "Not found.");

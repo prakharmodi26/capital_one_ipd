@@ -24,9 +24,10 @@ The official `minio/minio` and `minio/mc` images were removed from Docker Hub in
 - Logs print to the terminal as JSON, one line per event. Change how much you
   see with `LOG_LEVEL` in `backend/.env`. More in "Logging" in `CONTRIBUTING.md`.
 - Interactive API docs: <http://localhost:8000/api/docs> (schema at `/api/schema`)
-- Sprint 1 endpoints are stubs with fixed fake data. Sign in as
+- Endpoints without real logic yet serve fixed fake data. Sign in as
   `user@example.com` or `admin@example.com` with password `password`.
-  See "Sprint 1 stubs" in `docs/API_CONTRACT.md`.
+  See "Sprint 1 stubs" in `docs/API_CONTRACT.md` for which endpoints are still
+  stubbed and how to provision the demo admin for guideline writes.
 
 ## Run the workers
 

@@ -111,8 +111,8 @@ Stub sign-in uses real session cookies and enforces CSRF. Demo accounts:
 Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
 the `X-CSRFToken` header on state-changing requests.
 
-Stubbed now: auth, submissions (upload,
-list, detail, runs, download), analysis runs, `review-queue` and `history`.
+Stubbed now: auth, submissions (upload, list, detail, runs, download),
+analysis runs, `review-queue` and `history`.
 Upload and submission creation are combined in `POST /submissions` (multipart
 `file`); there is no separate `/uploads` yet. Not stubbed: batches, chat,
 deletion, audit, reanalyze, retry and review events.
@@ -165,9 +165,9 @@ New sequences increase beyond all saved versions, including after reactivation.
 On a fresh database, the active read returns `404` and the version list is
 empty. The guidelines page treats that `404` as "no guideline yet", and an
 admin creates the first version from the editor with `expected_sequence: 0`.
-The first save
-creates the singleton pointer atomically. Later saves and activations lock that
-row, so only one version is active after each committed write.
+The first save creates the singleton pointer atomically. Later saves and
+activations lock that row, so only one version is active after each committed
+write.
 
 `POST /guidelines/versions/{id}/activate` needs no body and returns `200` with
 the activated version. It changes only the active pointer and appends a
