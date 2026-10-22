@@ -1,14 +1,20 @@
 """Provider-neutral model boundary. Credentials and SDK objects stay here."""
 
-import json
+import logging
 from dataclasses import dataclass
 from typing import Protocol
 
 from django.conf import settings
-from openai import APIError, OpenAI
+from openai import APIError, APIStatusError, OpenAI
+
+logger = logging.getLogger(__name__)
 
 
 class ModelUnavailable(Exception):
+    pass
+
+
+class ModelBudgetExceeded(Exception):
     pass
 
 
@@ -30,20 +36,8 @@ class QwenAdapter:
             and settings.QWEN_API_KEY.get_secret_value()
             and settings.QWEN_MODEL
         ):
+            logger.warning("Model call failed", extra={"model_failure": "not_configured"})
             raise ModelUnavailable from None
-        response_format = (
-            {"type": "json_schema", "json_schema": {"name": "test_v0", "schema": schema}}
-            if settings.QWEN_JSON_SCHEMA
-            else {"type": "json_object"}
-        )
-        if not settings.QWEN_JSON_SCHEMA:
-            messages = [
-                {
-                    "role": "system",
-                    "content": "Return JSON matching this schema: " + json.dumps(schema),
-                },
-                *messages,
-            ]
         try:
             with OpenAI(
                 base_url=settings.QWEN_BASE_URL,
@@ -54,12 +48,30 @@ class QwenAdapter:
                 reply = client.chat.completions.create(
                     model=settings.QWEN_MODEL,
                     messages=messages,
-                    response_format=response_format,
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {"name": "test_v0", "schema": schema},
+                    },
                     temperature=0,
                     max_tokens=2048,
                 )
-        except APIError:
-            raise ModelUnavailable from None
-        if not reply.choices or reply.choices[0].finish_reason != "stop":
-            raise ModelUnavailable from None
+        except APIError as exc:
+            status_code = exc.status_code if isinstance(exc, APIStatusError) else None
+            too_long = status_code == 400 and "context length" in exc.message.lower()
+            logger.warning(
+                "Model call failed",
+                extra={
+                    "model_failure": "context_length" if too_long else "api_error",
+                    "error_class": type(exc).__name__,
+                    "status_code": status_code,
+                },
+            )
+            raise (ModelBudgetExceeded if too_long else ModelUnavailable) from None
+        finish_reason = reply.choices[0].finish_reason if reply.choices else None
+        if finish_reason != "stop":
+            logger.warning(
+                "Model call failed",
+                extra={"model_failure": "incomplete_reply", "finish_reason": finish_reason},
+            )
+            raise (ModelBudgetExceeded if finish_reason == "length" else ModelUnavailable) from None
         return ModelReply(reply.choices[0].message.content or "", settings.QWEN_MODEL, reply.model)

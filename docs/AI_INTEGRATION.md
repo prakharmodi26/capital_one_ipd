@@ -293,13 +293,17 @@ final characteristic grammar or approval policy is implied.
 
 `shared/vision.py` provides a synchronous, provider-neutral completion boundary
 implemented with the OpenAI Python SDK and the configured Qwen endpoint.
-Configure `QWEN_BASE_URL`, `QWEN_API_KEY`, `QWEN_MODEL`,
-`QWEN_TIMEOUT_SECONDS` and `QWEN_JSON_SCHEMA` outside source control. Guided
-JSON Schema is the default. An endpoint without guided-schema support can use
-JSON-object mode with `QWEN_JSON_SCHEMA=false`; both modes require Pydantic
-validation. The adapter disables SDK retries, bounds output to 2,048 tokens,
-rejects truncated replies and maps provider failures to a safe test error.
-Invalid JSON or schema output receives at most two repair attempts.
+Temporary tests are its only synchronous callers (ADR 0008). Configure
+`QWEN_BASE_URL`, `QWEN_API_KEY`, `QWEN_MODEL` and `QWEN_TIMEOUT_SECONDS`
+(at most 120 seconds) outside source control. Requests always use guided JSON
+Schema, followed by Pydantic validation. The adapter disables SDK retries,
+bounds output to 2,048 tokens and makes one attempt per test request: no
+retry or repair. A context-length rejection or a truncated reply returns
+`400 MODEL_INPUT_TOO_LONG`, asking the admin to shorten the guideline or start
+a shorter chat. Provider failures, timeouts and invalid output return
+`502 MODEL_UNAVAILABLE`. Each failure logs a warning with its category,
+exception class, HTTP status or finish reason and the request ID, never a
+payload.
 
 Temporary analysis and chat use only request memory and editor memory. The
 server signs the tested candidate, image hash, validated result and provenance
@@ -320,4 +324,5 @@ chat. Free-text schemas omit regex patterns because the endpoint's guided
 decoder treated an unanchored non-whitespace pattern as a single-character
 constraint; Pydantic strips whitespace and rejects empty text after decoding.
 Not yet verified: streaming and rate limits. Local live calls took about
-78 seconds, so the temporary-test adapter defaults to a 240-second timeout.
+78 seconds; the temporary-test adapter defaults to and is capped at a
+120-second timeout.

@@ -35,7 +35,6 @@ QWEN_BASE_URL = env.qwen_base_url
 QWEN_API_KEY = env.qwen_api_key
 QWEN_MODEL = env.qwen_model
 QWEN_TIMEOUT_SECONDS = env.qwen_timeout_seconds
-QWEN_JSON_SCHEMA = env.qwen_json_schema
 
 
 # Application definition

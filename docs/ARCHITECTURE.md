@@ -30,6 +30,7 @@ flowchart LR
     Worker --> Redis
     Worker --> Objects
     Worker -->|Qwen adapter and OpenAI Python SDK| Model[Provided vLLM and Qwen3-VL API]
+    API -.->|Temporary guideline tests only| Model
 ```
 
 ## Repository shape
@@ -76,6 +77,8 @@ ownership boundaries.
 - Reads and writes PostgreSQL through the Django ORM.
 - Reads and writes image objects through an isolated storage adapter.
 - Enqueues Celery work after durable records exist.
+- Calls the Qwen adapter synchronously only for admin temporary guideline
+  tests, which persist nothing (ADR 0008).
 - Exposes a versioned `/api/v1` browser contract and generated OpenAPI schema.
 
 ### Celery workers
@@ -136,6 +139,11 @@ types: subject grounding, analysis, and chat. The adapter uses the
 OpenAI Python SDK with the provided Qwen3-VL endpoint's OpenAI-compatible base
 URL and credentials. It does not call OpenAI-hosted models. Domain services do
 not depend on SDK-specific response objects.
+
+Celery workers make every analysis and chat model call for product records.
+The one exception is the admin temporary guideline test: the API calls the
+adapter in the request, with one attempt and a timeout of at most 120 seconds,
+and stores nothing (ADR 0008).
 
 ## Core data flow
 

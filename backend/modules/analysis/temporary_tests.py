@@ -4,7 +4,7 @@ import base64
 import hashlib
 import io
 import json
-import warnings
+import logging
 from pathlib import Path
 from typing import Literal
 
@@ -14,12 +14,14 @@ from pydantic import ValidationError as SchemaError
 from rest_framework.exceptions import UnsupportedMediaType, ValidationError
 
 from modules.analysis import provisional_test_contract as contract
-from shared.api.exceptions import ModelServiceError, PayloadTooLarge
-from shared.vision import ModelUnavailable, VisionAdapter
+from shared.api.exceptions import ModelBudgetError, ModelServiceError, PayloadTooLarge
+from shared.vision import ModelBudgetExceeded, ModelUnavailable, VisionAdapter
 
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
 MAX_IMAGE_PIXELS = 40_000_000
 SALT = "guideline-test-v0"
+
+logger = logging.getLogger(__name__)
 
 
 class Message(contract.Contract):
@@ -42,27 +44,21 @@ def normalize_image(upload) -> tuple[str, str]:
     if expected is None or upload.content_type != expected[1]:
         raise UnsupportedMediaType(upload.content_type)
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(raw)) as image:
-                if image.format != expected[0] or image.width * image.height > MAX_IMAGE_PIXELS:
-                    raise ValueError
-                if image.width < 1 or image.height < 1:
-                    raise ValueError
-                image.verify()
-            with Image.open(io.BytesIO(raw)) as image:
-                image.load()
-                normalized = ImageOps.exif_transpose(image).convert("RGB")
-                normalized.thumbnail((2048, 2048))
-                output = io.BytesIO()
-                normalized.save(output, format="JPEG")
-    except (
-        UnidentifiedImageError,
-        OSError,
-        ValueError,
-        Image.DecompressionBombError,
-        Image.DecompressionBombWarning,
-    ):
+        with Image.open(io.BytesIO(raw)) as image:
+            if image.format != expected[0] or image.width * image.height > MAX_IMAGE_PIXELS:
+                raise ValueError
+            if image.width < 1 or image.height < 1:
+                raise ValueError
+            image.verify()
+        with Image.open(io.BytesIO(raw)) as image:
+            image.load()
+            rgba = ImageOps.exif_transpose(image).convert("RGBA")
+            rgba.thumbnail((2048, 2048))
+            normalized = Image.new("RGB", rgba.size, "white")
+            normalized.paste(rgba, mask=rgba)
+            output = io.BytesIO()
+            normalized.save(output, format="JPEG")
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         raise UnsupportedMediaType(
             upload.content_type, "Choose a valid JPEG or PNG image."
         ) from None
@@ -70,30 +66,21 @@ def normalize_image(upload) -> tuple[str, str]:
     return url, hashlib.sha256(raw).hexdigest()
 
 
-def validate_markdown(markdown):
-    if not isinstance(markdown, str) or not markdown.strip() or len(markdown) > 100_000:
-        raise ValidationError({"markdown": "Supply 1 to 100,000 characters of Markdown."})
-    return markdown
-
-
 def complete(adapter: VisionAdapter, messages, schema):
-    for attempt in range(3):
-        try:
-            reply = adapter.complete(messages, schema.model_json_schema())
-        except ModelUnavailable:
-            raise ModelServiceError() from None
-        try:
-            return schema.model_validate_json(reply.content), reply
-        except SchemaError:
-            if attempt == 2:
-                raise ModelServiceError() from None
-            messages = [
-                *messages,
-                {
-                    "role": "user",
-                    "content": contract.REPAIR,
-                },
-            ]
+    try:
+        reply = adapter.complete(messages, schema.model_json_schema())
+    except ModelBudgetExceeded:
+        raise ModelBudgetError() from None
+    except ModelUnavailable:
+        raise ModelServiceError() from None
+    try:
+        return schema.model_validate_json(reply.content), reply
+    except SchemaError as exc:
+        logger.warning(
+            "Model call failed",
+            extra={"model_failure": "invalid_schema", "error_count": exc.error_count()},
+        )
+        raise ModelServiceError() from None
 
 
 def context_messages(markdown, image_url, instruction):
@@ -113,7 +100,6 @@ def context_messages(markdown, image_url, instruction):
 
 
 def analyze(*, actor, markdown, upload, adapter: VisionAdapter):
-    markdown = validate_markdown(markdown)
     image_url, image_hash = normalize_image(upload)
     messages = context_messages(markdown, image_url, contract.ANALYZE)
     result, reply = complete(adapter, messages, contract.TestAnalysis)

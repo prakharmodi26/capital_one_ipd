@@ -138,6 +138,7 @@ function testError(error) {
   if (error.status === 413) return "Choose an image of at most 20 MB.";
   if (error.status === 415) return "Choose a valid JPEG or PNG image.";
   if (error.status === 403) return "Only admins can test guidelines. Reload to check your access.";
+  if (error.code === "MODEL_INPUT_TOO_LONG") return error.message;
   if (error.status === 400) return "The test input was invalid. Check the image and guideline, or run a new test.";
   return "We couldn't complete the test. Please try again.";
 }

@@ -39,7 +39,6 @@ This provisional test-v0 preview is not an official assessment.
 """
 ANALYZE = "Assess the image against the candidate guideline. Use schema_version test-v0."
 CHAT = "Explain the pinned test analysis. Distinguish new interpretations from that analysis."
-REPAIR = "Invalid schema. Return a complete JSON object matching the schema."
 
 
 def preview_verdict(_result: TestAnalysis) -> str:

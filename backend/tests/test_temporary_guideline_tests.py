@@ -1,5 +1,7 @@
+import base64
 import io
 import json
+import zlib
 from unittest.mock import MagicMock
 
 import pytest
@@ -12,7 +14,7 @@ from rest_framework.exceptions import UnsupportedMediaType
 
 from modules.analysis import temporary_tests
 from shared.api.exceptions import ModelServiceError
-from shared.vision import ModelReply, ModelUnavailable, QwenAdapter
+from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
 from tests.test_stub_api import login
 
 RESULT = {
@@ -159,6 +161,12 @@ def test_invalid_input_and_model_failure_are_safe(fake):
     response = admin.post(PATH, {"markdown": "Rule", "file": image_file()})
     assert response.status_code == 502
     assert b"private upstream" not in response.content
+    fake.replies = [ModelBudgetExceeded("private upstream detail")]
+    response = admin.post(PATH, {"markdown": "Rule", "file": image_file()})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "MODEL_INPUT_TOO_LONG"
+    assert "Shorten the guideline" in response.json()["error"]["message"]
+    assert b"private upstream" not in response.content
 
 
 @pytest.mark.parametrize(
@@ -170,20 +178,12 @@ def test_invalid_input_and_model_failure_are_safe(fake):
         {**RESULT, "characteristics": []},
     ],
 )
-def test_repairs_invalid_json_at_most_twice(invalid):
-    fake = FakeAdapter([invalid, invalid, invalid])
+def test_invalid_output_fails_after_one_attempt(invalid, caplog):
+    fake = FakeAdapter([invalid, RESULT])
     with pytest.raises(ModelServiceError):
         temporary_tests.analyze(actor="admin", markdown="Rule", upload=image_file(), adapter=fake)
-    assert len(fake.calls) == 3
-
-
-def test_repair_can_succeed(settings):
-    fake = FakeAdapter([{}, RESULT])
-    preview = temporary_tests.analyze(
-        actor="admin", markdown="Rule", upload=image_file(), adapter=fake
-    )
-    assert preview["analysis"]["result"] == RESULT
-    assert len(fake.calls) == 2
+    assert len(fake.calls) == 1
+    assert [r.model_failure for r in caplog.records] == ["invalid_schema"]
 
 
 @pytest.mark.parametrize(
@@ -203,8 +203,6 @@ def test_normalization_strips_metadata_and_orientation():
     image.save(data, format="JPEG", exif=exif)
     upload = SimpleUploadedFile("x.jpg", data.getvalue(), "image/jpeg")
     url, _hash = temporary_tests.normalize_image(upload)
-    import base64
-
     with Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))) as normalized:
         assert normalized.size == (10, 30)
         assert not normalized.getexif()
@@ -229,6 +227,26 @@ def test_rejects_oversize_decoded_dimensions(monkeypatch):
         temporary_tests.normalize_image(image_file())
 
 
+def test_rejects_decompression_bomb_header():
+    output = io.BytesIO()
+    Image.new("1", (1, 1)).save(output, format="PNG")
+    data = bytearray(output.getvalue())
+    data[16:24] = (20_000).to_bytes(4, "big") * 2
+    data[29:33] = zlib.crc32(bytes(data[12:29])).to_bytes(4, "big")
+    with pytest.raises(UnsupportedMediaType):
+        temporary_tests.normalize_image(SimpleUploadedFile("x.png", bytes(data), "image/png"))
+
+
+def test_transparency_is_composited_on_white():
+    output = io.BytesIO()
+    Image.new("RGBA", (4, 4), (0, 0, 0, 0)).save(output, format="PNG")
+    url, _hash = temporary_tests.normalize_image(
+        SimpleUploadedFile("x.png", output.getvalue(), "image/png")
+    )
+    with Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))) as normalized:
+        assert min(normalized.getpixel((0, 0))) > 250
+
+
 def test_adapter_uses_configured_endpoint_and_guided_json(monkeypatch, settings):
     from pydantic import SecretStr
 
@@ -251,8 +269,43 @@ def test_adapter_uses_configured_endpoint_and_guided_json(monkeypatch, settings)
         client.chat.completions.create.call_args.kwargs["response_format"]["type"] == "json_schema"
     )
     reply.choices[0].finish_reason = "length"
+    with pytest.raises(ModelBudgetExceeded):
+        QwenAdapter().complete([], {})
+    reply.choices[0].finish_reason = "content_filter"
     with pytest.raises(ModelUnavailable):
         QwenAdapter().complete([], {})
+
+
+@pytest.mark.parametrize(
+    "status,message,raised",
+    [
+        (400, "This model's maximum context length is 32768 tokens.", ModelBudgetExceeded),
+        (400, "Invalid image payload.", ModelUnavailable),
+        (503, "Service unavailable.", ModelUnavailable),
+    ],
+)
+def test_adapter_maps_and_logs_provider_errors(
+    monkeypatch, settings, caplog, status, message, raised
+):
+    import httpx
+    from openai import APIStatusError
+    from pydantic import SecretStr
+
+    settings.QWEN_BASE_URL = "https://qwen.invalid/v1"
+    settings.QWEN_API_KEY = SecretStr("fake-key")
+    settings.QWEN_MODEL = "fake-qwen"
+    request = httpx.Request("POST", "https://qwen.invalid/v1/chat/completions")
+    error = APIStatusError(message, response=httpx.Response(status, request=request), body=None)
+    client = MagicMock()
+    client.__enter__.return_value = client
+    client.chat.completions.create.side_effect = error
+    monkeypatch.setattr("shared.vision.OpenAI", MagicMock(return_value=client))
+    with pytest.raises(raised):
+        QwenAdapter().complete([{"role": "user", "content": "private-payload"}], {})
+    (record,) = caplog.records
+    assert record.status_code == status
+    assert record.error_class == "APIStatusError"
+    assert "private-payload" not in caplog.text
 
 
 def test_sdk_payload_debug_logs_stay_suppressed_with_app_debug(caplog):

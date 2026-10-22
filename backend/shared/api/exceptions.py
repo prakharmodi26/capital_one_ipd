@@ -19,6 +19,14 @@ class ModelServiceError(exceptions.APIException):
     default_detail = "The model could not complete this test. Please try again."
 
 
+class ModelBudgetError(exceptions.APIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = (
+        "This test is too long for the model. Shorten the guideline, "
+        "or run a new test to start a shorter chat."
+    )
+
+
 class Conflict(exceptions.APIException):
     """409 with a domain-specific error code, e.g. Conflict("GUIDELINE_CONFLICT", "...")."""
 
@@ -37,6 +45,7 @@ class InvalidCredentials(exceptions.AuthenticationFailed):
 
 _CODES = {
     ModelServiceError: "MODEL_UNAVAILABLE",
+    ModelBudgetError: "MODEL_INPUT_TOO_LONG",
     InvalidCredentials: "INVALID_CREDENTIALS",
     PayloadTooLarge: "PAYLOAD_TOO_LARGE",
     exceptions.NotAuthenticated: "UNAUTHENTICATED",

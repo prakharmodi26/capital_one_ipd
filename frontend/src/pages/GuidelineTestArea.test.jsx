@@ -109,10 +109,10 @@ it("shows a safe model error, permits retry, and retains a failed chat question"
   expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't complete the test");
   await user.click(screen.getByRole("button", { name: "Run test analysis" }));
   await screen.findByText("A naturally lit scene.");
-  sendTestMessage.mockRejectedValueOnce({ status: 502 });
+  sendTestMessage.mockRejectedValueOnce({ status: 400, code: "MODEL_INPUT_TOO_LONG", message: "Shorten the guideline." });
   await user.type(screen.getByRole("textbox", { name: "Question about the test" }), "Why?");
   await user.click(screen.getByRole("button", { name: "Send message" }));
-  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(await screen.findByRole("alert")).toHaveTextContent("Shorten the guideline.");
   expect(screen.getByRole("textbox", { name: "Question about the test" })).toHaveValue("Why?");
   expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
 });

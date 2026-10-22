@@ -7,7 +7,7 @@ echoes their values, so a bad secret cannot leak into logs.
 import sys
 from typing import Literal
 
-from pydantic import SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -38,8 +38,7 @@ class Env(BaseSettings):
     qwen_base_url: str = ""
     qwen_api_key: SecretStr = SecretStr("")
     qwen_model: str = ""
-    qwen_timeout_seconds: float = 240
-    qwen_json_schema: bool = True
+    qwen_timeout_seconds: float = Field(120, gt=0, le=120)
 
 
 def load_env() -> Env:

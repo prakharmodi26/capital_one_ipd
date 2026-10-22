@@ -231,8 +231,10 @@ standard data envelope and `Cache-Control: no-store`, and retain no resource.
 Uploads are decoded, MIME/extension checked, bounded to 40 million pixels,
 orientation-normalized, resized to at most 2,048 pixels per side and stripped
 of metadata in memory. No temporary upload is written to disk. Invalid inputs
-return `400`, invalid media `415`, oversize images `413`, and unavailable or
-invalid model replies `502 MODEL_UNAVAILABLE`. Closing needs no delete request:
+return `400`, invalid media `415`, oversize images `413`, a guideline, image
+and chat that exceed the model's context or output budget
+`400 MODEL_INPUT_TOO_LONG`, and unavailable or invalid model replies
+`502 MODEL_UNAVAILABLE`. Each request makes one model call without retries. Closing needs no delete request:
 the editor drops the image, signed context and messages. There is no list/read
 endpoint for temporary tests.
 
