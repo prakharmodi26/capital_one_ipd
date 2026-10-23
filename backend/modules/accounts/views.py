@@ -1,7 +1,3 @@
-import uuid
-from datetime import UTC, datetime
-
-from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import authenticate, logout
 from django.db import IntegrityError
 from django.middleware.csrf import get_token
@@ -25,8 +21,6 @@ from modules.accounts.serializers import (
     UserSerializer,
     UserUpdateSerializer,
 )
-from shared import stubs
-from shared.api.auth import CsrfOnlyAuthentication, IsAdminRole
 from shared.api.auth import CsrfOnlyAuthentication, IsAdminRole, IsAdminRoleForUnsafeMethods
 from shared.api.exceptions import InvalidCredentials
 from shared.api.login_throttle import LoginThrottle
