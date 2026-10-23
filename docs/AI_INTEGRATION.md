@@ -289,7 +289,10 @@ to calibrate thresholds.
 from the future production answer card. The Pydantic schema requires a summary
 and characteristic observations with explanations, evidence and uncertainty.
 The backend always assigns `needs_review` to these provisional previews; no
-final characteristic grammar or approval policy is implied.
+final characteristic grammar or approval policy is implied. Because nothing is
+stored, test provenance does not include a rendered-prompt hash. Its
+`prompt_hash` covers only the `test-v0` prompt template and output schema, and
+`guideline_hash` pins the candidate.
 
 `shared/vision.py` provides a synchronous, provider-neutral completion boundary
 implemented with the OpenAI Python SDK and the configured Qwen endpoint.
