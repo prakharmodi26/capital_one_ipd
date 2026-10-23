@@ -112,7 +112,12 @@ def analyze(*, actor, markdown, upload, adapter: VisionAdapter):
             "prompt_version": contract.VERSION,
             "schema_version": contract.VERSION,
             "policy_version": contract.VERSION,
-            "prompt_hash": hashlib.sha256(json.dumps(messages).encode()).hexdigest(),
+            "prompt_hash": hashlib.sha256(
+                json.dumps(
+                    [contract.SYSTEM, contract.ANALYZE, contract.TestAnalysis.model_json_schema()],
+                    sort_keys=True,
+                ).encode()
+            ).hexdigest(),
             "requested_model": reply.requested_model,
             "returned_model": reply.returned_model,
         },

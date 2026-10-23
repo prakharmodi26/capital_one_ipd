@@ -202,6 +202,17 @@ def test_invalid_output_fails_after_one_attempt(invalid, caplog):
     assert [r.model_failure for r in caplog.records] == ["invalid_schema"]
 
 
+def test_prompt_hash_identifies_prompt_not_request():
+    first, second = (
+        temporary_tests.analyze(
+            actor="admin", markdown=markdown, upload=image_file(color), adapter=FakeAdapter()
+        )["analysis"]["provenance"]
+        for markdown, color in (("Rule", "white"), ("Other rule", "red"))
+    )
+    assert first["prompt_hash"] == second["prompt_hash"]
+    assert first["guideline_hash"] != second["guideline_hash"]
+
+
 @pytest.mark.parametrize(
     "name,mime", [("x.txt", "image/png"), ("x.jpg", "image/jpeg"), ("x.png", "text/plain")]
 )
