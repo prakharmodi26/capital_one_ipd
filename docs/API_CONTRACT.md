@@ -134,18 +134,33 @@ Sign-in safeguards:
   state-changing request. Call `GET /auth/session` first to receive the cookie
   and send it back as `X-CSRFToken`. A missing or wrong token returns 403
   `FORBIDDEN`.
-- A successful sign-in from an anonymous session, or from a session signed in
-  as a different user, issues a new session id; the previous one stops
-  working. Signing in again as the user already signed in on that session
-  keeps the current session id.
+- Every successful sign-in issues a new session id and the previous one stops
+  working, including when the user was already signed in on that session.
+- The session id travels only in the `sessionid` cookie: `HttpOnly`,
+  `SameSite=Lax`, and `Secure` whenever `DEBUG` is false (local development over
+  plain `http://localhost` sets `DEBUG=true`). The cookie and the server-side
+  session last `SESSION_LIFETIME_SECONDS` (default 8 hours) from sign-in; activity
+  does not extend them. `POST /auth/logout` deletes the server-side session and
+  the cookie, answers 204, and the old id stops working.
 - Failed sign-ins are counted in Redis per email + client IP (default 5) and per
-  client IP (default 20) in a 15 minute window. Over a limit, sign-in returns
-  429 `RATE_LIMITED` with a `Retry-After` header, even for a correct password.
+  client IP (default 20) in a 15 minute window. Over the email + IP limit,
+  sign-in returns 429 `RATE_LIMITED` with a `Retry-After` header, even for a
+  correct password. Over the per-IP limit, a wrong password returns 429 instead
+  of 401, but a correct password still signs in, because behind a reverse proxy
+  every browser shares one address and blocking it would lock everyone out.
   The response is identical for existing and unknown emails. A successful
   sign-in resets the email + IP counter. Limits are set by
   `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_IP` and
   `LOGIN_FAILURE_WINDOW_SECONDS`. If Redis is unreachable the limiter allows
   the attempt and logs a warning.
+
+Permissions are enforced in the API on every route. A missing or expired session
+returns 401 `UNAUTHENTICATED`; a signed-in user calling an admin-only route gets
+403 `FORBIDDEN`. Roles and account status are read on every request, so a
+deactivated user or a demoted admin loses access immediately. Only health,
+readiness, sign-in and `POST /access-requests` are public; every other route
+needs a session. `backend/tests/test_permissions.py` lists the rule for each route
+and fails when a route has none.
 
 ### Users: admin only where mutating
 

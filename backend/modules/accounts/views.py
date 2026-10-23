@@ -1,4 +1,4 @@
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, logout
 from django.db import IntegrityError
 from django.middleware.csrf import get_token
 from drf_spectacular.utils import extend_schema
@@ -21,7 +21,7 @@ from modules.accounts.serializers import (
     UserSerializer,
     UserUpdateSerializer,
 )
-from shared.api.auth import CsrfOnlyAuthentication, IsAdminRole
+from shared.api.auth import CsrfOnlyAuthentication, IsAdminRole, IsAdminRoleForUnsafeMethods
 from shared.api.exceptions import InvalidCredentials
 from shared.api.login_throttle import LoginThrottle
 
@@ -45,10 +45,13 @@ class LoginView(APIView):
             request._request, username=email, password=data.validated_data["password"]
         )
         if user is None:
-            throttle.record_failure()
+            try:
+                throttle.check_ip()  # a busy shared address never blocks a correct password
+            finally:
+                throttle.record_failure()
             raise InvalidCredentials()
         throttle.clear()
-        login(request._request, user)  # rotates the session key
+        services.sign_in(request._request, user)
         return Response(SessionSerializer({"user": user}).data)
 
 
@@ -71,12 +74,10 @@ class SessionView(APIView):
 
 class UserListCreateView(ListAPIView):
     serializer_class = UserSerializer
+    permission_classes = [IsAdminRoleForUnsafeMethods]
 
     def get_queryset(self):
         return User.objects.order_by("created_at")
-
-    def get_permissions(self):
-        return [IsAdminRole()] if self.request.method == "POST" else super().get_permissions()
 
     @extend_schema(request=UserCreateSerializer, responses={201: UserSerializer})
     def post(self, request):
