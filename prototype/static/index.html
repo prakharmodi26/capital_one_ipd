@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alignly prototype</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230b2540%27/%3E%3Cpath d=%27M4 12 8 4l4 8M5.5 9.5h5%27 stroke=%27white%27 stroke-width=%271.6%27 fill=%27none%27/%3E%3C/svg%3E">
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1b2430; --mute:#64707d; --line:#dde2e8; --accent:#0b5cad; --ok:#1c7c4a; --warn:#b26a00; --bad:#b3261e; }
   * { box-sizing: border-box; }
@@ -70,11 +71,11 @@
   <div class="panel">
     <h2>Guideline Markdown</h2>
     <div class="row" style="margin-bottom:8px">
-      <input type="text" id="gname" class="grow" placeholder="Guideline name" value="Capital One photography (demo)">
+      <input type="text" id="gname" aria-label="Guideline name" class="grow" placeholder="Guideline name" value="Capital One photography (demo)">
       <button class="btn alt" id="loadSample">Load sample guideline</button>
-      <label class="btn alt" style="cursor:pointer">Upload .md<input type="file" id="mdfile" accept=".md,.markdown,.txt" hidden></label>
+      <label class="btn alt" style="cursor:pointer">Upload .md<input type="file" id="mdfile" aria-label="Upload guideline Markdown file" accept=".md,.markdown,.txt" hidden></label>
     </div>
-    <textarea id="markdown" rows="12" placeholder="Paste or write the brand guideline here. Mark how much each rule matters (must / important / nice_to_have)."></textarea>
+    <textarea id="markdown" aria-label="Guideline Markdown" rows="12" placeholder="Paste or write the brand guideline here. Mark how much each rule matters (must / important / nice_to_have)."></textarea>
     <div class="row" style="margin-top:10px">
       <button class="btn" id="compile">Generate answer card</button>
       <button class="btn alt" id="loadCard" title="Card compiled earlier for the sample guideline">Load precompiled sample card</button>
@@ -93,7 +94,7 @@
     <table id="moodTable"></table>
     <div id="notCompiled"></div>
     <h3>Raw card JSON</h3>
-    <textarea id="rawJson" rows="10" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea>
+    <textarea id="rawJson" aria-label="Raw card JSON" rows="10" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea>
     <div class="row" style="margin-top:6px"><button class="btn alt" id="applyJson">Apply JSON</button><span class="mute small">Table edits update this box; edits here replace the table.</span></div>
     <div class="row" style="margin-top:16px">
       <button class="btn" id="save">Save guideline + card</button><span id="saveState"></span>
@@ -111,20 +112,20 @@
         <h2>Photo</h2>
         <div class="thumbs" id="sampleThumbs"></div>
         <p class="mute small">or upload a JPEG/PNG</p>
-        <input type="file" id="photo" accept="image/jpeg,image/png">
+        <input type="file" id="photo" aria-label="Upload a JPEG or PNG photo" accept="image/jpeg,image/png">
       </div>
       <div>
         <h2>Settings</h2>
-        <div class="row" style="margin-bottom:8px"><label>Guideline + card&nbsp;</label><select id="guideSelect" class="grow"></select></div>
+        <div class="row" style="margin-bottom:8px"><label for="guideSelect">Guideline + card&nbsp;</label><select id="guideSelect" aria-label="Saved guideline and card" class="grow"></select></div>
         <div class="row" style="margin-bottom:8px">
           <label><input type="radio" name="mode" value="per_field" checked> One focused call per field (default)</label>
           <label><input type="radio" name="mode" value="single"> Single call for the whole card</label>
         </div>
         <div class="row" style="margin-bottom:8px">
-          <label><input type="checkbox" id="inclMeas"> Send measurements to the model (off by default: they did not help)</label>
+          <label><input type="checkbox" id="inclMeas" aria-label="Send measurements to the model"> Send measurements to the model (off by default: they did not help)</label>
         </div>
-        <div class="row" style="margin-bottom:8px"><label>Photo type&nbsp;</label>
-          <select id="photoType" style="width:auto"><option value="">let the model decide</option><option>lifestyle</option><option>portraiture</option><option>still_life</option><option>environments</option><option>products</option><option>texture</option></select>
+        <div class="row" style="margin-bottom:8px"><label for="photoType">Photo type&nbsp;</label>
+          <select id="photoType" aria-label="Photo type" style="width:auto"><option value="">let the model decide</option><option>lifestyle</option><option>portraiture</option><option>still_life</option><option>environments</option><option>products</option><option>texture</option></select>
         </div>
         <button class="btn" id="run">Analyze</button> <span id="runState" class="mute"></span>
         <ul class="problems" id="runProblems"></ul>
@@ -214,21 +215,22 @@ function renderCard() {
   const fields = card.fields;
   $("#fieldsTable").innerHTML = `<tr><th style="width:22%">Name</th><th style="width:150px">Importance</th><th style="width:70px">Must-pass</th><th style="width:150px">Applies to</th><th>Definition</th><th style="width:90px"></th></tr>` +
     fields.map((f, i) => `<tr data-i="${i}">
-      <td><textarea data-k="name" rows="1">${esc(f.name)}</textarea><div class="mute small" style="word-break:break-all">${esc(f.id)}</div></td>
-      <td><select data-k="importance">${IMPORTANCE.map(x => `<option ${x === f.importance ? "selected" : ""}>${x}</option>`).join("")}</select></td>
-      <td><input type="checkbox" data-k="must_pass" ${f.must_pass ? "checked" : ""}></td>
-      <td><textarea data-k="applies_to" rows="1">${esc(f.applies_to.join(", "))}</textarea></td>
-      <td><textarea data-k="definition" rows="1">${esc(f.definition)}</textarea></td>
+      <td><textarea data-k="name" aria-label="Field name" rows="1">${esc(f.name)}</textarea><div class="mute small" style="word-break:break-all">${esc(f.id)}</div></td>
+      <td><select data-k="importance" aria-label="Importance">${IMPORTANCE.map(x => `<option ${x === f.importance ? "selected" : ""}>${x}</option>`).join("")}</select></td>
+      <td><input type="checkbox" data-k="must_pass" aria-label="Must-pass" ${f.must_pass ? "checked" : ""}></td>
+      <td><textarea data-k="applies_to" aria-label="Applies to" rows="1">${esc(f.applies_to.join(", "))}</textarea></td>
+      <td><textarea data-k="definition" aria-label="Definition" rows="1">${esc(f.definition)}</textarea></td>
       <td><button class="link" data-act="toggle">levels</button> <button class="link err" data-act="del">remove</button></td></tr>
       ${openDetails.has(f.id) ? `<tr class="detail"><td colspan="6">
-        <div class="levels">${LEVELS.map(l => `<div><label>${l}</label><textarea data-lvl="${l}" rows="4">${esc(f.levels[l])}</textarea></div>`).join("")}</div>
+        <div class="levels">${LEVELS.map(l => `<div><label>${l}</label><textarea data-lvl="${l}" aria-label="Level ${l}" rows="4">${esc(f.levels[l])}</textarea></div>`).join("")}</div>
         <div class="mute small" style="margin-top:6px">Guideline quote: "${esc(f.guideline_quote)}"</div></td></tr>` : ""}`).join("");
   $("#moodTable").innerHTML = `<tr><th>Id</th><th>Positive word</th><th>Opposite</th><th>Guideline quote</th><th></th></tr>` +
-    card.mood_axes.map((m, i) => `<tr data-m="${i}"><td>${esc(m.id)}</td><td><input type="text" data-mk="positive_word" value="${esc(m.positive_word)}"></td>
-      <td><input type="text" data-mk="opposite_word" value="${esc(m.opposite_word)}"></td><td class="mute small">${esc(m.guideline_quote)}</td>
+    card.mood_axes.map((m, i) => `<tr data-m="${i}"><td>${esc(m.id)}</td><td><input type="text" data-mk="positive_word" aria-label="Positive word" value="${esc(m.positive_word)}"></td>
+      <td><input type="text" data-mk="opposite_word" aria-label="Opposite word" value="${esc(m.opposite_word)}"></td><td class="mute small">${esc(m.guideline_quote)}</td>
       <td><button class="link err" data-act="delm">remove</button></td></tr>`).join("");
   $("#notCompiled").innerHTML = card.not_compiled.length ? `<h3>Rules not turned into fields (cannot be judged from one photo)</h3><ul class="small mute">` +
     card.not_compiled.map(n => `<li>"${esc(n.guideline_quote.slice(0, 140))}" - ${esc(n.reason)}</li>`).join("") + "</ul>" : "";
+  $("#cardPanel").querySelectorAll("input,textarea,select").forEach(e => { e.autocomplete = "off"; if (!e.name && !e.id) e.name = e.dataset.k || e.dataset.lvl || e.dataset.mk; });
   syncJson(); autosize($("#cardPanel"));
 }
 function autosize(root) { root.querySelectorAll("textarea").forEach(x => { x.style.height = "auto"; x.style.height = x.scrollHeight + 2 + "px"; }); }
@@ -374,6 +376,7 @@ $("#resultList").onclick = async e => {
   renderJob(job, $("#resultView"), `/api/results/${encodeURIComponent(id)}/image`);
   $("#resultView").scrollIntoView({ behavior: "smooth" });
 };
+document.querySelectorAll("input,textarea,select").forEach(e => { e.autocomplete = "off"; });
 boot();
 </script>
 </body>
