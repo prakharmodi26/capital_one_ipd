@@ -278,6 +278,16 @@ def test_accepts_multi_picture_jpeg():
         assert normalized.size == (8, 4)
 
 
+def test_sixteen_bit_grayscale_is_scaled_not_clipped():
+    output = io.BytesIO()
+    Image.new("I;16", (4, 4), 30_000).save(output, format="PNG")
+    url, _hash = temporary_tests.normalize_image(
+        SimpleUploadedFile("x.png", output.getvalue(), "image/png")
+    )
+    with Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))) as normalized:
+        assert all(110 < channel < 125 for channel in normalized.getpixel((0, 0)))
+
+
 def test_transparency_is_composited_on_white():
     output = io.BytesIO()
     Image.new("RGBA", (4, 4), (0, 0, 0, 0)).save(output, format="PNG")

@@ -52,7 +52,10 @@ def normalize_image(upload) -> tuple[str, str]:
             image.verify()
         with Image.open(io.BytesIO(raw)) as image:
             image.load()
-            rgba = ImageOps.exif_transpose(image).convert("RGBA")
+            oriented = ImageOps.exif_transpose(image)
+            if oriented.mode.startswith("I"):
+                oriented = oriented.point(lambda v: v / 256).convert("L")
+            rgba = oriented.convert("RGBA")
             rgba.thumbnail((2048, 2048))
             normalized = Image.new("RGB", rgba.size, "white")
             normalized.paste(rgba, mask=rgba)
