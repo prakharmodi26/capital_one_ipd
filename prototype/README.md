@@ -73,6 +73,9 @@ Open <http://127.0.0.1:8000>.
   `id, name, definition, guideline_quote, importance (must|important|nice_to_have), must_pass, applies_to,
   answer_type, levels{clearly_not..clearly_yes}`. `answer_type` is `level5` only; `cards.py` is where another type
   would be added. `yes` always means the guideline's desired condition.
+- **Fixed photo summary.** Every card carries a locked `photo_summary` block (constant in `cards.py`, required by the
+  meta-schema, so saving fails if it is removed). Each analysis fills it with its own call: content description, vibe
+  and mood, sentiment (label plus analysis), and 3-5 mood words. It is shown above the guideline fields.
 - **Answers.** One of five levels, or `cannot_assess` / `not_applicable`, plus one evidence sentence (for humans
   only). `level` comes before `evidence` in every schema. Level-token probabilities are stored and shown small as
   "model probability, uncalibrated"; they are not used for anything.
