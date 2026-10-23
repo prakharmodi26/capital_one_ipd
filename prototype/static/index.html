@@ -88,6 +88,7 @@
       <input type="text" id="gname" aria-label="Guideline name" class="grow" placeholder="Guideline name" value="Capital One photography (demo)">
       <button class="btn alt" id="loadSample">Load sample guideline</button>
       <button class="btn alt" id="loadSample2">Load sample guideline v2 (compile-ready)</button>
+      <button class="btn alt" id="loadSample3">Load sample guideline v3 (natural)</button>
       <label class="btn alt" style="cursor:pointer">Upload .md<input type="file" id="mdfile" aria-label="Upload guideline Markdown file" accept=".md,.markdown,.txt" hidden></label>
     </div>
     <div class="cols2">
@@ -98,6 +99,7 @@
       <button class="btn" id="compile">Generate answer card</button>
       <button class="btn alt" id="loadCard" title="Card compiled earlier for the sample guideline">Load precompiled sample card</button>
       <button class="btn alt" id="loadCard2" title="Card compiled earlier for sample guideline v2">Load precompiled v2 card</button>
+      <button class="btn alt" id="loadCard3" title="Card compiled earlier for sample guideline v3">Load precompiled v3 card</button>
       <span id="compileState" class="mute"></span>
     </div>
     <ul class="problems" id="compileProblems"></ul>
@@ -249,6 +251,7 @@ function loadSampleGuideline(v) {
 }
 $("#loadSample").onclick = loadSampleGuideline(1);
 $("#loadSample2").onclick = loadSampleGuideline(2);
+$("#loadSample3").onclick = loadSampleGuideline(3);
 const MAX_MD_CHARS = 60000;
 $("#mdfile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -302,6 +305,7 @@ function loadPrecompiled(v) {
 }
 $("#loadCard").onclick = loadPrecompiled(1);
 $("#loadCard2").onclick = loadPrecompiled(2);
+$("#loadCard3").onclick = loadPrecompiled(3);
 
 function syncJson() { $("#rawJson").value = JSON.stringify(card, null, 2); renderCardPreview(); }
 function renderCard() {

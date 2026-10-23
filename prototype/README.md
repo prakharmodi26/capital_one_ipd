@@ -43,9 +43,10 @@ Open <http://127.0.0.1:8000>.
 
 ## Demo path
 
-1. Tab 1: "Load sample guideline" (it carries `Importance:` lines) or "Load sample guideline v2 (compile-ready)" (32
-   rules with IDs and written level anchors that the compiler copies), "Generate answer card" (2 to 4 minutes on the
-   shared server; "Load precompiled sample card" / "Load precompiled v2 card" are the fallback), change a field, "Save guideline + card".
+1. Tab 1: "Load sample guideline" (it carries `Importance:` lines) "Load sample guideline v2 (compile-ready)" (32
+   rules with IDs and written level anchors that the compiler copies) or "Load sample guideline v3 (natural)" (plain
+   prose, no IDs; importance is read from wording such as "essential"), "Generate answer card" (2 to 4 minutes on the
+   shared server; "Load precompiled sample card" / "... v2 card" / "... v3 card" are the fallback), change a field, "Save guideline + card".
    Saving fails with a clear message if there is no card, the card breaks the meta-schema, or the card was
    generated from different guideline text (hash check).
 2. Tab 2: pick a sample or Unsplash photo (or upload one), optionally type context and instructions for the photo,
@@ -68,7 +69,7 @@ Open <http://127.0.0.1:8000>.
 | `measure.py` | Plain-code measurements adapted from the validated scout module; run on the same prepared pixels |
 | `store.py` | JSON files under `data/` (gitignored): immutable guideline versions, results |
 | `static/index.html` | The whole UI (vanilla JS, no build step) |
-| `samples/` | Sample guidelines (v1, v2), sample photos, Unsplash example list, precompiled cards, bundled results |
+| `samples/` | Sample guidelines (v1, v2, v3), sample photos, Unsplash example list, precompiled cards, bundled results |
 
 ## Design notes
 

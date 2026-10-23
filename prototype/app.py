@@ -52,7 +52,8 @@ def meta_schema():
 
 
 SAMPLE_GUIDELINES = {1: ("Capital One photography (demo)", "guideline.md", "sample-card.json"),
-                     2: ("Capital One photography v2 (compile-ready)", "guideline-v2.md", "sample-card-v2.json")}
+                     2: ("Capital One photography v2 (compile-ready)", "guideline-v2.md", "sample-card-v2.json"),
+                     3: ("Capital One photography v3 (natural)", "guideline-v3.md", "sample-card-v3.json")}
 
 
 @app.get("/api/sample-guideline")
