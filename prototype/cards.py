@@ -14,7 +14,6 @@ LEVELS = ["clearly_not", "mostly_not", "mixed", "mostly_yes", "clearly_yes"]
 # What a model may answer for a level5 field. The two extras are never scored as a level.
 LEVEL5_ANSWERS = LEVELS + ["cannot_assess", "not_applicable"]
 IMPORTANCE = ["must", "important", "nice_to_have"]
-PHOTO_TYPES = ["lifestyle", "portraiture", "still_life", "environments", "products", "texture"]
 MOOD_ANSWERS = ["present", "absent", "cannot_tell"]
 # Adding another answer type later means: add its name here, add its per-type keys to the field schema
 # (e.g. a oneOf on answer_type) and teach analyze.py how to ask for and read it. Only level5 exists today.
@@ -32,7 +31,6 @@ FIELD_SCHEMA = {
         "guideline_quote": {**_text, "description": "Guideline text this field comes from."},
         "importance": {"enum": IMPORTANCE},
         "must_pass": {"type": "boolean"},
-        "applies_to": {"type": "array", "items": {"enum": ["all"] + PHOTO_TYPES}, "minItems": 1},
         "answer_type": {"enum": ANSWER_TYPES},
         "levels": {
             "type": "object",
@@ -41,7 +39,7 @@ FIELD_SCHEMA = {
             "additionalProperties": False,
         },
     },
-    "required": ["id", "name", "definition", "guideline_quote", "importance", "must_pass", "applies_to",
+    "required": ["id", "name", "definition", "guideline_quote", "importance", "must_pass",
                  "answer_type", "levels"],
     "additionalProperties": False,
 }
@@ -68,7 +66,8 @@ NOT_COMPILED_SCHEMA = {
 # Fixed block present in every card. It is not derived from the guideline and cannot be removed or edited: the card
 # must carry exactly this constant, and analyze.py fills it with its own call using SUMMARY_SCHEMA.
 PHOTO_SUMMARY = {"id": "photo_summary", "version": 1, "locked": True,
-                 "parts": ["content_description", "vibe_and_mood", "sentiment", "mood_words"]}
+                 "parts": ["content_description", "vibe_and_mood", "sentiment", "mood_words",
+                           "response_to_user (only when the user gave context or instructions)"]}
 SENTIMENT_LABELS = ["positive", "neutral", "negative", "mixed"]
 SUMMARY_SCHEMA = {  # content comes first so the description is written before the mood and sentiment parts
     "type": "object",
@@ -84,6 +83,16 @@ SUMMARY_SCHEMA = {  # content comes first so the description is written before t
     "required": ["content_description", "vibe_and_mood", "sentiment", "mood_words"],
     "additionalProperties": False,
 }
+
+def summary_schema(with_response: bool) -> dict:
+    """SUMMARY_SCHEMA, plus a final response_to_user text when the user supplied context or instructions."""
+    if not with_response:
+        return SUMMARY_SCHEMA
+    return {**SUMMARY_SCHEMA,
+            "properties": {**SUMMARY_SCHEMA["properties"],
+                           "response_to_user": {"type": "string", "minLength": 1, "maxLength": 700}},
+            "required": SUMMARY_SCHEMA["required"] + ["response_to_user"]}
+
 
 # What the compiler model must produce. Code adds card_version and guideline_hash, never the model.
 COMPILE_SCHEMA = {
@@ -115,6 +124,27 @@ CARD_SCHEMA = {
 _validator = Draft202012Validator(CARD_SCHEMA)
 
 
+def normalize_card(card):
+    """Bring any card (older saved version, precompiled sample, hand-edited JSON) to the current shape.
+
+    The locked photo_summary block is always inserted by code, never supplied by the compiler or the user, and the
+    retired per-field applies_to key is dropped. Returns a new dict; non-dict input is returned unchanged.
+    """
+    if not isinstance(card, dict):
+        return card
+    out = {k: v for k, v in card.items() if k != "photo_summary"}
+    if isinstance(card.get("fields"), list):
+        out["fields"] = [{k: v for k, v in f.items() if k != "applies_to"} if isinstance(f, dict) else f
+                         for f in card["fields"]]
+    ordered = {}
+    for key in ("card_version", "guideline_hash"):
+        if key in out:
+            ordered[key] = out.pop(key)
+    ordered["photo_summary"] = dict(PHOTO_SUMMARY)
+    ordered.update(out)
+    return ordered
+
+
 def normalize_markdown(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n").strip() + "\n"
 
@@ -143,9 +173,6 @@ def validate_card(card, markdown: str | None = None) -> list[str]:
         dupes = sorted({i for i in ids if ids.count(i) > 1})
         if dupes:
             problems.append(f"duplicate ids in {kind}: {', '.join(dupes)}")
-    for f in card["fields"]:
-        if "all" in f["applies_to"] and len(f["applies_to"]) > 1:
-            problems.append(f"field {f['id']}: applies_to mixes 'all' with specific photo types")
     if markdown is not None and card["guideline_hash"] != guideline_hash(markdown):
         problems.append("card was generated from different guideline text than the one being saved "
                         "(guideline_hash mismatch); regenerate the card")

@@ -41,6 +41,7 @@ def write_json_atomic(path: Path, value) -> None:
 
 def save_guideline(name: str, markdown: str, card) -> dict:
     """Write one new immutable version. Raises SaveError unless guideline and card satisfy the contract."""
+    card = cards.normalize_card(card)
     problems = []
     if not name.strip():
         problems.append("guideline name is required")
@@ -74,7 +75,11 @@ def get_guideline(slug: str, version: int) -> dict | None:
     if not re.fullmatch(r"[a-z0-9-]+", slug):
         return None
     path = GUIDELINES / slug / f"v{version:04d}.json"
-    return json.loads(path.read_text()) if path.exists() else None
+    if not path.exists():
+        return None
+    record = json.loads(path.read_text())
+    record["card"] = cards.normalize_card(record["card"])  # older versions gain the fixed block on read; files stay as saved
+    return record
 
 
 def list_guidelines() -> list[dict]:

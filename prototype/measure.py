@@ -2,7 +2,7 @@
 
 Differences from the scout version: it measures the SAME prepared raster the model receives (EXIF orientation,
 ICC to sRGB, alpha on white are done once in imageprep.py), and it flags images too small for the size-dependent
-metrics. Values describe pixels, never brand compliance. No thresholds. Not sent to the model unless asked.
+metrics. Values describe pixels, never brand compliance. No thresholds. Shown and stored only; never sent to the model.
 """
 from __future__ import annotations
 
@@ -162,15 +162,3 @@ def measure_image(rgb: Image.Image, prep_info: dict, *, max_side=ANALYSIS_SIDE, 
             'local_sharpness':{'definition':'4x4 grid of Laplacian variances; rows top-to-bottom; columns left-to-right. Texture/noise confounded; no subject assignment.', 'tiles':grid},
             'dominant_palette':{'definition':'Six median-cut RGB representatives and pixel shares at <=128px. Quantization bins, not semantic object colors.', 'colors':palette,
                                 'brand_distance_status':'computed_from_supplied_palette' if brand_palette else 'not_computed_no_authoritative_palette'}}
-
-
-MODEL_KEYS = ("lightness_mean", "near_black_fraction", "near_white_fraction", "contrast_p95_minus_p05",
-              "sharpness_laplacian_variance", "saturation_mean", "chroma_mean", "colorfulness_rg_yb", "edge_density")
-
-
-def model_block(result: dict) -> dict:
-    """Compact block for the optional 'include measurements' toggle: values with units only."""
-    m = result["measurements"]
-    return {"analysis_size": result["preprocessing"]["analysis_size"],
-            "size_comparable": result["preprocessing"]["size_comparable"],
-            **{k: {"value": m[k]["value"], "unit": m[k]["unit"]} for k in MODEL_KEYS}}

@@ -87,6 +87,7 @@
     <div class="row" style="margin-bottom:8px">
       <input type="text" id="gname" aria-label="Guideline name" class="grow" placeholder="Guideline name" value="Capital One photography (demo)">
       <button class="btn alt" id="loadSample">Load sample guideline</button>
+      <button class="btn alt" id="loadSample2">Load sample guideline v2 (compile-ready)</button>
       <label class="btn alt" style="cursor:pointer">Upload .md<input type="file" id="mdfile" aria-label="Upload guideline Markdown file" accept=".md,.markdown,.txt" hidden></label>
     </div>
     <div class="cols2">
@@ -96,6 +97,7 @@
     <div class="row" style="margin-top:10px">
       <button class="btn" id="compile">Generate answer card</button>
       <button class="btn alt" id="loadCard" title="Card compiled earlier for the sample guideline">Load precompiled sample card</button>
+      <button class="btn alt" id="loadCard2" title="Card compiled earlier for sample guideline v2">Load precompiled v2 card</button>
       <span id="compileState" class="mute"></span>
     </div>
     <ul class="problems" id="compileProblems"></ul>
@@ -132,6 +134,9 @@
       <div>
         <h2>Photo</h2>
         <div class="thumbs" id="sampleThumbs"></div>
+        <h3>Unsplash examples</h3>
+        <div class="thumbs" id="unsplashThumbs"></div>
+        <div class="mute small">Photos by Unsplash contributors, downloaded on first use. Credit under each thumbnail.</div>
         <p class="mute small">or upload a JPEG/PNG</p>
         <input type="file" id="photo" aria-label="Upload a JPEG or PNG photo" accept="image/jpeg,image/png">
       </div>
@@ -139,15 +144,12 @@
         <h2>Settings</h2>
         <div class="row" style="margin-bottom:8px"><label for="guideSelect">Guideline + card&nbsp;</label><select id="guideSelect" aria-label="Saved guideline and card" class="grow"></select></div>
         <div class="row" style="margin-bottom:8px">
-          <label><input type="radio" name="mode" value="per_field" checked> One focused call per field (default)</label>
-          <label><input type="radio" name="mode" value="single"> Single call for the whole card</label>
+          <label><input type="radio" name="mode" value="single" checked> Single call for the whole card (default)</label>
+          <label><input type="radio" name="mode" value="per_field"> One focused call per field</label>
         </div>
-        <div class="row" style="margin-bottom:8px">
-          <label><input type="checkbox" id="inclMeas" aria-label="Send measurements to the model"> Send measurements to the model (off by default: they did not help)</label>
-        </div>
-        <div class="row" style="margin-bottom:8px"><label for="photoType">Photo type&nbsp;</label>
-          <select id="photoType" aria-label="Photo type" style="width:auto"><option value="">let the model decide</option><option>lifestyle</option><option>portraiture</option><option>still_life</option><option>environments</option><option>products</option><option>texture</option></select>
-        </div>
+        <div style="margin-bottom:8px"><label for="context">Context and instructions for this photo (optional)</label>
+          <textarea id="context" name="context" rows="3" maxlength="2000" placeholder="For example: taken at the 2026 customer summit; focus on whether the lighting suits an indoor event."></textarea>
+          <div class="mute small">Sent with every model call for this analysis (summary and each field), marked as user-provided context, and stored with the result.</div></div>
         <button class="btn" id="run">Analyze</button> <span id="runState" class="mute"></span>
         <ul class="problems" id="runProblems"></ul>
       </div>
@@ -167,8 +169,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const LEVELS = ["clearly_not", "mostly_not", "mixed", "mostly_yes", "clearly_yes"];
 const IMPORTANCE = ["must", "important", "nice_to_have"];
-const PHOTO_TYPES = ["all", "lifestyle", "portraiture", "still_life", "environments", "products", "texture"];
-let card = null, cardGuidelineHash = null, openDetails = new Set(), selectedSample = null, timer = null;
+let FIXED_SUMMARY = null;
+let selectedUnsplash = null, card = null, cardGuidelineHash = null, openDetails = new Set(), selectedSample = null, timer = null;
 
 function showBanner(text) { $("#bannerText").textContent = text; $("#banner").hidden = false; }
 $("#retry").onclick = async () => { $("#banner").hidden = true; await boot(); };
@@ -199,7 +201,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
 
 async function boot() {
   try {
-    const s = await api("/api/status");
+    const s = await api("/api/status"); FIXED_SUMMARY = s.photo_summary;
     $("#status").textContent = `model ${s.model} - ${s.qwen_configured ? "endpoint configured" : "QWEN_BASE_URL / QWEN_API_KEY missing (saved results still open)"}`;
   } catch { $("#status").textContent = "server unreachable"; }
   loadGuidelines(); loadSamples();
@@ -230,18 +232,23 @@ function badge(f) { return f.must_pass ? '<span class="must">must-pass</span>' :
 function renderCardPreview() {
   $("#summaryBlock").innerHTML = `Every card carries this block, whatever the guideline says. Each photo gets one extra call that writes it, shown above the guideline fields:
     <ol style="margin:6px 0 0; padding-left:18px"><li><b>content_description</b>: what is in the picture (2-4 sentences)</li><li><b>vibe_and_mood</b>: the visible feel (1-3 sentences)</li>
-    <li><b>sentiment</b>: label positive / neutral / negative / mixed, plus 1-2 sentences of analysis</li><li><b>mood_words</b>: 3-5 words</li></ol>`;
+    <li><b>sentiment</b>: label positive / neutral / negative / mixed, plus 1-2 sentences of analysis</li><li><b>mood_words</b>: 3-5 words</li>
+    <li><b>response_to_user</b>: a short answer to the context or instructions typed on the Analyze tab (left out when none were given)</li></ol>`;
   $("#cardPreview").innerHTML = `<div class="small mute" style="margin-bottom:4px">${card.fields.length} fields, ${card.mood_axes.length} mood axes. Each field is answered with one of five levels (or cannot_assess / not_applicable) plus one evidence sentence.</div>` +
-    card.fields.map(f => `<div class="prevfield"><b>${esc(f.name)}</b> ${badge(f)} <span class="tag">${esc(f.applies_to.join(", "))}</span>
+    card.fields.map(f => `<div class="prevfield"><b>${esc(f.name)}</b> ${badge(f)}
       <div class="small">${esc(f.definition)}</div><dl>${LEVELS.slice().reverse().map(l => `<dt>${l}</dt><dd>${esc(f.levels[l])}</dd>`).join("")}</dl></div>`).join("") +
     (card.mood_axes.length ? `<div class="prevfield"><b>Mood axes</b> <span class="small">${card.mood_axes.map(m => esc(m.positive_word) + " vs " + esc(m.opposite_word)).join(", ")}</span></div>` : "");
 }
 
 /* ---------- Part 1: guideline -> card ---------- */
-$("#loadSample").onclick = async () => {
-  try { const s = await api("/api/sample-guideline"); $("#markdown").value = s.markdown; $("#gname").value = s.name; updateMdPreview(); showProblems($("#compileProblems"), []); }
-  catch (e) { if (!e.unreachable) showProblems($("#compileProblems"), e.problems); }
-};
+function loadSampleGuideline(v) {
+  return async () => {
+    try { const g = await api("/api/sample-guideline?v=" + v); $("#markdown").value = g.markdown; $("#gname").value = g.name; updateMdPreview(); showProblems($("#compileProblems"), []); }
+    catch (e) { if (!e.unreachable) showProblems($("#compileProblems"), e.problems); }
+  };
+}
+$("#loadSample").onclick = loadSampleGuideline(1);
+$("#loadSample2").onclick = loadSampleGuideline(2);
 const MAX_MD_CHARS = 60000;
 $("#mdfile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -254,8 +261,15 @@ $("#mdfile").onchange = async e => {
   finally { e.target.value = ""; }
 };
 
+// The locked photo_summary block is always added by code, and the retired applies_to key is dropped.
+function normalizeCard(c) {
+  const out = { card_version: c.card_version, guideline_hash: c.guideline_hash, photo_summary: FIXED_SUMMARY || c.photo_summary, ...c };
+  out.photo_summary = FIXED_SUMMARY || out.photo_summary;
+  out.fields = (c.fields || []).map(f => { const { applies_to, ...rest } = f; return rest; });
+  return out;
+}
 function setCard(c, warnings) {
-  card = c; $("#cardPanel").hidden = false;
+  card = normalizeCard(c); $("#cardPanel").hidden = false;
   $("#cardMeta").textContent = `${c.card_version} - guideline hash ${c.guideline_hash.slice(0, 10)}...`;
   renderCard();
   showProblems($("#saveProblems"), (warnings || []).map(w => "Warning: " + w));
@@ -276,20 +290,27 @@ $("#compile").onclick = async () => {
   } catch (e) { $("#compileState").textContent = ""; showProblems($("#compileProblems"), [e.unreachable ? "Card generation could not start: the demo server is unreachable." : "Card generation failed: " + e.problems.join("; ")]); }
   finally { clearInterval(tick); $("#compile").disabled = false; }
 };
-$("#loadCard").onclick = async () => {
-  try { const c = await api("/api/sample-card"); setCard(c); $("#compileState").textContent = "loaded precompiled card (load the sample guideline too, or the hash check will fail on save)"; }
-  catch (e) { showProblems($("#compileProblems"), [e.message]); }
-};
+function loadPrecompiled(v) {
+  return async () => {
+    try {
+      // The card is tied to one guideline text, so its guideline is loaded with it and the hash check passes on save.
+      const [g, c] = await Promise.all([api("/api/sample-guideline?v=" + v), api("/api/sample-card?v=" + v)]);
+      $("#markdown").value = g.markdown; $("#gname").value = g.name; updateMdPreview(); showProblems($("#compileProblems"), []);
+      setCard(c); $("#compileState").textContent = "loaded the precompiled card and its guideline";
+    } catch (e) { if (!e.unreachable) showProblems($("#compileProblems"), [e.message]); }
+  };
+}
+$("#loadCard").onclick = loadPrecompiled(1);
+$("#loadCard2").onclick = loadPrecompiled(2);
 
 function syncJson() { $("#rawJson").value = JSON.stringify(card, null, 2); renderCardPreview(); }
 function renderCard() {
   const fields = card.fields;
-  $("#fieldsTable").innerHTML = `<tr><th style="width:22%">Name</th><th style="width:150px">Importance</th><th style="width:70px">Must-pass</th><th style="width:150px">Applies to</th><th>Definition</th><th style="width:90px"></th></tr>` +
+  $("#fieldsTable").innerHTML = `<tr><th style="width:22%">Name</th><th style="width:150px">Importance</th><th style="width:70px">Must-pass</th><th>Definition</th><th style="width:90px"></th></tr>` +
     fields.map((f, i) => `<tr data-i="${i}">
       <td><textarea data-k="name" aria-label="Field name" rows="1">${esc(f.name)}</textarea><div class="mute small" style="word-break:break-all">${esc(f.id)}</div></td>
       <td><select data-k="importance" aria-label="Importance">${IMPORTANCE.map(x => `<option ${x === f.importance ? "selected" : ""}>${x}</option>`).join("")}</select></td>
       <td><input type="checkbox" data-k="must_pass" aria-label="Must-pass" ${f.must_pass ? "checked" : ""}></td>
-      <td><textarea data-k="applies_to" aria-label="Applies to" rows="1">${esc(f.applies_to.join(", "))}</textarea></td>
       <td><textarea data-k="definition" aria-label="Definition" rows="1">${esc(f.definition)}</textarea></td>
       <td><button class="link" data-act="toggle">levels</button> <button class="link err" data-act="del">remove</button></td></tr>
       ${openDetails.has(f.id) ? `<tr class="detail"><td colspan="6">
@@ -312,7 +333,6 @@ $("#fieldsTable").addEventListener("input", e => {
   const f = card.fields[+row.dataset.i];
   if (e.target.dataset.lvl) f.levels[e.target.dataset.lvl] = e.target.value;
   else if (e.target.dataset.k === "must_pass") f.must_pass = e.target.checked;
-  else if (e.target.dataset.k === "applies_to") f.applies_to = e.target.value.split(",").map(s => s.trim()).filter(Boolean);
   else if (e.target.dataset.k) f[e.target.dataset.k] = e.target.value;
   syncJson();
 });
@@ -327,15 +347,15 @@ $("#moodTable").addEventListener("input", e => { const i = +e.target.closest("tr
 $("#moodTable").addEventListener("click", e => { if (e.target.dataset.act === "delm") { card.mood_axes.splice(+e.target.closest("tr").dataset.m, 1); renderCard(); } });
 $("#addField").onclick = () => {
   const n = card.fields.length + 1, id = "new_field_" + n;
-  card.fields.push({ id, name: "New field " + n, definition: "", guideline_quote: "(added by admin)", importance: "important", must_pass: false, applies_to: ["all"], answer_type: "level5", levels: Object.fromEntries(LEVELS.map(l => [l, ""])) });
+  card.fields.push({ id, name: "New field " + n, definition: "", guideline_quote: "(added by admin)", importance: "important", must_pass: false, answer_type: "level5", levels: Object.fromEntries(LEVELS.map(l => [l, ""])) });
   openDetails.add(id); renderCard();
 };
-$("#applyJson").onclick = () => { try { card = JSON.parse($("#rawJson").value); renderCard(); showProblems($("#saveProblems"), []); } catch (e) { showProblems($("#saveProblems"), ["Invalid JSON: " + e.message]); } };
+$("#applyJson").onclick = () => { try { card = normalizeCard(JSON.parse($("#rawJson").value)); renderCard(); showProblems($("#saveProblems"), []); } catch (e) { showProblems($("#saveProblems"), ["Invalid JSON: " + e.message]); } };
 $("#save").onclick = async () => {
   $("#saveProblems").className = "problems";
   try {
     const r = await api("/api/guidelines", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: $("#gname").value, markdown: $("#markdown").value, card }) });
+      body: JSON.stringify({ name: $("#gname").value, markdown: $("#markdown").value, card: normalizeCard(card) }) });
     $("#saveState").innerHTML = `<span class="okc">Saved ${esc(r.name)} v${r.version}</span>`; showProblems($("#saveProblems"), []);
     loadGuidelines();
   } catch (e) { $("#saveState").innerHTML = `<span class="err">Not saved</span>`; showProblems($("#saveProblems"), e.problems); }
@@ -357,27 +377,35 @@ async function loadGuidelines() {
 }
 
 /* ---------- Part 2: analysis ---------- */
+function clearSelection() {
+  selectedSample = null; selectedUnsplash = null;
+  document.querySelectorAll("#sampleThumbs button, #unsplashThumbs button").forEach(x => x.classList.remove("on"));
+}
 async function loadSamples() {
   const list = await api("/api/samples").catch(() => []);
-  $("#sampleThumbs").innerHTML = list.map(s => `<button data-f="${esc(s.file)}"><img src="/samples/photos/${encodeURIComponent(s.file)}"><span>${esc(s.label)}</span></button>`).join("");
-  $("#sampleThumbs").onclick = e => { const b = e.target.closest("button"); if (!b) return; selectedSample = b.dataset.f; $("#photo").value = ""; document.querySelectorAll("#sampleThumbs button").forEach(x => x.classList.toggle("on", x === b)); };
+  $("#sampleThumbs").innerHTML = list.map(s => `<button data-f="${esc(s.file)}"><img src="/samples/photos/${encodeURIComponent(s.file)}" alt=""><span>${esc(s.label)}</span></button>`).join("");
+  $("#sampleThumbs").onclick = e => { const b = e.target.closest("button"); if (!b) return; clearSelection(); selectedSample = b.dataset.f; $("#photo").value = ""; b.classList.add("on"); };
+  const un = await api("/api/unsplash").catch(() => []);
+  // Thumbnails are small hotlinked CDN images (allowed by Unsplash); the full image is fetched by the server on first use.
+  $("#unsplashThumbs").innerHTML = un.map(p => `<button data-u="${esc(p.id)}" title="${esc(p.label)} - photo by ${esc(p.photographer)} on Unsplash"><img src="${esc(p.image_url.replace("w=1600", "w=240&h=160&fit=crop"))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(p.label)}</span><span class="mute">${esc(p.photographer)}</span></button>`).join("");
+  $("#unsplashThumbs").onclick = e => { const b = e.target.closest("button"); if (!b) return; clearSelection(); selectedUnsplash = b.dataset.u; $("#photo").value = ""; b.classList.add("on"); };
 }
-$("#photo").onchange = () => { selectedSample = null; document.querySelectorAll("#sampleThumbs button").forEach(x => x.classList.remove("on")); };
+$("#photo").onchange = () => clearSelection();
 $("#run").onclick = async () => {
   showProblems($("#runProblems"), []);
   const [slug, version] = ($("#guideSelect").value || "|").split("|");
   const file = $("#photo").files[0];
   if (!slug) return showProblems($("#runProblems"), ["Save a guideline + card first (tab 1). Analysis only runs against a saved pair."]);
-  if (!file && !selectedSample) return showProblems($("#runProblems"), ["Pick a sample photo or upload an image."]);
+  if (!file && !selectedSample && !selectedUnsplash) return showProblems($("#runProblems"), ["Pick an example photo or upload an image."]);
   const fd = new FormData();
   fd.append("slug", slug); fd.append("version", version);
   fd.append("mode", document.querySelector("input[name=mode]:checked").value);
-  fd.append("include_measurements", $("#inclMeas").checked); fd.append("photo_type", $("#photoType").value);
-  if (file) fd.append("file", file); else fd.append("sample", selectedSample);
+  fd.append("context", $("#context").value);
+  if (file) fd.append("file", file); else if (selectedUnsplash) fd.append("unsplash", selectedUnsplash); else fd.append("sample", selectedSample);
   $("#run").disabled = true;
   try {
     const { id } = await api("/api/analyze", { method: "POST", body: fd });
-    poll(id, file ? URL.createObjectURL(file) : "/samples/photos/" + encodeURIComponent(selectedSample));
+    poll(id, file ? URL.createObjectURL(file) : selectedUnsplash ? `/api/unsplash/${encodeURIComponent(selectedUnsplash)}/image` : "/samples/photos/" + encodeURIComponent(selectedSample));
   } catch (e) { showProblems($("#runProblems"), e.problems); $("#run").disabled = false; }
 };
 function poll(id, imgUrl) {
@@ -417,7 +445,7 @@ function renderMeta(job) {
 }
 function renderMeasurements(job) {
   const ms = job.measurements.measurements, pre = job.measurements.preprocessing;
-  return `<div class="mute small">${job.settings.include_measurements ? "<b>Sent to the model</b> (toggle on)." : "Shown as context and stored. <b>Not sent to the model</b> (toggle off)."} Analysis size ${pre.analysis_size.join(" x ")}${pre.size_comparable ? "" : " - " + esc(pre.size_note)}. Pixel descriptions only, not brand compliance.</div>
+  return `<div class="mute small">Shown and stored. <b>Never sent to the model.</b> Analysis size ${pre.analysis_size.join(" x ")}${pre.size_comparable ? "" : " - " + esc(pre.size_note)}. Pixel descriptions only, not brand compliance.</div>
    <details><summary>${Object.keys(ms).length} measurements</summary><table><tr><th>Measurement</th><th>Value</th><th>Unit</th><th>Limitation</th></tr>` +
     Object.entries(ms).map(([k, v]) => `<tr><td title="${esc(v.definition)}">${esc(k)}</td><td>${v.value === null ? "n/a" : v.value}</td><td class="small mute">${esc(v.unit)}</td><td class="small mute">${esc(v.limitation)}</td></tr>`).join("") + "</table></details>";
 }
@@ -441,12 +469,14 @@ function renderJob(job, el, imgUrl, elapsed) {
   if (ps) {
     if (ps.status === "error") sumHtml = `<div class="sumblock"><b>Photo summary</b> <span class="err small">${esc(ps.error.kind)}: ${esc(ps.error.message)}</span></div>`;
     else if (ps.status === "done") { const d = ps.data; sumHtml = `<div class="sumblock"><h2 style="margin-bottom:6px">Photo summary <span class="tag">${ps.latency_s}s</span></h2>
+      ${d.response_to_user ? `<div class="locked" style="margin-bottom:10px"><b>Response to you</b><p style="margin:4px 0 0">${esc(d.response_to_user)}</p></div>` : ""}
       <h3 style="margin-top:0">Content</h3><p>${esc(d.content_description)}</p><h3>Vibe and mood</h3><p>${esc(d.vibe_and_mood)}</p>
       <h3>Sentiment</h3><p><span class="pill lv-${d.sentiment.label === "positive" ? "clearly_yes" : d.sentiment.label === "negative" ? "clearly_not" : d.sentiment.label === "mixed" ? "mixed" : "cannot_assess"}">${esc(d.sentiment.label)}</span> ${esc(d.sentiment.analysis)}</p>
       <div class="words">${d.mood_words.map(w => `<span>${esc(w)}</span>`).join("")}</div></div>`; }
     else sumHtml = `<div class="sumblock"><b>Photo summary</b> <span class="mute small">${ps.status === "running" ? '<span class="spin"></span> writing...' : "pending"}</span></div>`;
   }
-  el.innerHTML = `<div class="panel"><div class="grid2"><div><img class="preview" src="${imgUrl}"><div class="mute small" style="margin-top:6px">${esc(job.image.name)}</div></div>
+  el.innerHTML = `<div class="panel"><div class="grid2"><div><img class="preview" src="${imgUrl}"><div class="mute small" style="margin-top:6px">${esc(job.image.name)}</div>
+      ${job.settings.context ? `<div class="locked small" style="margin-top:8px"><b>Context given for this analysis</b><div style="white-space:pre-wrap">${esc(job.settings.context)}</div></div>` : ""}</div>
     <div><h2>Image metadata</h2>${renderMeta(job)}<h3>Plain-code measurements</h3>${renderMeasurements(job)}</div></div></div>
     ${sumHtml ? `<div class="panel">${sumHtml}</div>` : ""}
     <div class="panel"><h2>Answer card <span class="tag">${job.mode === "single" ? "single call" : "one call per field, concurrency " + job.settings.concurrency}</span>

@@ -1,0 +1,69 @@
+{
+  "source": "Unsplash Lite dataset (https://github.com/unsplash/datasets). Only ids, page URLs, credit and CDN URLs are listed here; image files are never committed and are downloaded on first use.",
+  "photos": [
+    {
+      "id": "Fst4SmneRU4",
+      "label": "Bright home, natural light",
+      "page_url": "https://unsplash.com/photos/Fst4SmneRU4",
+      "photographer": "Tran Mau Tri Tam ✪",
+      "photographer_username": "tranmautritam",
+      "image_url": "https://images.unsplash.com/photo-1555590684-90fdbf46b657?w=1600&fm=jpg&q=85"
+    },
+    {
+      "id": "MdL25zW8tFA",
+      "label": "Backlit couple outdoors",
+      "page_url": "https://unsplash.com/photos/MdL25zW8tFA",
+      "photographer": "Kayra Sercan",
+      "photographer_username": "kayrasercan",
+      "image_url": "https://images.unsplash.com/photo-1556741548-f211e515d96e?w=1600&fm=jpg&q=85"
+    },
+    {
+      "id": "CIIflD2YaKY",
+      "label": "Warm interior, window light",
+      "page_url": "https://unsplash.com/photos/CIIflD2YaKY",
+      "photographer": "Brooke Balentine",
+      "photographer_username": "brookebalentine",
+      "image_url": "https://images.unsplash.com/photo-1743300873236-39e755465c7a?w=1600&fm=jpg&q=85"
+    },
+    {
+      "id": "4x9iDDA4rWc",
+      "label": "Dark night scene",
+      "page_url": "https://unsplash.com/photos/4x9iDDA4rWc",
+      "photographer": "Austin Human",
+      "photographer_username": "xohumanox",
+      "image_url": "https://images.unsplash.com/photo-1548093116-3be95fce22f2?w=1600&fm=jpg&q=85"
+    },
+    {
+      "id": "6Hj3WNpCjds",
+      "label": "Cluttered market",
+      "page_url": "https://unsplash.com/photos/6Hj3WNpCjds",
+      "photographer": "Mason C",
+      "photographer_username": "mbcarterphotography",
+      "image_url": "https://images.unsplash.com/photo-1745367228695-a1c7a12df13f?w=1600&fm=jpg&q=85"
+    },
+    {
+      "id": "0DFk--9cWO4",
+      "label": "Still life, plants on white",
+      "page_url": "https://unsplash.com/photos/0DFk--9cWO4",
+      "photographer": "AM FL",
+      "photographer_username": "amfl",
+      "image_url": "https://images.unsplash.com/photo-1548587449-2c1dcd68cecd?w=1600&fm=jpg&q=85"
+    },
+    {
+      "id": "BFaerMpLS14",
+      "label": "Landscape, Horseshoe Bend",
+      "page_url": "https://unsplash.com/photos/BFaerMpLS14",
+      "photographer": "Alan Liu",
+      "photographer_username": "tarch",
+      "image_url": "https://images.unsplash.com/photo-1548815056-de4dab9bfd9d?w=1600&fm=jpg&q=85"
+    },
+    {
+      "id": "rQaRcEdLc9c",
+      "label": "Portrait, colored light",
+      "page_url": "https://unsplash.com/photos/rQaRcEdLc9c",
+      "photographer": "Aditya Ali",
+      "photographer_username": "aditya_ali",
+      "image_url": "https://images.unsplash.com/photo-1567659893051-0b046978d0f0?w=1600&fm=jpg&q=85"
+    }
+  ]
+}

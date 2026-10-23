@@ -132,7 +132,8 @@ requiring database schema changes for every characteristic change.
 
 ## Live analysis
 
-1. An authenticated user selects one JPEG or PNG of at most 20 MB.
+1. An authenticated user selects one JPEG or PNG of at most 20 MB and may add
+   instructions and context (see Instructions and context).
 2. The system validates and stores the image.
 3. The system creates an asynchronous, high-priority analysis job and pins the
    active guideline version at submission time.
@@ -140,7 +141,8 @@ requiring database schema changes for every characteristic change.
 5. The worker calls the provided Qwen API, validates the result, and retries an
    invalid response up to two times.
 6. The backend computes and stores the verdict.
-7. The UI opens the result and its shared chat.
+7. The UI opens the result and its shared chat, which opens with the analysis
+   and the answer to the user's instructions (see Shared chat).
 
 If all attempts fail, the run becomes `failed` and remains manually retryable.
 A partial or invalid analysis never becomes a successful result.
@@ -162,11 +164,22 @@ A partial or invalid analysis never becomes a successful result.
 - Results support filtering plus flattened CSV and lossless JSON export.
 - Email completion notification is a stretch feature, not an MVP requirement.
 
+## Instructions and context
+
+- A user can give instructions and context with a submission: in live mode for
+  that one image, in batch mode for every image in the batch.
+- The analysis receives them as clearly delimited user-provided context and
+  may return a short response to the user. They guide what the analysis looks
+  at; they never change the guideline version, characteristic definitions,
+  output schema, or verdict policy.
+- The text is stored with the analysis provenance and shown with the result.
+
 ## Analysis result
 
 Every successful analysis includes:
 
 - A short overall summary.
+- A short response to the user when instructions or context were given.
 - Versioned characteristic results.
 - An explanation for each result.
 - Textual evidence that refers to people, objects, locations, or whole-image
@@ -221,6 +234,10 @@ read together.
 ## Shared chat
 
 - Every analysis run has one shared chat visible to all users.
+- In live mode the result opens a live chat with the AI agent about the picture.
+  Its first message is the analysis plus the answer to whatever the user asked
+  in their instructions and context; the chat then continues as a normal
+  conversation about the image.
 - Messages show immutable username and timestamp.
 - Users cannot edit, delete, or clear individual messages.
 - Chat receives the original image, structured analysis, guideline version, and

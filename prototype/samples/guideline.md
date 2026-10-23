@@ -132,7 +132,7 @@ Choose photography when communicating credibility, accuracy, real-world connecti
 
 ## Live events and sourcing (context, not single-image gates)
 
-Importance: context only. These cannot be judged from one photo.
+Importance: nice_to_have (inferred: the portal frames live events as allowed exceptions). The person analysing a photo can supply event details as context. The sourcing paragraph is a list of vendors and search keywords.
 
 Live events can require exceptions, especially lighting and perspective, due to spontaneous events and staging limits. Plan opportunities to match the style and select images that fit as closely as possible; consult Enterprise Brand Design Systems. [PDF p. 20]
 

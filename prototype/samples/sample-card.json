@@ -1,6 +1,6 @@
 {
   "card_version": "card-meta-1",
-  "guideline_hash": "3b06a5b882be48427c1b2c3d870ef1bf248d3ddbfe422be4a13aa9e4517ab167",
+  "guideline_hash": "845eead3d9beb88343a55766ec0b6d8ed0b7dfa1efd50cbbeccb22ccaf0bb568",
   "photo_summary": {
     "id": "photo_summary",
     "version": 1,
@@ -16,419 +16,385 @@
     {
       "id": "authentic_real_life_storytelling",
       "name": "Authentic real-life storytelling",
-      "definition": "The image tells a story that feels real and true, reflecting authentic moments in a customer’s life rather than staged or transactional scenes.",
+      "definition": "The image tells a genuine, coherent story that feels real and true, reflecting real life rather than staged or transactional moments. Applies to all photography types.",
       "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes. Represent customers across their lives and situations.",
       "importance": "important",
       "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
       "answer_type": "level5",
       "levels": {
         "clearly_not": "The image feels staged, artificial, or transactional, with no real-life context or emotional authenticity.",
-        "mostly_not": "The image has some real-life elements but is dominated by artificial or posed elements, lacking authenticity.",
-        "mixed": "The image contains both authentic and artificial elements, with unclear overall storytelling tone.",
+        "mostly_not": "The image has some real-life elements but is dominated by artificial or posed elements, lacking overall authenticity.",
+        "mixed": "The image contains both authentic and artificial elements, with no clear overall story or emotional truth.",
         "mostly_yes": "The image mostly feels authentic and real, with minor artificial or staged elements.",
-        "clearly_yes": "The image clearly tells an authentic, real-life story that feels true and emotionally resonant."
+        "clearly_yes": "The image clearly tells a genuine, real-life story with emotional truth and coherence."
       }
     },
     {
-      "id": "natural_bright_lighting",
-      "name": "Natural bright lighting",
-      "definition": "The image uses bright, natural light with minimal shadows and no filters, making it easy to see and understand.",
-      "guideline_quote": "Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters.",
-      "importance": "must",
-      "must_pass": true,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The image is dark, uses harsh or unnatural lighting, or has visible filters.",
-        "mostly_not": "The image is mostly dark or uses unnatural lighting, with only minor natural light.",
-        "mixed": "The image has some natural light but also significant dark areas or artificial lighting.",
-        "mostly_yes": "The image is mostly bright and naturally lit, with minor imperfections.",
-        "clearly_yes": "The image is clearly bright, naturally lit, with no filters or harsh lighting."
-      }
-    },
-    {
-      "id": "grid_framing",
-      "name": "Grid framing",
-      "definition": "The image is framed within the brand’s 2x grid, creating a cohesive and aligned visual story.",
-      "guideline_quote": "Follow the brand's 2x grid to create a cohesive visual story. Divide the space in divisions of two and align the image to the grid.",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The image is unbalanced, misaligned, or clearly does not follow the 2x grid.",
-        "mostly_not": "The image is mostly unbalanced or misaligned, with only minor grid alignment.",
-        "mixed": "The image shows partial grid alignment with some misalignment or imbalance.",
-        "mostly_yes": "The image is mostly aligned to the 2x grid, with minor deviations.",
-        "clearly_yes": "The image is clearly framed within the 2x grid, with strong alignment and balance."
-      }
-    },
-    {
-      "id": "clear_focal_point",
-      "name": "Clear focal point",
-      "definition": "The image has a clear focal point established through framing, lighting, focus, or color, guiding the viewer’s attention.",
-      "guideline_quote": "Establish a clear focal point to bring clarity to the story or message; framing, lighting, camera focus and color all contribute.",
-      "importance": "must",
-      "must_pass": true,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The image has no discernible focal point; the viewer’s attention is scattered.",
-        "mostly_not": "The image has a weak or ambiguous focal point, with minimal clarity.",
-        "mixed": "The image has some focal elements but also distracting or competing elements.",
-        "mostly_yes": "The image has a mostly clear focal point, with minor distractions.",
-        "clearly_yes": "The image clearly establishes a focal point that guides the viewer’s attention."
-      }
-    },
-    {
-      "id": "eye_level_perspective",
-      "name": "Eye-level perspective",
-      "definition": "The image is taken at or close to eye level, avoiding extreme or odd angles that distort the story.",
-      "guideline_quote": "Meet people at eye level. Odd or extreme angles muddy the story. Sweeping environmental shots should be as close to eye level as possible. Aerial photos should be directly above the subject or location.",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The image uses extreme or odd angles that distort proportions or muddy the story.",
-        "mostly_not": "The image is mostly at eye level but includes minor extreme angles.",
-        "mixed": "The image has a mix of eye-level and extreme angles, creating visual confusion.",
-        "mostly_yes": "The image is mostly at eye level, with minor deviations.",
-        "clearly_yes": "The image is clearly taken at eye level, with no extreme or distorting angles."
-      }
-    },
-    {
-      "id": "crisp_depth_of_field",
-      "name": "Crisp depth of field",
-      "definition": "The image has a clear subject focus with readable and recognizable background details; minimal background blur.",
-      "guideline_quote": "Crisp detail and focus express a real, authentic personality. A little background blur is acceptable, but all elements should remain readable and recognizable.",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The image has heavy or awkward shallow depth of field, making background elements unreadable.",
-        "mostly_not": "The image has significant background blur, with some elements still recognizable.",
-        "mixed": "The image has a mix of sharp and blurred areas, with unclear focus.",
-        "mostly_yes": "The image has mostly crisp focus with minimal background blur.",
-        "clearly_yes": "The image has crisp focus on the subject and readable, recognizable background details."
-      }
-    },
-    {
-      "id": "thoughtful_setting_details",
-      "name": "Thoughtful setting details",
-      "definition": "The environment is bright, airy, and thoughtfully styled, with simple details that enhance the story without clutter.",
-      "guideline_quote": "Capture real moments. The setting around people should be open, easy to understand and thoughtfully styled. Details should add to the story without overcomplicating the message.",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The setting is cluttered, crowded, or filled with unrelated details that distract from the story.",
-        "mostly_not": "The setting is mostly cluttered or overly styled, with minor thoughtful details.",
-        "mixed": "The setting has a mix of thoughtful and distracting details.",
-        "mostly_yes": "The setting is mostly bright, airy, and thoughtfully styled, with minimal clutter.",
-        "clearly_yes": "The setting is clearly bright, airy, and thoughtfully styled, enhancing the story."
-      }
-    },
-    {
-      "id": "personal_identity_details",
-      "name": "Personal identity details",
-      "definition": "Visible styling, clothing, accessories, posture, or decor reflect genuine personal identity and add authenticity to the story.",
-      "guideline_quote": "Clothing, accessories, posture, facial expressions and home decor tell a story. Look for genuine details and style choices reflecting a strong sense of personal identity; showing who a person is and what they value adds complexity and authenticity.",
-      "importance": "nice_to_have",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "No visible details reflect personal identity; styling is generic or absent.",
-        "mostly_not": "Most details are generic or lack personal expression, with minor authentic elements.",
-        "mixed": "The image includes both generic and genuine personal identity details.",
-        "mostly_yes": "Most visible details reflect personal identity and authenticity.",
-        "clearly_yes": "The image clearly shows genuine personal identity details that enhance the story."
-      }
-    },
-    {
-      "id": "shapes_in_photography",
-      "name": "Shapes in photography",
-      "definition": "Shapes are used naturally and purposefully in environments or props, not forced or stock-like; full-bleed or rectangular shapes are acceptable, circles are not.",
-      "guideline_quote": "Shapes can connect photography to graphic elements. They are optional, should not be attempted with stock, and are welcome in custom shoots when integrated naturally and purposefully through environments or props. Image-caption rules: use photos with shapes full-bleed; use photos with shapes inside rectangles and squares; do not use photos with shapes inside circles, half-circles or rounded-corner rectangles.",
-      "importance": "nice_to_have",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Shapes are forced, stock-like, or appear in circles, half-circles, or rounded-corner rectangles.",
-        "mostly_not": "Shapes are mostly forced or stock-like, with minor natural integration.",
-        "mixed": "The image includes both naturally integrated and forced shapes.",
-        "mostly_yes": "Shapes are mostly natural and purposefully integrated, avoiding circles.",
-        "clearly_yes": "Shapes are clearly natural, purposefully integrated, and avoid circles or rounded forms."
-      }
-    },
-    {
-      "id": "color_palette_compliance",
-      "name": "Color palette compliance",
-      "definition": "The image uses colors from the brand palette in a subtle, refined, and deliberate way, avoiding off-brand or overly saturated colors.",
-      "guideline_quote": "Use the palette to build consistency, with a simple, refined, subtle and deliberate approach. Do use images that incorporate palette colors. Don't use images that feature noticeably off-brand or overly saturated colors.",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The image uses off-brand, overly saturated, or jarring colors.",
-        "mostly_not": "The image mostly uses off-brand or oversaturated colors, with minor palette compliance.",
-        "mixed": "The image includes both palette-compliant and off-brand colors.",
-        "mostly_yes": "The image mostly uses palette-compliant colors, with minor deviations.",
-        "clearly_yes": "The image clearly uses palette-compliant colors in a subtle, refined way."
-      }
-    },
-    {
-      "id": "color_harmony_and_contrast",
-      "name": "Color harmony and contrast",
-      "definition": "Colors are balanced and harmonious, creating dimension and contrast without clashing or overwhelming the image.",
-      "guideline_quote": "Do consider color as a hierarchy element and use it to create dimension, contrast and a focal point to guide the viewer's eye around the composition. Don't oversimplify the color palette. Contrast adds energy and dimension to an image. Do create pleasing color combinations that create color harmony through balance and unity. Limit the amount of colors you are adding to your image. Don't choose colors that clash or don't feel consistent with the overall color scheme of a piece. Don't use too many colors or jarring color combinations.",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Colors clash, are jarring, or create visual chaos with no harmony or contrast.",
-        "mostly_not": "Colors mostly clash or lack harmony, with minor balanced elements.",
-        "mixed": "The image has both harmonious and clashing color elements.",
-        "mostly_yes": "Colors are mostly harmonious and balanced, with effective contrast.",
-        "clearly_yes": "Colors are clearly harmonious, balanced, and create effective dimension and contrast."
-      }
-    },
-    {
-      "id": "color_rhythm_across_campaign",
-      "name": "Color rhythm across campaign",
-      "definition": "Color is applied rhythmically and repetitively across campaign imagery, creating cohesion between focal points and unexpected moments.",
-      "guideline_quote": "Do create rhythm and repetition through color across campaign imagery by holistically applying the color palette throughout a campaign, as well as applying colors to both focal points and unexpected moments throughout. Don't lean heavily into a single color across a campaign. Color isn't a distinctive asset for our brand, so it will feel forced, expected and stagnant.",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "No color rhythm or repetition; colors are random or inconsistent across the campaign.",
-        "mostly_not": "Color rhythm is mostly absent, with minor repetition or cohesion.",
-        "mixed": "The image shows some color rhythm but also inconsistent or random color use.",
-        "mostly_yes": "Color rhythm is mostly present, with consistent application across focal points and moments.",
-        "clearly_yes": "Color rhythm is clearly established, with cohesive repetition across campaign elements."
-      }
-    },
-    {
-      "id": "natural_color_editing",
-      "name": "Natural color editing",
-      "definition": "Color editing is natural and subtle, respecting the lighting and context of the image, never forced or overdone.",
-      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated. Do consider the lighting of the image and the effect that will have on the color. It's ok to go slightly darker or lighter than the actual color to create a natural appearance. Don't force an unnatural application of a brand color.",
-      "importance": "important",
-      "must_pass": false,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Color editing is forced, unnatural, or overdone, disrupting the image’s natural appearance.",
-        "mostly_not": "Color editing is mostly unnatural or overdone, with minor natural elements.",
-        "mixed": "The image has both natural and forced color editing elements.",
-        "mostly_yes": "Color editing is mostly natural and subtle, respecting the image’s lighting.",
-        "clearly_yes": "Color editing is clearly natural, subtle, and enhances the image without forcing it."
-      }
-    },
-    {
-      "id": "detail_preserved_after_color_editing",
-      "name": "Detail preserved after color editing",
-      "definition": "Subtle details like fabric, texture, and dimension remain visible and intact after color editing.",
-      "guideline_quote": "Do make sure the subtle details like fabric, texture and dimension remain visible after color editing. Don't let opaque color overpower the details of the image.",
-      "importance": "must",
-      "must_pass": true,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Opaque color overpowers details; fabric, texture, or dimension are lost or obscured.",
-        "mostly_not": "Most details are obscured by color editing, with minor visible elements.",
-        "mixed": "Some details are preserved, others are obscured by color editing.",
-        "mostly_yes": "Most details are preserved, with minor loss due to color editing.",
-        "clearly_yes": "All subtle details like fabric, texture, and dimension are clearly visible after color editing."
-      }
-    },
-    {
-      "id": "clean_mask_edges",
-      "name": "Clean mask edges",
-      "definition": "No remnants of old colors or messy mask lines are visible, especially around edges like fingers or objects.",
-      "guideline_quote": "Don't leave remnants of old colors or messy mask lines, as seen around the fingers and edges of the mug.",
-      "importance": "must",
-      "must_pass": true,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Visible remnants of old colors or messy mask lines are present, especially around edges.",
-        "mostly_not": "Most edges are clean, but some minor mask lines or remnants are visible.",
-        "mixed": "Some edges are clean, others show mask lines or remnants.",
-        "mostly_yes": "Most edges are clean, with only minor imperfections.",
-        "clearly_yes": "All edges are clearly clean, with no mask lines or remnants visible."
-      }
-    },
-    {
-      "id": "no_illustration_overlaid_on_photo",
-      "name": "No illustration overlaid on photo",
-      "definition": "Illustration is not directly overlaid on the photograph; photography and illustration may coexist but not interact.",
-      "guideline_quote": "Choose photography when communicating credibility, accuracy, real-world connections, benefits of offerings or experiences, genuine human emotion and diversity. Photography and illustration may appear within the same experience, but must not be directly combined or interact. Don't overlay illustration on top of photos.",
-      "importance": "must",
-      "must_pass": true,
-      "applies_to": [
-        "all"
-      ],
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Illustration is clearly overlaid on the photo, interacting with or obscuring parts of the image.",
-        "mostly_not": "Most of the photo is clean, but minor illustration overlays are present.",
-        "mixed": "The image has both overlaid and non-overlaid illustration elements.",
-        "mostly_yes": "The photo is mostly free of illustration overlays, with minor exceptions.",
-        "clearly_yes": "No illustration is overlaid on the photo; photography and illustration are separate."
-      }
-    },
-    {
-      "id": "lifestyle_imagery_sparing_device_use",
-      "name": "Lifestyle imagery sparing device use",
-      "definition": "In lifestyle images, devices are used sparingly and not as the focus; avoid people smiling or laughing at phones or laptops.",
+      "id": "lifestyle_imagery_priority",
+      "name": "Lifestyle imagery priority",
+      "definition": "The image prioritizes authentic, real-life lifestyle moments, with device imagery used sparingly and not as the focus. Avoids overly posed pictures of people smiling or laughing at devices.",
       "guideline_quote": "Lifestyle: prioritize authentic, real-life imagery. Use device imagery as sparingly as possible in the spirit of humanity and simplicity. Avoid overly posed pictures, such as people smiling or laughing at phones or laptops.",
       "importance": "important",
       "must_pass": false,
-      "applies_to": [
-        "lifestyle"
-      ],
       "answer_type": "level5",
       "levels": {
-        "clearly_not": "Devices are prominently featured or people are posed smiling/laughing at devices.",
-        "mostly_not": "Devices are mostly avoided, but minor device use or posing is present.",
-        "mixed": "The image includes both sparing device use and some posed interaction with devices.",
-        "mostly_yes": "Devices are mostly avoided, with minimal or no interaction.",
-        "clearly_yes": "Devices are clearly used sparingly, with no posed interaction or focus."
+        "clearly_not": "The image heavily features devices as the focus, or shows people posed and smiling at screens.",
+        "mostly_not": "Device imagery is prominent or people are posed with devices, though some real-life context is present.",
+        "mixed": "The image includes both authentic lifestyle elements and device-focused or posed elements.",
+        "mostly_yes": "The image mostly avoids device focus and posed behavior, with lifestyle moments as primary.",
+        "clearly_yes": "The image clearly prioritizes authentic lifestyle moments with minimal or no device focus."
       }
     },
     {
-      "id": "portraiture_character_capture",
-      "name": "Portraiture character capture",
-      "definition": "The portrait captures the person’s character, unique personality, and perspective, with either direct eye contact or looking off-camera.",
+      "id": "portraiture_character_focus",
+      "name": "Portraiture character focus",
+      "definition": "The image celebrates a person’s character, unique personality, or perspective, with either direct eye contact or looking off-camera allowed.",
       "guideline_quote": "Portraiture: celebrate people and capture their character, unique personalities and perspectives. Looking off camera and direct eye contact are both allowed.",
       "importance": "important",
       "must_pass": false,
-      "applies_to": [
-        "portraiture"
-      ],
       "answer_type": "level5",
       "levels": {
-        "clearly_not": "The portrait lacks character; person appears generic or expressionless.",
-        "mostly_not": "The portrait mostly lacks character, with minor personality cues.",
-        "mixed": "The image shows some character and personality, but not fully captured.",
-        "mostly_yes": "The portrait mostly captures character and personality, with clear expression.",
-        "clearly_yes": "The portrait clearly captures the person’s character, personality, and perspective."
+        "clearly_not": "The image does not focus on a person’s character or personality; no eye contact or off-camera gaze is present.",
+        "mostly_not": "The person’s character is not clearly conveyed, or eye contact/off-camera gaze is ambiguous or absent.",
+        "mixed": "The image shows some character expression but is mixed with neutral or unengaging elements.",
+        "mostly_yes": "The image mostly conveys character or personality, with appropriate eye contact or off-camera gaze.",
+        "clearly_yes": "The image clearly captures the person’s character, personality, or perspective through expression or gaze."
       }
     },
     {
       "id": "still_life_realistic_styling",
       "name": "Still-life realistic styling",
-      "definition": "Still-life images show meaningful objects in realistic, imperfectly styled settings, avoiding overly perfect arrangements.",
+      "definition": "The image shows meaningful objects in realistic, imperfectly styled settings; both perfectly aligned and scuffed items are acceptable if style standards are met.",
       "guideline_quote": "Still-life: show meaningful objects in realistic settings with perfectly imperfect styling. A perfectly aligned shoe closet and scuffed shoes in a hallway can both be acceptable when style standards are met.",
       "importance": "important",
       "must_pass": false,
-      "applies_to": [
-        "still_life"
-      ],
       "answer_type": "level5",
       "levels": {
-        "clearly_not": "The still-life is overly perfect, staged, or lacks realism.",
-        "mostly_not": "The still-life is mostly unrealistic or overly styled, with minor realism.",
-        "mixed": "The image includes both realistic and overly perfect elements.",
-        "mostly_yes": "The still-life is mostly realistic and imperfectly styled.",
-        "clearly_yes": "The still-life is clearly realistic, with perfectly imperfect styling."
+        "clearly_not": "The image features objects in an unrealistically staged or overly perfect setting, lacking realism.",
+        "mostly_not": "The setting is mostly unrealistic or overly curated, with minimal realistic imperfections.",
+        "mixed": "The image includes both realistic and overly staged elements in the styling.",
+        "mostly_yes": "The image mostly features realistic, imperfect styling with meaningful objects.",
+        "clearly_yes": "The image clearly shows meaningful objects in a naturally imperfect, realistic setting."
       }
     },
     {
       "id": "environments_texture_storytelling",
       "name": "Environments texture storytelling",
-      "definition": "Environments add texture and storytelling, with wide views providing time and place, and close-ups providing depth and detail.",
+      "definition": "The image uses landscapes or interiors to add texture and storytelling, often supporting lifestyle or portrait images in travel, dining, or experiences. Wide views give time and place; close-ups give texture and depth.",
       "guideline_quote": "Environments: landscapes and interiors add texture and storytelling, often supporting lifestyle or portrait images in travel, dining and experiences. Wide views give time and place; close-up details give texture and depth. Architecture may hint at the shape language; never force it.",
       "importance": "important",
       "must_pass": false,
-      "applies_to": [
-        "environments"
-      ],
       "answer_type": "level5",
       "levels": {
-        "clearly_not": "The environment lacks texture or storytelling; wide views or close-ups are missing or ineffective.",
-        "mostly_not": "The environment mostly lacks texture or storytelling, with minor elements present.",
-        "mixed": "The image includes both textured and non-textured elements, with mixed storytelling.",
-        "mostly_yes": "The environment mostly adds texture and storytelling, with effective wide or close-up views.",
-        "clearly_yes": "The environment clearly adds texture and storytelling through effective wide and close-up views."
+        "clearly_not": "The environment adds no texture or storytelling; it is generic or irrelevant to the scene.",
+        "mostly_not": "The environment has minimal texture or storytelling value, with weak connection to the subject.",
+        "mixed": "The environment includes both relevant and irrelevant elements, with mixed storytelling impact.",
+        "mostly_yes": "The environment mostly adds texture and context, supporting the story or subject.",
+        "clearly_yes": "The environment clearly enhances storytelling with texture, time, place, or depth."
       }
     },
     {
-      "id": "products_lifestyle_or_isolated",
-      "name": "Products lifestyle or isolated",
-      "definition": "Product images are shown in well-staged lifestyle moments or isolated on white or shape backgrounds; avoid people staring at devices.",
+      "id": "products_authentic_transactional_or_isol",
+      "name": "Products authentic transactional or isolated",
+      "definition": "The image shows card products in well-staged, composed lifestyle images of authentic transactional moments, or isolated on white or shape backgrounds. Avoid people staring at devices in lifestyle images; digital products and UI should be shown with a human element (e.g., hand) when possible.",
       "guideline_quote": "Products: show card products in well-staged, composed lifestyle images of authentic transactional moments or isolated on white or shape backgrounds. Avoid people staring at devices in lifestyle images; show digital products and UI in isolated imagery with a human element, such as a hand, when possible.",
       "importance": "important",
       "must_pass": false,
-      "applies_to": [
-        "products"
-      ],
       "answer_type": "level5",
       "levels": {
-        "clearly_not": "Products are shown in poorly staged or non-lifestyle contexts, or people are staring at devices.",
-        "mostly_not": "Products are mostly shown in lifestyle or isolated settings, but with minor device-staring issues.",
-        "mixed": "The image includes both well-staged and poorly staged product presentations.",
-        "mostly_yes": "Products are mostly shown in well-staged lifestyle or isolated settings.",
-        "clearly_yes": "Products are clearly shown in well-staged lifestyle moments or isolated on white/shape backgrounds."
+        "clearly_not": "The product is shown in an inauthentic or poorly staged way, or people are staring at devices without human interaction.",
+        "mostly_not": "The product is mostly shown inauthentically or without human element, with minor improvements.",
+        "mixed": "The image includes both authentic and inauthentic product presentation or human interaction.",
+        "mostly_yes": "The product is mostly shown authentically or with a human element, in a well-composed setting.",
+        "clearly_yes": "The product is clearly shown in an authentic transactional moment or isolated with human element."
       }
     },
     {
-      "id": "texture_mood_complement",
-      "name": "Texture mood complement",
-      "definition": "Texture images communicate spirit, mood, or tone, and naturally reference or complement the brand color palette.",
+      "id": "texture_mood_complement_palette",
+      "name": "Texture mood complement palette",
+      "definition": "The image communicates spirit, mood, or tone rather than literal storytelling, and naturally references or complements the brand color palette.",
       "guideline_quote": "Texture: communicate spirit, mood or tone rather than literal storytelling; often a background for typography. Content should naturally reference or complement the color palette.",
       "importance": "important",
       "must_pass": false,
-      "applies_to": [
-        "texture"
-      ],
       "answer_type": "level5",
       "levels": {
-        "clearly_not": "The texture image lacks mood or tone, or does not complement the color palette.",
-        "mostly_not": "The texture mostly lacks mood or palette complementarity, with minor elements.",
-        "mixed": "The image includes both mood/tone and non-mood elements, or partial palette complementarity.",
-        "mostly_yes": "The texture mostly communicates mood/tone and complements the palette.",
-        "clearly_yes": "The texture clearly communicates spirit, mood, or tone and complements the color palette."
+        "clearly_not": "The image lacks mood or tone, or does not reference or complement the brand color palette.",
+        "mostly_not": "The image has minimal mood or tone, or only weakly references the palette.",
+        "mixed": "The image includes both mood/tone elements and elements that do not complement the palette.",
+        "mostly_yes": "The image mostly communicates mood or tone and complements the palette.",
+        "clearly_yes": "The image clearly communicates spirit, mood, or tone and naturally complements the brand palette."
+      }
+    },
+    {
+      "id": "natural_lighting_no_filters",
+      "name": "Natural lighting no filters",
+      "definition": "The image uses bright, natural, well-lit scenes with true, authentic lighting; no filters or harsh, unnatural lighting. Avoid dark shadows and maximize natural light.",
+      "guideline_quote": "Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters.",
+      "importance": "must",
+      "must_pass": true,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image is dark, uses filters, or has harsh, unnatural lighting.",
+        "mostly_not": "The image is mostly dark or uses unnatural lighting, with minor natural elements.",
+        "mixed": "The image includes both natural and unnatural lighting elements.",
+        "mostly_yes": "The image mostly uses natural, bright lighting with minimal unnatural effects.",
+        "clearly_yes": "The image clearly uses bright, natural, authentic lighting with no filters."
+      }
+    },
+    {
+      "id": "grid_framing_alignment",
+      "name": "Grid framing alignment",
+      "definition": "The image follows the brand's 2x grid, dividing space in divisions of two and aligning the image to the grid for a cohesive visual story.",
+      "guideline_quote": "Follow the brand's 2x grid to create a cohesive visual story. Divide the space in divisions of two and align the image to the grid.",
+      "importance": "important",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image is unbalanced, lacks alignment, or does not follow the 2x grid.",
+        "mostly_not": "The image is mostly unaligned or unbalanced, with minor grid adherence.",
+        "mixed": "The image shows both aligned and unaligned elements within the composition.",
+        "mostly_yes": "The image mostly follows the 2x grid with good alignment and balance.",
+        "clearly_yes": "The image clearly follows the 2x grid with strong alignment and visual cohesion."
+      }
+    },
+    {
+      "id": "clear_focal_point",
+      "name": "Clear focal point",
+      "definition": "The image establishes a clear focal point through framing, lighting, camera focus, and color; the focal point can be a coherent group or single subject.",
+      "guideline_quote": "Establish a clear focal point to bring clarity to the story or message; framing, lighting, camera focus and color all contribute.",
+      "importance": "must",
+      "must_pass": true,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image has no clear focal point; the viewer’s eye is drawn to multiple or ambiguous areas.",
+        "mostly_not": "The focal point is weak or ambiguous, with minor clarity issues.",
+        "mixed": "The image includes both clear and unclear focal elements.",
+        "mostly_yes": "The image mostly has a clear focal point, with minor distractions.",
+        "clearly_yes": "The image clearly establishes a single or coherent focal point that guides the viewer."
+      }
+    },
+    {
+      "id": "eye_level_perspective",
+      "name": "Eye-level perspective",
+      "definition": "The image uses an eye-level perspective that is easy to understand; odd or extreme angles muddy the story. Sweeping environmental shots should be close to eye level; aerial photos should be directly above.",
+      "guideline_quote": "Meet people at eye level. Odd or extreme angles muddy the story. Sweeping environmental shots should be as close to eye level as possible. Aerial photos should be directly above the subject or location.",
+      "importance": "important",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image uses extreme or odd angles that distort proportions or are hard to understand.",
+        "mostly_not": "The image mostly uses eye-level perspective but includes minor extreme angles.",
+        "mixed": "The image includes both eye-level and extreme/odd angles.",
+        "mostly_yes": "The image mostly uses eye-level perspective, with minor deviations.",
+        "clearly_yes": "The image clearly uses eye-level perspective, easy to understand and proportionally accurate."
+      }
+    },
+    {
+      "id": "depth_of_field_crisp_detail",
+      "name": "Depth of field crisp detail",
+      "definition": "The image has crisp detail and focus, with a little background blur acceptable; all elements should remain readable and recognizable.",
+      "guideline_quote": "Crisp detail and focus express a real, authentic personality. A little background blur is acceptable, but all elements should remain readable and recognizable.",
+      "importance": "important",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image has heavy or awkward shallow depth of field, making elements unreadable or unrecognizable.",
+        "mostly_not": "The image mostly has readable elements but includes some areas of heavy blur.",
+        "mixed": "The image includes both readable and blurred elements, with mixed clarity.",
+        "mostly_yes": "The image mostly maintains crisp detail and readability with minimal blur.",
+        "clearly_yes": "The image clearly has crisp detail and focus, with all elements readable and recognizable."
+      }
+    },
+    {
+      "id": "setting_open_airy_simple_details",
+      "name": "Setting open airy simple details",
+      "definition": "The image captures real moments with an open, airy, easy-to-understand setting; details should add to the story without overcomplicating the message. Avoid clutter or crowded feel.",
+      "guideline_quote": "Capture real moments. The setting around people should be open, easy to understand and thoughtfully styled. Details should add to the story without overcomplicating the message.",
+      "importance": "important",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The setting is cluttered, crowded, or hard to understand, with unrelated or overcomplicated details.",
+        "mostly_not": "The setting is mostly cluttered or complex, with minor open/airy elements.",
+        "mixed": "The image includes both open/airy and cluttered elements in the setting.",
+        "mostly_yes": "The setting is mostly open and airy, with simple, story-enhancing details.",
+        "clearly_yes": "The image clearly features an open, airy, easy-to-understand setting with thoughtful, simple details."
+      }
+    },
+    {
+      "id": "personal_identity_genuine_details",
+      "name": "Personal identity genuine details",
+      "definition": "The image includes visible styling and expression (clothing, accessories, posture, facial expressions, home decor) that reflect a genuine sense of personal identity and values, adding authenticity.",
+      "guideline_quote": "Clothing, accessories, posture, facial expressions and home decor tell a story. Look for genuine details and style choices reflecting a strong sense of personal identity; showing who a person is and what they value adds complexity and authenticity.",
+      "importance": "nice_to_have",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image lacks any visible styling or expression that reflects personal identity.",
+        "mostly_not": "The image includes minimal or generic styling, with little personal identity shown.",
+        "mixed": "The image includes both generic and genuine details reflecting personal identity.",
+        "mostly_yes": "The image mostly includes genuine details that reflect personal identity and values.",
+        "clearly_yes": "The image clearly shows genuine styling and expression reflecting personal identity."
+      }
+    },
+    {
+      "id": "shapes_natural_integration",
+      "name": "Shapes natural integration",
+      "definition": "The image includes shapes that are integrated naturally and purposefully through environments or props; shapes are optional and not attempted with stock photos.",
+      "guideline_quote": "Shapes can connect photography to graphic elements. They are optional, should not be attempted with stock, and are welcome in custom shoots when integrated naturally and purposefully through environments or props.",
+      "importance": "nice_to_have",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image includes shapes that are forced, unnatural, or not integrated into the scene.",
+        "mostly_not": "The image includes shapes with minimal natural integration or purpose.",
+        "mixed": "The image includes both naturally integrated and forced or irrelevant shapes.",
+        "mostly_yes": "The image mostly integrates shapes naturally and purposefully into the environment or props.",
+        "clearly_yes": "The image clearly features shapes that are naturally and purposefully integrated into the scene."
+      }
+    },
+    {
+      "id": "color_palette_compliance",
+      "name": "Color palette compliance",
+      "definition": "The image incorporates brand palette colors in a simple, refined, subtle, and deliberate way; avoids off-brand or overly saturated colors.",
+      "guideline_quote": "Use the palette to build consistency, with a simple, refined, subtle and deliberate approach. Do use images that incorporate palette colors. Don't use images that feature noticeably off-brand or overly saturated colors.",
+      "importance": "important",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image features off-brand, overly saturated, or jarring colors that contradict the palette.",
+        "mostly_not": "The image mostly uses off-brand or oversaturated colors, with minor palette compliance.",
+        "mixed": "The image includes both palette-compliant and off-brand color elements.",
+        "mostly_yes": "The image mostly uses palette-compliant colors in a subtle, refined way.",
+        "clearly_yes": "The image clearly uses brand palette colors in a simple, refined, and deliberate manner."
+      }
+    },
+    {
+      "id": "color_harmony_and_contrast",
+      "name": "Color harmony and contrast",
+      "definition": "The image uses color as a hierarchy element to create dimension, contrast, and focal points; avoids oversimplifying the palette or using clashing, jarring combinations.",
+      "guideline_quote": "Do consider color as a hierarchy element and use it to create dimension, contrast and a focal point to guide the viewer's eye around the composition. Don't oversimplify the color palette. Contrast adds energy and dimension to an image. Don't choose colors that clash or don't feel consistent with the overall color scheme of a piece. Don't use too many colors or jarring color combinations.",
+      "importance": "important",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image uses clashing, jarring, or oversimplified colors with no harmony or contrast.",
+        "mostly_not": "The image mostly lacks harmony or contrast, with minor color hierarchy.",
+        "mixed": "The image includes both harmonious and clashing color elements.",
+        "mostly_yes": "The image mostly uses color for harmony, contrast, and hierarchy.",
+        "clearly_yes": "The image clearly uses color to create harmony, contrast, and visual hierarchy."
+      }
+    },
+    {
+      "id": "color_rhythm_across_campaign",
+      "name": "Color rhythm across campaign",
+      "definition": "The image contributes to color rhythm and repetition across a campaign by holistically applying the palette, including both focal points and unexpected moments.",
+      "guideline_quote": "Do create rhythm and repetition through color across campaign imagery by holistically applying the color palette throughout a campaign, as well as applying colors to both focal points and unexpected moments throughout. Don't lean heavily into a single color across a campaign. Color isn't a distinctive asset for our brand, so it will feel forced, expected and stagnant.",
+      "importance": "important",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image uses a single color heavily or lacks any connection to campaign color rhythm.",
+        "mostly_not": "The image mostly lacks color rhythm or campaign integration, with minor palette application.",
+        "mixed": "The image includes both campaign-consistent and inconsistent color elements.",
+        "mostly_yes": "The image mostly contributes to color rhythm and campaign consistency.",
+        "clearly_yes": "The image clearly contributes to color rhythm and repetition across the campaign."
+      }
+    },
+    {
+      "id": "natural_color_editing",
+      "name": "Natural color editing",
+      "definition": "The image has been color-edited to complement the brand palette, with natural, not forced, overdone, or overcomplicated application; lighting effects are considered, and slight adjustments are acceptable.",
+      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated. Do consider the lighting of the image and the effect that will have on the color. It's ok to go slightly darker or lighter than the actual color to create a natural appearance. Don't force an unnatural application of a brand color.",
+      "importance": "important",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The color editing is forced, unnatural, overdone, or overcomplicated.",
+        "mostly_not": "The editing is mostly unnatural or overdone, with minor natural elements.",
+        "mixed": "The image includes both natural and unnatural color editing elements.",
+        "mostly_yes": "The image mostly features natural, subtle color editing that complements the palette.",
+        "clearly_yes": "The image clearly shows natural, well-executed color editing that complements the brand palette."
+      }
+    },
+    {
+      "id": "detail_preserved_after_color_edit",
+      "name": "Detail preserved after color edit",
+      "definition": "The image maintains visible subtle details like fabric, texture, and dimension after color editing; opaque color does not overpower details.",
+      "guideline_quote": "Do make sure the subtle details like fabric, texture and dimension remain visible after color editing. Don't let opaque color overpower the details of the image.",
+      "importance": "must",
+      "must_pass": true,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "Opaque color or editing has obscured or destroyed visible details like texture or fabric.",
+        "mostly_not": "Most details are obscured or lost due to color editing, with minor preservation.",
+        "mixed": "The image includes both preserved and obscured details after editing.",
+        "mostly_yes": "Most details are preserved, with minor loss due to color editing.",
+        "clearly_yes": "All subtle details like fabric, texture, and dimension remain clearly visible after editing."
+      }
+    },
+    {
+      "id": "clean_mask_edges",
+      "name": "Clean mask edges",
+      "definition": "The image has no remnants of old colors or messy mask lines, especially around edges like fingers or objects.",
+      "guideline_quote": "Don't leave remnants of old colors or messy mask lines, as seen around the fingers and edges of the mug.",
+      "importance": "must",
+      "must_pass": true,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image clearly shows messy mask lines or remnants of old colors, especially around edges.",
+        "mostly_not": "Most edges are clean, but some minor mask remnants or old color traces are visible.",
+        "mixed": "The image includes both clean and messy mask edges.",
+        "mostly_yes": "The image mostly has clean mask edges, with minor imperfections.",
+        "clearly_yes": "The image clearly has no mask lines or old color remnants; all edges are clean."
+      }
+    },
+    {
+      "id": "no_illustration_overlaid",
+      "name": "No illustration overlaid",
+      "definition": "The image does not have illustration overlaid on the photo; photography and illustration may appear in the same experience but must not be directly combined or interact.",
+      "guideline_quote": "Choose photography when communicating credibility, accuracy, real-world connections, benefits of offerings or experiences, genuine human emotion and diversity. Photography and illustration may appear within the same experience, but must not be directly combined or interact. Don't overlay illustration on top of photos.",
+      "importance": "must",
+      "must_pass": true,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "Illustration is clearly overlaid on the photo, interacting or combining with it.",
+        "mostly_not": "The image mostly avoids overlay, but minor illustration elements are present on the photo.",
+        "mixed": "The image includes both overlaid and non-overlaid illustration elements.",
+        "mostly_yes": "The image mostly avoids illustration overlay, with minor exceptions.",
+        "clearly_yes": "The image clearly has no illustration overlaid on the photo."
+      }
+    },
+    {
+      "id": "live_events_exception_context",
+      "name": "Live events exception context",
+      "definition": "The image may be from a live event, which allows exceptions for lighting and perspective due to spontaneous events and staging limits; context about the event should be supplied by the analyst.",
+      "guideline_quote": "Live events can require exceptions, especially lighting and perspective, due to spontaneous events and staging limits. Plan opportunities to match the style and select images that fit as closely as possible; consult Enterprise Brand Design Systems.",
+      "importance": "nice_to_have",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image is not from a live event and does not qualify for exceptions.",
+        "mostly_not": "The image is likely not from a live event, or context is insufficient to confirm.",
+        "mixed": "The image may be from a live event, but context is ambiguous or incomplete.",
+        "mostly_yes": "The image is likely from a live event, with context supporting possible exceptions.",
+        "clearly_yes": "The image is clearly from a live event, with context confirming exceptions for lighting/perspective."
+      }
+    },
+    {
+      "id": "sourcing_vendors_keywords",
+      "name": "Sourcing vendors keywords",
+      "definition": "The image may have been sourced from the Brand Image Gallery, Adobe Stock, Getty, or custom shoots; favorite search keywords include Authentic, Aesthetic, Carefree, Bright, Boho, Natural, Genuine, Family, Premium, Minimalist, Lifestyle, Casual, Candid.",
+      "guideline_quote": "The portal lists the licensed Brand Image Gallery, Adobe Stock under relevant Creative Cloud/application licensing, Getty for the Brand Creative team under the internal guide, and custom shoots arranged with the BAR team. Favorite search keywords: Authentic, Aesthetic, Carefree, Bright, Boho, Natural, Genuine, Family, Premium, Minimalist, Lifestyle, Casual, Candid.",
+      "importance": "nice_to_have",
+      "must_pass": false,
+      "answer_type": "level5",
+      "levels": {
+        "clearly_not": "The image is clearly not from any listed source or does not match any keyword.",
+        "mostly_not": "The image is likely not from a listed source or matches few keywords.",
+        "mixed": "The image may be from a listed source or matches some keywords, but context is unclear.",
+        "mostly_yes": "The image is likely from a listed source or matches most keywords.",
+        "clearly_yes": "The image is clearly from a listed source or matches all relevant keywords."
       }
     }
   ],
@@ -452,10 +418,16 @@
       "guideline_quote": "Lifestyle: prioritize authentic, real-life imagery. Use device imagery as sparingly as possible in the spirit of humanity and simplicity. Avoid overly posed pictures, such as people smiling or laughing at phones or laptops."
     },
     {
-      "id": "vibrant_vs_dull",
-      "positive_word": "vibrant",
-      "opposite_word": "dull",
-      "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
+      "id": "simple_vs_complex",
+      "positive_word": "simple",
+      "opposite_word": "complex",
+      "guideline_quote": "Do use photos with thoughtful, simple details. Don't use photos with unrelated details or complex styling."
+    },
+    {
+      "id": "bright_vs_dark",
+      "positive_word": "bright",
+      "opposite_word": "dark",
+      "guideline_quote": "Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters."
     },
     {
       "id": "cinematic_vs_flat",
@@ -464,32 +436,17 @@
       "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
     },
     {
-      "id": "minimalist_vs_cluttered",
-      "positive_word": "minimalist",
-      "opposite_word": "cluttered",
-      "guideline_quote": "Don't feature environments with unnecessary clutter or a crowded feel. Do use photos with thoughtful, simple details."
-    },
-    {
-      "id": "genuine_vs_posed",
+      "id": "genuine_vs_forced",
       "positive_word": "genuine",
-      "opposite_word": "posed",
+      "opposite_word": "forced",
       "guideline_quote": "Clothing, accessories, posture, facial expressions and home decor tell a story. Look for genuine details and style choices reflecting a strong sense of personal identity; showing who a person is and what they value adds complexity and authenticity."
     },
     {
-      "id": "coherent_vs_disjointed",
-      "positive_word": "coherent",
+      "id": "cohesive_vs_disjointed",
+      "positive_word": "cohesive",
       "opposite_word": "disjointed",
-      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment."
+      "guideline_quote": "Follow the brand's 2x grid to create a cohesive visual story. Divide the space in divisions of two and align the image to the grid."
     }
   ],
-  "not_compiled": [
-    {
-      "guideline_quote": "Live events can require exceptions, especially lighting and perspective, due to spontaneous events and staging limits. Plan opportunities to match the style and select images that fit as closely as possible; consult Enterprise Brand Design Systems.",
-      "reason": "Cannot be judged from a single image; requires context about event and planning."
-    },
-    {
-      "guideline_quote": "The portal lists the licensed Brand Image Gallery, Adobe Stock under relevant Creative Cloud/application licensing, Getty for the Brand Creative team under the internal guide, and custom shoots arranged with the BAR team. Favorite search keywords: Authentic, Aesthetic, Carefree, Bright, Boho, Natural, Genuine, Family, Premium, Minimalist, Lifestyle, Casual, Candid.",
-      "reason": "Refers to sourcing and search terms, not visual characteristics of a single image."
-    }
-  ]
+  "not_compiled": []
 }
