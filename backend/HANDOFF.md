@@ -14,37 +14,38 @@ building on the backend. For how to run it, see `backend/README.md`.
 | Local Postgres, Redis, MinIO | Compose file at `infra/docker/compose.yaml`. |
 | Stub endpoints for the frontend | Done. 18 paths, listed below. |
 | 2.8 Logging and readiness | Done. Every log line is JSON with a request ID. Every request gets one summary line. Passwords and tokens are hidden. New `GET /api/v1/ready` checks the database. The final endpoint review happens once the endpoints have real logic. | 
-Not done yet: real authentication (tier B: backlog 3.2 and 3.5) and all real
-endpoint logic. See "What is not built".
+| Access requests | Done. People can ask for an account from the login page. An admin approves or rejects it in the app. Approving makes a normal user with the password they picked. The admin never sees it. No email. |
 
-## Important: the endpoints return fake data
+Sign-in, bootstrap, CSRF checks, session rotation, sign-in rate limits, user
+management and access requests now use real accounts. This integration does
+not complete the separate backlog 3.2 and 3.5 work.
 
-Every endpoint below returns **fixed fake data** and does not read or write the
-database. An upload returns new IDs but stores nothing. The shapes come from the
-real serializers, so the contract should not change much when the logic is
+## Remaining stub endpoints
+
+The submission, analysis, review-queue and history endpoints below return
+**fixed fake data** and do not read or write the database. An upload returns new
+IDs but stores nothing. The shapes come from the real serializers, so the
+contract should not change much when the logic is
 filled in. The fake data lives in `shared/stubs.py`.
 
-The one real part is the sign-in plumbing: real session cookies and real CSRF
-checks, so the frontend's protected-route handling will keep working when real
-auth replaces the stub.
+Authentication, user management and access requests use the real `User` table.
+Login enforces CSRF before authenticating, rotates the session on success, and
+rate-limits failed attempts. See `docs/API_CONTRACT.md` for the limits.
 
 ## Quick start for the frontend
 
 1. Start the backend (see `backend/README.md`). API base: `http://localhost:8000/api/v1`.
 2. Interactive docs and the full contract: `http://localhost:8000/api/docs`
    (raw schema at `/api/schema`). Generate types from the schema if you like.
-3. Demo accounts (password `password` for both):
-   - `user@example.com` (role `user`)
-   - `admin@example.com` (role `admin`)
+3. Create the first admin with `uv run python manage.py bootstrap_admin`.
+   There are no built-in demo accounts. Admins can create or approve users.
 4. Call `GET /auth/session` first. It returns 401 when signed out, but it also
    sets the `csrftoken` cookie.
 5. Send credentials with every request (`credentials: "include"`) and send the
    cookie value back as the `X-CSRFToken` header on every POST, PATCH and
-   other state-changing request, once signed in.
+   other state-changing request, including login.
 
-CORS and a Vite dev proxy are **not configured yet**. The simplest fix is to
-proxy `/api` to `localhost:8000` in `vite.config`. Tell me if you would rather
-have CORS added on the backend.
+The Vite dev proxy sends `/api` to `localhost:8000`. See `frontend/README.md`.
 
 ## Response shapes
 
@@ -83,7 +84,18 @@ means the `admin` role (a regular user gets 403).
 | `PATCH /users/{id}` | admin | Body `{role?, status?}`. Use `status: "deactivated"` to deactivate. |
 | `POST /users/{id}/password-reset` | admin | 204. |
 
+### Access requests
+
+| Method and path | Who | What it does |
+| --- | --- | --- |
+| `POST /access-requests` | anyone | Ask for an account. Send `{email, username, password, reason}`. |
+| `GET /access-requests` | admin | See waiting requests. `?status=approved` or `?status=rejected` for old ones. |
+| `POST /access-requests/{id}/approve` | admin | Say yes. Makes the account. |
+| `POST /access-requests/{id}/reject` | admin | Say no. No account is made. |
 ### Guidelines
+
+These now use the database. See `docs/API_CONTRACT.md` for fresh-database
+behavior.
 
 | Method and path | Access | Notes |
 | --- | --- | --- |
@@ -123,16 +135,12 @@ four characteristics in a result are `lighting`, `color_balance`,
 
 ## What is not built
 
-- Real authentication against the `User` table (tier B, next).
+- The remaining, separate backlog 3.2 and 3.5 work.
 - Review decision endpoints (`POST /analysis-runs/{id}/review-events`), retry,
   reanalyze, chat, batches, deletion and audit. They are outside Sprint 1 scope
   and are not in the schema.
-- Celery workers and queues (Alejandro, 2.6), CI (Samir, 2.7), readiness
-  checks and structured logging (Sreeram, 2.8).
-- CORS or a Vite proxy.
-- - Celery workers and queues (Alejandro, 2.6) and CI (Samir, 2.7). Once 2.6
-  lands, `/ready` will also check Redis and file storage, and Celery tasks will
-  carry the request ID too.
+- Redis and file-storage readiness checks. `/ready` currently checks only the
+  database. Celery queues, CI, structured logging and the Vite proxy exist.
 
 ## Decisions worth knowing
 

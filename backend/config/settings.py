@@ -109,6 +109,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
     },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
@@ -218,6 +219,19 @@ LOGIN_THROTTLE = {
     "max_failures_per_ip": env.login_max_failures_per_ip,
     "window_seconds": env.login_failure_window_seconds,
 }
+
+# The session is an opaque server-side id sent only in this cookie. It is HttpOnly
+# (scripts cannot read it) and Secure outside local development. SameSite=Lax keeps
+# it off cross-site POSTs; CSRF checks cover the rest. The lifetime is absolute, not
+# extended by activity.
+SESSION_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = env.session_lifetime_seconds
+SESSION_SAVE_EVERY_REQUEST = False
+# The CSRF cookie must stay readable by the frontend, which echoes it as X-CSRFToken.
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = "Lax"
 
 AUTH_USER_MODEL = "accounts.User"
 

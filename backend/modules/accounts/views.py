@@ -2,17 +2,24 @@ import uuid
 from datetime import UTC, datetime
 
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, logout
+from django.db import IntegrityError
 from django.middleware.csrf import get_token
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from modules.accounts import services
+from modules.accounts.models import AccessRequest, User
 from modules.accounts.serializers import (
+    AccessRequestCreateSerializer,
+    AccessRequestSerializer,
     LoginSerializer,
+    PasswordResetSerializer,
     SessionSerializer,
     UserCreateSerializer,
     UserSerializer,
@@ -20,6 +27,7 @@ from modules.accounts.serializers import (
 )
 from shared import stubs
 from shared.api.auth import CsrfOnlyAuthentication, IsAdminRole
+from shared.api.auth import CsrfOnlyAuthentication, IsAdminRole, IsAdminRoleForUnsafeMethods
 from shared.api.exceptions import InvalidCredentials
 from shared.api.login_throttle import LoginThrottle
 
@@ -43,10 +51,13 @@ class LoginView(APIView):
             request._request, username=email, password=data.validated_data["password"]
         )
         if user is None:
-            throttle.record_failure()
+            try:
+                throttle.check_ip()  # a busy shared address never blocks a correct password
+            finally:
+                throttle.record_failure()
             raise InvalidCredentials()
         throttle.clear()
-        login(request._request, user)  # rotates the session key
+        services.sign_in(request._request, user)
         return Response(SessionSerializer({"user": user}).data)
 
 
@@ -69,27 +80,22 @@ class SessionView(APIView):
 
 class UserListCreateView(ListAPIView):
     serializer_class = UserSerializer
+    permission_classes = [IsAdminRoleForUnsafeMethods]
 
     def get_queryset(self):
-        return stubs.USERS
-
-    def get_permissions(self):
-        return [IsAdminRole()] if self.request.method == "POST" else super().get_permissions()
+        return User.objects.order_by("created_at")
 
     @extend_schema(request=UserCreateSerializer, responses={201: UserSerializer})
     def post(self, request):
         data = UserCreateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        new = {
-            "id": uuid.uuid4(),
-            "email": data.validated_data["email"].lower(),
-            "username": data.validated_data["username"],
-            "role": data.validated_data["role"],
-            "status": "active",
-            "created_at": datetime.now(UTC),
-            "deactivated_at": None,
-        }
-        return Response(UserSerializer(new).data, status=status.HTTP_201_CREATED)
+        try:
+            user = services.create_user(**data.validated_data)
+        except IntegrityError as exc:  # two admins creating the same user at once
+            raise ValidationError(
+                {"email": ["A user with this email or username exists."]}
+            ) from exc
+        return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
 class UserDetailView(APIView):
@@ -97,22 +103,78 @@ class UserDetailView(APIView):
 
     @extend_schema(request=UserUpdateSerializer, responses=UserSerializer)
     def patch(self, request, user_id):
-        account = next((u for u in stubs.USERS if u["id"] == user_id), None)
-        if account is None:
-            raise NotFound()
+        _get_user_or_404(user_id)
         data = UserUpdateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        updated = {**account, **data.validated_data}
-        if updated["status"] == "deactivated":
-            updated["deactivated_at"] = datetime.now(UTC)
-        return Response(UserSerializer(updated).data)
+        user = services.update_user(user_id, **data.validated_data)
+        return Response(UserSerializer(user).data)
 
 
 class UserPasswordResetView(APIView):
     permission_classes = [IsAdminRole]
 
-    @extend_schema(request=None, responses={204: None})
+    @extend_schema(request=PasswordResetSerializer, responses={204: None})
     def post(self, request, user_id):
-        if not any(u["id"] == user_id for u in stubs.USERS):
-            raise NotFound()
+        _get_user_or_404(user_id)
+        data = PasswordResetSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.reset_password(user_id, password=data.validated_data["password"])
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AccessRequestListCreateView(ListAPIView):
+    serializer_class = AccessRequestSerializer
+
+    def get_permissions(self):
+        # Anyone can send a request. Only admins can see the list.
+        return [AllowAny()] if self.request.method == "POST" else [IsAdminRole()]
+
+    def get_queryset(self):
+        wanted = self.request.query_params.get("status", AccessRequest.Status.PENDING)
+        return AccessRequest.objects.filter(status=wanted).order_by("created_at")
+
+    @extend_schema(
+        request=AccessRequestCreateSerializer, responses={201: AccessRequestSerializer}, auth=[]
+    )
+    def post(self, request):
+        data = AccessRequestCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            access = services.submit_access_request(**data.validated_data)
+        except IntegrityError as exc:  # the same email sent twice at the same moment
+            raise ValidationError(
+                {"email": ["A request for this email is already waiting for an admin."]}
+            ) from exc
+        return Response(AccessRequestSerializer(access).data, status=status.HTTP_201_CREATED)
+
+
+class AccessRequestApproveView(APIView):
+    permission_classes = [IsAdminRole]
+
+    @extend_schema(request=None, responses={201: UserSerializer})
+    def post(self, request, request_id):
+        _get_access_request_or_404(request_id)
+        user = services.approve_access_request(request_id, admin=request.user)
+        return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+class AccessRequestRejectView(APIView):
+    permission_classes = [IsAdminRole]
+
+    @extend_schema(request=None, responses=AccessRequestSerializer)
+    def post(self, request, request_id):
+        _get_access_request_or_404(request_id)
+        access = services.reject_access_request(request_id, admin=request.user)
+        return Response(AccessRequestSerializer(access).data)
+
+
+def _get_access_request_or_404(request_id):
+    if not AccessRequest.objects.filter(pk=request_id).exists():
+        raise NotFound()
+
+
+def _get_user_or_404(user_id):
+    user = User.objects.filter(pk=user_id).first()
+    if user is None:
+        raise NotFound()
+    return user

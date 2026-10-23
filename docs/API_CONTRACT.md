@@ -112,8 +112,8 @@ Sign-in is real: `/auth/login`, `/auth/logout` and `/auth/session` use the
 Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
 the `X-CSRFToken` header on state-changing requests.
 
-Stubbed now: users, guideline read/save/activate, submissions (upload,
-list, detail, runs, download), analysis runs, `review-queue` and `history`.
+Stubbed now: submissions (upload, list, detail, runs, download), analysis
+runs, `review-queue` and `history`.
 Upload and submission creation are combined in `POST /submissions` (multipart
 `file`); there is no separate `/uploads` yet. Not stubbed: batches, chat,
 deletion, audit, reanalyze, retry and review events.
@@ -134,15 +134,33 @@ Sign-in safeguards:
   state-changing request. Call `GET /auth/session` first to receive the cookie
   and send it back as `X-CSRFToken`. A missing or wrong token returns 403
   `FORBIDDEN`.
-- A successful sign-in issues a new session id; the previous one stops working.
+- Every successful sign-in issues a new session id and the previous one stops
+  working, including when the user was already signed in on that session.
+- The session id travels only in the `sessionid` cookie: `HttpOnly`,
+  `SameSite=Lax`, and `Secure` whenever `DEBUG` is false (local development over
+  plain `http://localhost` sets `DEBUG=true`). The cookie and the server-side
+  session last `SESSION_LIFETIME_SECONDS` (default 8 hours) from sign-in; activity
+  does not extend them. `POST /auth/logout` deletes the server-side session and
+  the cookie, answers 204, and the old id stops working.
 - Failed sign-ins are counted in Redis per email + client IP (default 5) and per
-  client IP (default 20) in a 15 minute window. Over a limit, sign-in returns
-  429 `RATE_LIMITED` with a `Retry-After` header, even for a correct password.
+  client IP (default 20) in a 15 minute window. Over the email + IP limit,
+  sign-in returns 429 `RATE_LIMITED` with a `Retry-After` header, even for a
+  correct password. Over the per-IP limit, a wrong password returns 429 instead
+  of 401, but a correct password still signs in, because behind a reverse proxy
+  every browser shares one address and blocking it would lock everyone out.
   The response is identical for existing and unknown emails. A successful
   sign-in resets the email + IP counter. Limits are set by
   `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_IP` and
   `LOGIN_FAILURE_WINDOW_SECONDS`. If Redis is unreachable the limiter allows
   the attempt and logs a warning.
+
+Permissions are enforced in the API on every route. A missing or expired session
+returns 401 `UNAUTHENTICATED`; a signed-in user calling an admin-only route gets
+403 `FORBIDDEN`. Roles and account status are read on every request, so a
+deactivated user or a demoted admin loses access immediately. Only health,
+readiness, sign-in and `POST /access-requests` are public; every other route
+needs a session. `backend/tests/test_permissions.py` lists the rule for each route
+and fails when a route has none.
 
 ### Users: admin only where mutating
 
@@ -163,6 +181,35 @@ Sign-in safeguards:
 
 Temporary test resources must not enter ordinary submission or history lists
 and may be held only for the editor session.
+
+Guideline reads, saves, and activations use the database. All reads require a
+session; writes require an active admin. Responses retain the version fields
+`id`, `sequence`, `markdown`, `contract_version`, `content_hash`, `created_by`
+(username), `created_at`, and `is_active`. Lists are paginated, newest sequence
+first. `is_active` derives from the singleton pointer, not a mutable flag on
+historical versions.
+
+`POST /guidelines/versions` accepts `markdown` and `expected_sequence` (the
+active version loaded by the editor). It creates and activates a new version
+in one transaction and returns `201`. A stale sequence returns `409` with
+`GUIDELINE_CONFLICT`, creating neither a version nor an activation. Markdown
+must be nonblank; its exact whitespace is preserved and its UTF-8 bytes are
+SHA-256 hashed. Contract version remains `1`; grammar validation is deferred.
+New sequences increase beyond all saved versions, including after reactivation.
+
+On a fresh database, the active read returns `404` and the version list is
+empty. The guidelines page treats that `404` as "no guideline yet", and an
+admin creates the first version from the editor with `expected_sequence: 0`.
+The first save creates the singleton pointer atomically. Later saves and
+activations lock that row, so only one version is active after each committed
+write.
+
+`POST /guidelines/versions/{id}/activate` needs no body and returns `200` with
+the activated version. It changes only the active pointer and appends a
+`GuidelineActivation` recording the previous version and actor. Saved content,
+hashes, and creation metadata remain unchanged. Unknown IDs return `404`.
+General administrative audit events and additional rollback concurrency
+protection are separate backlog items.
 
 ### Upload and live submission
 
@@ -249,3 +296,47 @@ Future machine clients may reuse selected `/api/v1` domain capabilities with
 scoped service credentials. That work requires stable integration
 documentation, rate limits, and idempotency keys. It must not create a second
 analysis implementation. No service credentials are implemented for the MVP.
+
+### Users
+
+These work on the real users table, as do sign-in and session authentication.
+
+- `GET /users`: any signed-in person can see the list of users. Passwords are
+  never included.
+- `POST /users`: admin only. Makes a new account.
+  Send `{email, username, password, role}`. Role is optional and defaults to
+  `user`.
+  - The email can't already be used (capital letters don't matter).
+  - The username can't already be used.
+  - The password needs 10 or more characters and can't be too simple (like
+    all numbers or a common password).
+  - If something is wrong, you get a 400 error saying which field.
+- `PATCH /users/{id}`: admin only. Change someone's role or turn their account
+  off and on. Send `{role}` and/or `{status}`.
+  - Turning an account off (`"deactivated"`) also signs them out everywhere.
+  - You can't remove the last admin. You get a 409 `LAST_ADMIN` error.
+- `POST /users/{id}/password-reset`: admin only. Sets a new password for
+  someone. Send `{password}`. There is no email, so the admin tells the person
+  their new password. This also signs them out everywhere.
+
+### Access requests
+
+People without an account can ask for one. The account is only made if an
+admin says yes. There is no email. Admins see the requests in the app.
+
+- `POST /access-requests`: anyone, no sign-in needed. Send
+  `{email, username, password, reason}`.
+  - Same email, username and password rules as making a user.
+  - One waiting request per email.
+  - If the email or username already has an account, you get a 400 error.
+- `GET /access-requests`: admin only. Shows the requests that are waiting,
+  oldest first. Add `?status=approved` or `?status=rejected` to see old ones.
+- `POST /access-requests/{id}/approve`: admin only. Makes a normal user
+  account with the password the person picked. If someone already made that
+  account in the meantime, you get a 409 `ACCOUNT_EXISTS` error.
+- `POST /access-requests/{id}/reject`: admin only. Says no. No account is
+  made, and the person can ask again later.
+- Each request can only be decided once. Trying again gives a 409
+  `REQUEST_DECIDED` error.
+- The password is scrambled (hashed) as soon as it arrives. Admins never see
+  it. After the request is decided, we delete the scrambled copy too.

@@ -1,58 +1,44 @@
-from datetime import UTC, datetime
-from uuid import uuid4
-
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.exceptions import NotFound
 from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from modules.guidelines import services
 from modules.guidelines.serializers import GuidelineSaveSerializer, GuidelineVersionSerializer
 from shared import stubs
 from shared.api.auth import IsAdminRole
 from shared.api.exceptions import Conflict
+from shared.api.auth import IsAdminRole, IsAdminRoleForUnsafeMethods
 
 
 class ActiveGuidelineView(APIView):
     @extend_schema(responses=GuidelineVersionSerializer)
     def get(self, request):
-        return Response(GuidelineVersionSerializer(stubs.GUIDELINE).data)
+        return Response(GuidelineVersionSerializer(services.active_version()).data)
 
 
 class GuidelineVersionListCreateView(ListAPIView):
     serializer_class = GuidelineVersionSerializer
+    permission_classes = [IsAdminRoleForUnsafeMethods]
 
     def get_queryset(self):
-        return [stubs.GUIDELINE]
-
-    def get_permissions(self):
-        return [IsAdminRole()] if self.request.method == "POST" else super().get_permissions()
+        return services.versions()
 
     @extend_schema(request=GuidelineSaveSerializer, responses={201: GuidelineVersionSerializer})
     def post(self, request):
         data = GuidelineSaveSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        if data.validated_data["expected_sequence"] != stubs.GUIDELINE["sequence"]:
-            raise Conflict("GUIDELINE_CONFLICT", "The guideline changed after you opened it.")
-        new = {
-            **stubs.GUIDELINE,
-            "id": uuid4(),
-            "sequence": stubs.GUIDELINE["sequence"] + 1,
-            "markdown": data.validated_data["markdown"],
-            "created_by": request.user.username,
-            "created_at": datetime.now(UTC),
-            "is_active": True,
-        }
-        return Response(GuidelineVersionSerializer(new).data, status=status.HTTP_201_CREATED)
+        version = services.save_version(**data.validated_data, actor=request.user)
+        return Response(GuidelineVersionSerializer(version).data, status=status.HTTP_201_CREATED)
 
 
 class GuidelineVersionDetailView(APIView):
     @extend_schema(responses=GuidelineVersionSerializer)
     def get(self, request, version_id):
-        if version_id != stubs.GUIDELINE_ID:
-            raise NotFound()
-        return Response(GuidelineVersionSerializer(stubs.GUIDELINE).data)
+        version = get_object_or_404(services.versions(), pk=version_id)
+        return Response(GuidelineVersionSerializer(version).data)
 
 
 class GuidelineActivateView(APIView):
@@ -60,6 +46,5 @@ class GuidelineActivateView(APIView):
 
     @extend_schema(request=None, responses=GuidelineVersionSerializer)
     def post(self, request, version_id):
-        if version_id != stubs.GUIDELINE_ID:
-            raise NotFound()
-        return Response(GuidelineVersionSerializer(stubs.GUIDELINE).data)
+        version = services.activate_version(version_id, actor=request.user)
+        return Response(GuidelineVersionSerializer(version).data)

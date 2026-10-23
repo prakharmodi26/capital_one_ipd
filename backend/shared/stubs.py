@@ -9,10 +9,6 @@ import base64
 import uuid
 from datetime import UTC, datetime
 
-DEMO_PASSWORD = "password"
-
-USER_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
-ADMIN_ID = uuid.UUID("00000000-0000-4000-8000-000000000002")
 GUIDELINE_ID = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
 SUBMISSION_ALIGNED_ID = uuid.UUID("00000000-0000-4000-8000-0000000000b1")
 SUBMISSION_REVIEW_ID = uuid.UUID("00000000-0000-4000-8000-0000000000b2")
@@ -32,39 +28,6 @@ PNG_BYTES = base64.b64decode(
 
 def _t(day, hour=12, minute=0):
     return datetime(2026, 10, day, hour, minute, tzinfo=UTC)
-
-
-USERS = [
-    {
-        "id": USER_ID,
-        "email": "user@example.com",
-        "username": "demo_user",
-        "role": "user",
-        "status": "active",
-        "created_at": _t(1),
-        "deactivated_at": None,
-    },
-    {
-        "id": ADMIN_ID,
-        "email": "admin@example.com",
-        "username": "demo_admin",
-        "role": "admin",
-        "status": "active",
-        "created_at": _t(1),
-        "deactivated_at": None,
-    },
-]
-
-GUIDELINE = {
-    "id": GUIDELINE_ID,
-    "sequence": 1,
-    "markdown": "# Brand photography\n\n## Lighting\nPrefer bright, natural light.\n",
-    "contract_version": "1",
-    "content_hash": "0" * 64,
-    "created_by": "demo_admin",
-    "created_at": _t(2),
-    "is_active": True,
-}
 
 
 def _characteristics(lighting, color, focal, framing):

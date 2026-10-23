@@ -39,8 +39,9 @@ def test_noop_when_any_admin_exists_even_with_different_details(env, monkeypatch
     assert list(User.objects.values_list("username", flat=True)) == ["other"]
 
 
-def test_rejects_weak_password(env, monkeypatch):
-    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", "12345678")
+@pytest.mark.parametrize("password", ["12345678", "Zq8!mvR2x"])
+def test_rejects_weak_password(env, monkeypatch, password):
+    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", password)
     with pytest.raises(CommandError):
         call_command("bootstrap_admin")
     assert not User.objects.exists()

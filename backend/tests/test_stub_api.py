@@ -115,90 +115,9 @@ def test_every_read_endpoint_requires_a_session(path):
 
 # --- users --------------------------------------------------------------
 
+# Users: the admin user APIs are real now, see tests/test_admin_users.py.
 
-def test_users_list_is_paginated(user):
-    body = user.get(f"{API}/users").json()
-    assert {u["role"] for u in body["data"]} == {"user", "admin"}
-    assert body["pagination"]["total_items"] == len(body["data"])
-
-
-def test_regular_user_cannot_create_users(user):
-    response = user.post(
-        f"{API}/users",
-        {"email": "n@example.com", "username": "n", "password": "pw-12345-xyz", "role": "user"},
-        content_type="application/json",
-    )
-    assert response.status_code == 403
-
-
-def test_admin_can_create_user(admin):
-    response = admin.post(
-        f"{API}/users",
-        {"email": "n@example.com", "username": "n", "password": "pw-12345-xyz", "role": "user"},
-        content_type="application/json",
-    )
-    assert response.status_code == 201
-    assert response.json()["data"]["email"] == "n@example.com"
-
-
-def test_create_user_validates_input(admin):
-    response = admin.post(f"{API}/users", {"email": "bad"}, content_type="application/json")
-    assert response.status_code == 400
-    fields = {e["field"] for e in response.json()["error"]["field_errors"]}
-    assert {"email", "username", "password"} <= fields
-
-
-def test_admin_can_patch_and_reset_password(admin):
-    uid = stubs.USER_ID
-    patched = admin.patch(
-        f"{API}/users/{uid}", {"status": "deactivated"}, content_type="application/json"
-    )
-    assert patched.status_code == 200 and patched.json()["data"]["status"] == "deactivated"
-    assert admin.post(f"{API}/users/{uid}/password-reset").status_code == 204
-
-
-def test_regular_user_cannot_patch_user(user):
-    response = user.patch(
-        f"{API}/users/{stubs.USER_ID}", {"role": "admin"}, content_type="application/json"
-    )
-    assert response.status_code == 403
-
-
-# --- guidelines ---------------------------------------------------------
-
-
-def test_active_guideline(user):
-    data = user.get(f"{API}/guidelines/active").json()["data"]
-    assert data["is_active"] is True and data["markdown"]
-
-
-def test_guideline_versions_list_and_detail(user):
-    assert user.get(f"{API}/guidelines/versions").json()["pagination"]["total_items"] >= 1
-    assert user.get(f"{API}/guidelines/versions/{stubs.GUIDELINE_ID}").status_code == 200
-    assert user.get(f"{API}/guidelines/versions/{stubs.MISSING_ID}").status_code == 404
-
-
-def test_save_and_activate_are_admin_only(user, admin):
-    body = {"markdown": "# New", "expected_sequence": 1}
-    assert (
-        user.post(f"{API}/guidelines/versions", body, content_type="application/json").status_code
-        == 403
-    )
-    created = admin.post(f"{API}/guidelines/versions", body, content_type="application/json")
-    assert created.status_code == 201 and created.json()["data"]["is_active"] is True
-    path = f"{API}/guidelines/versions/{stubs.GUIDELINE_ID}/activate"
-    assert user.post(path).status_code == 403
-    assert admin.post(path).status_code == 200
-
-
-def test_stale_guideline_save_is_409(admin):
-    response = admin.post(
-        f"{API}/guidelines/versions",
-        {"markdown": "# New", "expected_sequence": 99},
-        content_type="application/json",
-    )
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "GUIDELINE_CONFLICT"
+# Guidelines use the database now; see tests/test_guidelines.py.
 
 
 # --- submissions and runs ----------------------------------------------

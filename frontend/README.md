@@ -16,8 +16,9 @@ Vite proxies `/api` to `http://localhost:8000`, so the browser sees one origin
 and Django's session and CSRF cookies work without CORS. Point the proxy
 elsewhere with `VITE_API_PROXY_TARGET=http://host:port npm run dev`.
 
-Demo accounts while the backend is stubbed (password `password`):
-`user@example.com` (role `user`) and `admin@example.com` (role `admin`).
+Sign-in uses real accounts. Create the first admin with the backend
+`bootstrap_admin` command (see `backend/README.md`). There are no built-in
+demo accounts. Admins can create users or approve access requests.
 
 ## Check it
 
@@ -54,3 +55,17 @@ src/
 To add a view: add an entry to `NAV_SECTIONS` in `src/navigation.js` (set
 `roles: ["admin"]` for admin-only) and map its path to a component in
 `PAGES` in `src/App.jsx`.
+
+## Pages that work so far
+
+- **Sign in** (`/login`): tells you when your password is wrong or when you
+  tried too many times. Has a link to ask for an account.
+- **Request access** (`/request-access`): anyone can ask an admin for an
+  account.
+- **Brand guidelines** (`/guidelines`): everyone can read the current
+  guideline and older versions. Admins can edit it, save it as the new
+  version, load a `.md` file into the editor, and download any version as a
+  `.md` file. If someone else saved first, your edits stay so you don't lose
+  them.
+- **Access requests** (`/admin/access-requests`): admins only. Approve or
+  reject requests.

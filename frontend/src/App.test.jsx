@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "./App";
 import { UNAUTHORIZED_EVENT } from "./api/client";
 import { AuthProvider } from "./auth/AuthProvider";
-import { installFakeBackend } from "./test/fakeBackend";
+import { BLOCKED_EMAIL, installFakeBackend } from "./test/fakeBackend";
 
 function renderApp(path) {
   return render(
@@ -63,6 +63,18 @@ describe("without a session", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect email or password.");
+    expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+  });
+  it("explains when sign-in is blocked after too many attempts", async () => {
+    installFakeBackend({ signedInAs: null });
+    const user = userEvent.setup();
+    renderApp("/");
+
+    await user.type(await screen.findByLabelText("Email"), BLOCKED_EMAIL);
+    await user.type(screen.getByLabelText("Password"), "password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too many sign-in attempts.");
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
   });
 });

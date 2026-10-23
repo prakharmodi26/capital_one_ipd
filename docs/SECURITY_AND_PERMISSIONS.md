@@ -44,6 +44,10 @@ instead of overwriting a newer decision.
   security-sensitive password reset.
 - Add CSRF protection to state-changing cookie-authenticated requests.
 - Apply sign-in rate limiting and safe generic credential errors.
+- Sign in with email and password. Nobody can make their own account. An admin
+  either makes it or approves a request for it. A requested password is
+  scrambled as soon as it arrives, admins never see it, and it is deleted from
+  the request once a decision is made.
 
 Concrete session and password lifetimes must be configurable and finalized
 during security review rather than silently embedded in domain code.
