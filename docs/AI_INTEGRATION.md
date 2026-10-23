@@ -282,9 +282,50 @@ Evaluation datasets and model-quality measurement are development work, not
 runtime database features. `VISUAL_ANALYSIS.md` lists the datasets and tests used
 to calibrate thresholds.
 
-## Endpoint facts
+## Provisional temporary guideline tests (Sprint 2)
+
+`backend/modules/analysis/provisional_test_contract.py` owns the temporary
+`test-v0` prompt, output schema and conservative preview policy. It is separate
+from the future production answer card. The Pydantic schema requires a summary
+and characteristic observations with explanations, evidence and uncertainty.
+The backend always assigns `needs_review` to these provisional previews; no
+final characteristic grammar or approval policy is implied. Because nothing is
+stored, test provenance does not include a rendered-prompt hash. Its
+`prompt_hash` covers only the `test-v0` prompt template and output schema, and
+`guideline_hash` pins the candidate.
+
+`shared/vision.py` provides a synchronous, provider-neutral completion boundary
+implemented with the OpenAI Python SDK and the configured Qwen endpoint.
+Temporary tests are its only synchronous callers (ADR 0008). Configure
+`QWEN_BASE_URL`, `QWEN_API_KEY`, `QWEN_MODEL` and `QWEN_TIMEOUT_SECONDS`
+(at most 120 seconds) outside source control. Requests always use guided JSON
+Schema, followed by Pydantic validation. The adapter disables SDK retries,
+bounds output to 2,048 tokens and makes one attempt per test request: no
+retry or repair. A context-length rejection or a truncated reply returns
+`400 MODEL_INPUT_TOO_LONG`, asking the admin to shorten the guideline or start
+a shorter chat. Provider failures, timeouts and invalid output return
+`502 MODEL_UNAVAILABLE`. Each failure logs a warning with its category,
+exception class, HTTP status or finish reason and the request ID, never a
+payload.
+
+Temporary analysis and chat use only request memory and editor memory. The
+server signs the tested candidate, image hash, validated result and provenance
+for subsequent chat requests, binding that context to the admin. Chat receives
+the normalized image, pinned candidate/result and up to ten previous turns.
+It returns a validated JSON answer and has no path to mutate a result or
+verdict. The UI shows a pending state during these non-streaming calls.
+Closing, leaving or refreshing the editor discards the browser-held state.
+No test payload, model response or chat is stored in product records or logs.
+
+### Endpoint facts
 
 Verified against the provided endpoint: model `qwen3-vl-32b`, chat completions
 with base64 image data URLs, JSON output by instruction, and token log
 probabilities. The configured context is 32,768 tokens with an 8,192-token output
-cap. Not yet verified: structured-output mode, streaming, and rate limits.
+cap. Guided JSON Schema is also verified for temporary `test-v0` analysis and
+chat. Free-text schemas omit regex patterns because the endpoint's guided
+decoder treated an unanchored non-whitespace pattern as a single-character
+constraint; Pydantic strips whitespace and rejects empty text after decoding.
+Not yet verified: streaming and rate limits. Local live calls took about
+78 seconds; the temporary-test adapter defaults to and is capped at a
+120-second timeout.

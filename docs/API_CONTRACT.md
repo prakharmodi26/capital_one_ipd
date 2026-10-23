@@ -211,6 +211,33 @@ hashes, and creation metadata remain unchanged. Unknown IDs return `404`.
 General administrative audit events and additional rollback concurrency
 protection are separate backlog items.
 
+#### Temporary tests
+
+Both endpoints require an admin session and CSRF token, return `200` with the
+standard data envelope and `Cache-Control: no-store`, and retain no resource.
+
+- `POST /guidelines/tests`: multipart `markdown` (1 to 100,000 characters) and
+  `file` (JPEG/PNG, at most 20 MB). Returns `{analysis, context}`. Analysis has
+  a validated `test-v0` result, backend preview verdict `needs_review` and
+  provisional prompt/schema/policy and model provenance. `context` is signed
+  browser-held data for chat, not a durable analysis identifier.
+- `POST /guidelines/tests/messages`: multipart `context`, the same `file`, and
+  `messages` (JSON array of alternating `{role, content}` objects, beginning
+  and ending with a user message). Accepts up to ten previous turns and one
+  new question, with at most 4,000 characters per message. Returns `{answer}`.
+  The tested candidate and result come from signed context; chat cannot change
+  them. To test an edited candidate, run another analysis.
+
+Uploads are decoded, MIME/extension checked, bounded to 40 million pixels,
+orientation-normalized, resized to at most 2,048 pixels per side and stripped
+of metadata in memory. No temporary upload is written to disk. Invalid inputs
+return `400`, invalid media `415`, oversize images `413`, a guideline, image
+and chat that exceed the model's context or output budget
+`400 MODEL_INPUT_TOO_LONG`, and unavailable or invalid model replies
+`502 MODEL_UNAVAILABLE`. Each request makes one model call without retries.
+Closing needs no delete request: the editor drops the image, signed context and
+messages. There is no list/read endpoint for temporary tests.
+
 ### Upload and live submission
 
 - `POST /uploads` accepts an authenticated multipart JPEG or PNG upload,
