@@ -6,7 +6,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from modules.guidelines import services
-from modules.guidelines.serializers import GuidelineSaveSerializer, GuidelineVersionSerializer
+from modules.guidelines.serializers import (
+    GuidelineActivateSerializer,
+    GuidelineSaveSerializer,
+    GuidelineVersionSerializer,
+)
 from shared.api.auth import IsAdminRole, IsAdminRoleForUnsafeMethods
 
 
@@ -41,7 +45,9 @@ class GuidelineVersionDetailView(APIView):
 class GuidelineActivateView(APIView):
     permission_classes = [IsAdminRole]
 
-    @extend_schema(request=None, responses=GuidelineVersionSerializer)
+    @extend_schema(request=GuidelineActivateSerializer, responses=GuidelineVersionSerializer)
     def post(self, request, version_id):
-        version = services.activate_version(version_id, actor=request.user)
+        data = GuidelineActivateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        version = services.activate_version(version_id, actor=request.user, **data.validated_data)
         return Response(GuidelineVersionSerializer(version).data)

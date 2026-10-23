@@ -204,12 +204,14 @@ The first save creates the singleton pointer atomically. Later saves and
 activations lock that row, so only one version is active after each committed
 write.
 
-`POST /guidelines/versions/{id}/activate` needs no body and returns `200` with
-the activated version. It changes only the active pointer and appends a
+`POST /guidelines/versions/{id}/activate` returns `200` with the activated
+version. The body is optional; `expected_sequence` (the active version the
+caller last saw) makes a stale activation return `409` `GUIDELINE_CONFLICT`
+without changing anything. Activating a version older than the current one is
+recorded as a `rollback` activation; otherwise it is recorded as `activate`. It changes only the active pointer and appends a
 `GuidelineActivation` recording the previous version and actor. Saved content,
 hashes, and creation metadata remain unchanged. Unknown IDs return `404`.
-General administrative audit events and additional rollback concurrency
-protection are separate backlog items.
+General administrative audit events are a separate backlog item.
 
 ### Upload and live submission
 

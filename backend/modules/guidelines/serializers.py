@@ -15,3 +15,7 @@ class GuidelineVersionSerializer(serializers.Serializer):
 class GuidelineSaveSerializer(serializers.Serializer):
     markdown = serializers.CharField(trim_whitespace=False)
     expected_sequence = serializers.IntegerField(min_value=0)
+
+
+class GuidelineActivateSerializer(serializers.Serializer):
+    expected_sequence = serializers.IntegerField(min_value=0, required=False)

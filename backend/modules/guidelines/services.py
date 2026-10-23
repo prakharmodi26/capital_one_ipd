@@ -41,12 +41,12 @@ def _locked_active():
     return pointer
 
 
-def _activate(version, pointer, actor):
+def _activate(version, pointer, actor, action=GuidelineActivation.Action.ACTIVATE):
     GuidelineActivation.objects.create(
         guideline_version=version,
         previous_version_id=pointer.guideline_version_id if pointer else None,
         actor=actor,
-        action=GuidelineActivation.Action.ACTIVATE,
+        action=action,
     )
     if pointer is None:
         ActiveGuideline.objects.create(guideline_version=version)
@@ -77,8 +77,22 @@ def save_version(*, markdown, expected_sequence, actor):
 
 
 @transaction.atomic
-def activate_version(version_id, *, actor):
+def activate_version(version_id, *, actor, expected_sequence=None):
+    """Point the active guideline at a saved version.
+
+    Activating an older version than the current one is recorded as a rollback.
+    When `expected_sequence` is given and the active version has moved on, the
+    activation is rejected so a stale rollback cannot silently undo newer work.
+    """
     pointer = _locked_active()
     _require_admin(actor)
     version = get_object_or_404(GuidelineVersion, pk=version_id)
-    return _activate(version, pointer, actor)
+    current_sequence = pointer.guideline_version.sequence if pointer else 0
+    if expected_sequence is not None and expected_sequence != current_sequence:
+        raise Conflict("GUIDELINE_CONFLICT", "The guideline changed after you opened it.")
+    action = (
+        GuidelineActivation.Action.ROLLBACK
+        if version.sequence < current_sequence
+        else GuidelineActivation.Action.ACTIVATE
+    )
+    return _activate(version, pointer, actor, action)

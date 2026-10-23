@@ -30,6 +30,7 @@ describe("as a regular user", () => {
     expect(within(history()).getByRole("button", { name: /Version 1/ })).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save and use" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Roll back|Make this version active/ })).not.toBeInTheDocument();
   });
 
   it("explains that no guideline exists yet instead of showing a load error", async () => {
@@ -124,6 +125,75 @@ describe("as an admin", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Someone saved a newer version");
     expect(editor).toHaveValue(`${GUIDELINE_V1.markdown}My change.`);
+  });
+
+  const v2 = { ...GUIDELINE_V1, id: "guideline-2", sequence: 2, markdown: "# Second", is_active: true };
+  const v1 = { ...GUIDELINE_V1, is_active: false };
+
+  it("rolls back to an earlier version without changing the later one", async () => {
+    installFakeBackend({ signedInAs: "admin", guidelineVersions: [v2, v1] });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    await user.click(await within(await screen.findByRole("list", { name: "Guideline versions" })).findByRole("button", { name: /Version 1/ }));
+    await user.click(await screen.findByRole("button", { name: "Roll back to this version" }));
+
+    await waitFor(() => expect(within(history()).getByRole("button", { name: /Version 1/ })).toHaveTextContent("Active"));
+    expect(within(history()).getByRole("button", { name: /Version 2/ })).not.toHaveTextContent("Active");
+    expect(screen.getByRole("textbox", { name: "Guideline (Markdown)" })).toHaveValue(GUIDELINE_V1.markdown);
+    expect(screen.queryByRole("button", { name: "Roll back to this version" })).not.toBeInTheDocument();
+
+    // The newer version is still there and can be made active again.
+    await user.click(within(history()).getByRole("button", { name: /Version 2/ }));
+    expect(await screen.findByRole("button", { name: "Make this version active" })).toBeInTheDocument();
+    expect(screen.getByText(/# Second/)).toBeInTheDocument();
+  });
+
+  it("asks before a rollback throws away unsaved edits", async () => {
+    installFakeBackend({ signedInAs: "admin", guidelineVersions: [v2, v1] });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    await user.type(editor, " My edit.");
+    await user.click(within(history()).getByRole("button", { name: /Version 1/ }));
+    await user.click(screen.getByRole("button", { name: "Roll back to this version" }));
+
+    // Nothing changes until the admin confirms.
+    expect(screen.getByRole("alertdialog", { name: "Unsaved edits" })).toHaveTextContent("can't be recovered");
+    expect(within(history()).getByRole("button", { name: /Version 2/ })).toHaveTextContent("Active");
+
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Guideline (Markdown)" })).toHaveValue("# Second My edit.");
+
+    await user.click(screen.getByRole("button", { name: "Roll back to this version" }));
+    await user.click(screen.getByRole("button", { name: "Discard edits and continue" }));
+    await waitFor(() => expect(within(history()).getByRole("button", { name: /Version 1/ })).toHaveTextContent("Active"));
+    expect(screen.getByRole("textbox", { name: "Guideline (Markdown)" })).toHaveValue(GUIDELINE_V1.markdown);
+  });
+
+  it("explains when the active guideline changed before the rollback", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "admin", guidelineVersions: [v2, v1] });
+    const real = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((url, init) =>
+      String(url).endsWith("/activate")
+        ? Promise.resolve(
+            new Response(JSON.stringify({ error: { code: "GUIDELINE_CONFLICT", message: "x", request_id: "t", field_errors: [] } }), {
+              status: 409,
+              headers: { "Content-Type": "application/json" },
+            }),
+          )
+        : real(url, init),
+    );
+    const user = userEvent.setup();
+    openGuidelines();
+
+    await user.click(await within(await screen.findByRole("list", { name: "Guideline versions" })).findByRole("button", { name: /Version 1/ }));
+    await user.click(await screen.findByRole("button", { name: "Roll back to this version" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Someone changed the active guideline");
+    expect(within(history()).getByRole("button", { name: /Version 2/ })).toHaveTextContent("Active");
   });
 });
 describe("Markdown import and export", () => {

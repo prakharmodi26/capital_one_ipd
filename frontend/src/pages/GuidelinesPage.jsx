@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
-import { fetchActiveGuideline, fetchGuidelineVersions, saveGuidelineVersion } from "../api/guidelines";
+import {
+  activateGuidelineVersion,
+  fetchActiveGuideline,
+  fetchGuidelineVersions,
+  saveGuidelineVersion,
+} from "../api/guidelines";
 import { hasRole, useAuth } from "../auth/context";
 import { downloadMarkdown, readMarkdownFile } from "../markdownFile";
 import { ROLES } from "../navigation";
@@ -14,6 +19,7 @@ export function GuidelinesPage() {
   const [versions, setVersions] = useState([]);
   const [loadError, setLoadError] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
+  const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,6 +46,13 @@ export function GuidelinesPage() {
     setSelectedId(saved.id);
   }
 
+  // Activating a saved version only moves the active pointer; no version is created or changed.
+  function handleActivated(activated) {
+    setActive(activated);
+    setVersions((old) => old.map((v) => ({ ...v, is_active: v.id === activated.id })));
+    setSelectedId(activated.id);
+  }
+
   const selected = versions.find((v) => v.id === selectedId) ?? active;
 
   return (
@@ -59,7 +72,12 @@ export function GuidelinesPage() {
       {loaded && (
         <div className="guidelines-layout">
           {isAdmin ? (
-            <GuidelineEditor key={active?.id ?? "first"} active={active} onSaved={handleSaved} />
+            <GuidelineEditor
+              key={active?.id ?? "first"}
+              active={active}
+              onSaved={handleSaved}
+              onDirtyChange={setHasUnsavedEdits}
+            />
           ) : active ? (
             <GuidelineViewer title={`Active guideline · version ${active.sequence}`} version={active} />
           ) : (
@@ -69,7 +87,12 @@ export function GuidelinesPage() {
           <VersionHistory versions={versions} selectedId={selected?.id} onSelect={setSelectedId} />
 
           {selected && selected.id !== active?.id && (
-            <GuidelineViewer title={`Version ${selected.sequence}`} version={selected} />
+            <GuidelineViewer
+              key={selected.id}
+              title={`Version ${selected.sequence}`}
+              version={selected}
+              activation={isAdmin && active ? { active, hasUnsavedEdits, onActivated: handleActivated } : null}
+            />
           )}
         </div>
       )}
@@ -81,7 +104,7 @@ export function GuidelinesPage() {
  * Admin editor. Starts from the active version, or from an empty draft before the first
  * save; nothing is stored until "Save and use".
  */
-function GuidelineEditor({ active, onSaved }) {
+function GuidelineEditor({ active, onSaved, onDirtyChange }) {
   const baseMarkdown = active?.markdown ?? "";
   const baseSequence = active?.sequence ?? 0;
   const [draft, setDraft] = useState(baseMarkdown);
@@ -92,6 +115,12 @@ function GuidelineEditor({ active, onSaved }) {
 
   const unchanged = draft === baseMarkdown;
   const empty = draft.trim() === "";
+
+  // Lets the page warn before something replaces the editor's text (e.g. a rollback).
+  useEffect(() => {
+    onDirtyChange(!unchanged);
+    return () => onDirtyChange(false);
+  }, [unchanged, onDirtyChange]);
 
   async function handleSave() {
     setSaving(true);
@@ -188,7 +217,24 @@ function GuidelineEditor({ active, onSaved }) {
   );
 }
 
-function GuidelineViewer({ title, version }) {
+function GuidelineViewer({ title, version, activation = null }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [confirming, setConfirming] = useState(false);
+  const isRollback = activation && version.sequence < activation.active.sequence;
+
+  async function handleActivate() {
+    setConfirming(false);
+    setBusy(true);
+    setError(null);
+    try {
+      activation.onActivated(await activateGuidelineVersion(version.id, activation.active.sequence));
+    } catch (err) {
+      setError(activateErrorMessage(err));
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="panel">
       <div className="panel-header">
@@ -197,7 +243,7 @@ function GuidelineViewer({ title, version }) {
           Saved by {version.created_by} on {formatDate(version.created_at)}
         </span>
       </div>
-        <div className="panel-tools">
+      <div className="panel-tools">
         <button
           type="button"
           className="button button-ghost"
@@ -205,7 +251,38 @@ function GuidelineViewer({ title, version }) {
         >
           Export .md
         </button>
+        {activation && (
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={busy || confirming}
+            onClick={activation.hasUnsavedEdits ? () => setConfirming(true) : handleActivate}
+          >
+            {busy ? "Working…" : isRollback ? "Roll back to this version" : "Make this version active"}
+          </button>
+        )}
       </div>
+      {confirming && (
+        <div className="form-notice" role="alertdialog" aria-label="Unsaved edits">
+          <p>
+            You have unsaved edits in the editor. {isRollback ? "Rolling back" : "Making this version active"} will
+            replace them with this version's text, and they can't be recovered.
+          </p>
+          <div className="panel-actions">
+            <button type="button" className="button button-ghost" onClick={() => setConfirming(false)}>
+              Keep editing
+            </button>
+            <button type="button" className="button button-primary" onClick={handleActivate}>
+              Discard edits and continue
+            </button>
+          </div>
+        </div>
+      )}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
       <pre className="markdown-view">{version.markdown}</pre>
     </div>
   );
@@ -249,6 +326,16 @@ function saveErrorMessage(error) {
     if (error.code === "VALIDATION_ERROR") return "The guideline can't be empty.";
   }
   return "We couldn't save the guideline. Try again in a moment.";
+}
+
+function activateErrorMessage(error) {
+  if (error instanceof ApiError) {
+    if (error.code === "GUIDELINE_CONFLICT") {
+      return "Someone changed the active guideline since you opened this page. Reload the page and try again.";
+    }
+    if (error.code === "FORBIDDEN") return "Only admins can change the guidelines.";
+  }
+  return "We couldn't change the active version. Try again in a moment.";
 }
 
 function formatDate(iso) {

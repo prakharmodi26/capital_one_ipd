@@ -29,3 +29,15 @@ export async function saveGuidelineVersion(markdown, expectedSequence) {
   });
   return body.data;
 }
+
+/**
+ * Make an earlier (or any saved) version the active one. `expectedSequence` is the active
+ * version the caller last saw; if it moved on, the API answers 409 GUIDELINE_CONFLICT.
+ */
+export async function activateGuidelineVersion(versionId, expectedSequence) {
+  const body = await apiFetch(`/guidelines/versions/${versionId}/activate`, {
+    method: "POST",
+    body: { expected_sequence: expectedSequence },
+  });
+  return body.data;
+}
