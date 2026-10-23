@@ -65,6 +65,26 @@ NOT_COMPILED_SCHEMA = {
     "additionalProperties": False,
 }
 
+# Fixed block present in every card. It is not derived from the guideline and cannot be removed or edited: the card
+# must carry exactly this constant, and analyze.py fills it with its own call using SUMMARY_SCHEMA.
+PHOTO_SUMMARY = {"id": "photo_summary", "version": 1, "locked": True,
+                 "parts": ["content_description", "vibe_and_mood", "sentiment", "mood_words"]}
+SENTIMENT_LABELS = ["positive", "neutral", "negative", "mixed"]
+SUMMARY_SCHEMA = {  # content comes first so the description is written before the mood and sentiment parts
+    "type": "object",
+    "properties": {
+        "content_description": {"type": "string", "minLength": 1, "maxLength": 700},
+        "vibe_and_mood": {"type": "string", "minLength": 1, "maxLength": 450},
+        "sentiment": {"type": "object", "properties": {"label": {"enum": SENTIMENT_LABELS},
+                                                       "analysis": {"type": "string", "minLength": 1, "maxLength": 350}},
+                      "required": ["label", "analysis"], "additionalProperties": False},
+        "mood_words": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 30},
+                       "minItems": 3, "maxItems": 5},
+    },
+    "required": ["content_description", "vibe_and_mood", "sentiment", "mood_words"],
+    "additionalProperties": False,
+}
+
 # What the compiler model must produce. Code adds card_version and guideline_hash, never the model.
 COMPILE_SCHEMA = {
     "type": "object",
@@ -85,9 +105,10 @@ CARD_SCHEMA = {
     "properties": {
         "card_version": {"const": CARD_VERSION},
         "guideline_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "photo_summary": {"const": PHOTO_SUMMARY},
         **COMPILE_SCHEMA["properties"],
     },
-    "required": ["card_version", "guideline_hash", "fields", "mood_axes", "not_compiled"],
+    "required": ["card_version", "guideline_hash", "photo_summary", "fields", "mood_axes", "not_compiled"],
     "additionalProperties": False,
 }
 

@@ -56,10 +56,24 @@
   details summary { cursor:pointer; color:var(--accent); }
   .tag { font-size:11px; background:#eef2f6; border-radius:4px; padding:1px 6px; margin-left:4px; color:var(--mute); }
   .must { color:var(--bad); font-weight:600; }
+  .banner { background:#fdecea; color:#7a1610; border-bottom:1px solid #f1b9b4; padding:10px 24px; display:flex; gap:12px; align-items:center; }
+  .banner[hidden] { display:none; }
+  .cols2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+  @media (max-width:900px) { .cols2, .grid2 { grid-template-columns:1fr; } }
+  .md { border:1px solid var(--line); border-radius:6px; padding:8px 14px; max-height:300px; overflow:auto; background:#fff; font-size:13px; }
+  .md h1 { font-size:17px; margin:8px 0; } .md h2 { font-size:15px; margin:12px 0 6px; } .md h3 { font-size:13px; margin:10px 0 4px; text-transform:none; letter-spacing:0; color:var(--ink); }
+  .md p { margin:6px 0; } .md ul { margin:6px 0; padding-left:20px; } .md code { background:#eef2f6; padding:0 4px; border-radius:3px; }
+  .locked { background:#f3f6fa; border:1px dashed #b7c4d3; border-radius:6px; padding:10px 12px; }
+  .prevfield { border-top:1px solid var(--line); padding:8px 0; } .prevfield:first-child { border-top:0; }
+  .prevfield dl { margin:4px 0 0; display:grid; grid-template-columns:100px 1fr; gap:2px 8px; font-size:12px; } .prevfield dt { color:var(--mute); } .prevfield dd { margin:0; }
+  .sumblock { }
+  .sumblock p { margin:4px 0 8px; }
+  .words span { display:inline-block; background:#e3edf8; color:#1c4f8f; border-radius:10px; padding:1px 9px; margin:0 4px 4px 0; font-size:12px; }
 </style>
 </head>
 <body>
 <header><h1>Alignly prototype</h1><small id="status">checking server...</small></header>
+<div class="banner" id="banner" role="alert" hidden><span id="bannerText"></span><button class="btn alt" id="retry">Retry</button></div>
 <nav>
   <button data-tab="guideline" class="on">1. Guideline to answer card</button>
   <button data-tab="analyze">2. Analyze a photo</button>
@@ -75,7 +89,10 @@
       <button class="btn alt" id="loadSample">Load sample guideline</button>
       <label class="btn alt" style="cursor:pointer">Upload .md<input type="file" id="mdfile" aria-label="Upload guideline Markdown file" accept=".md,.markdown,.txt" hidden></label>
     </div>
-    <textarea id="markdown" aria-label="Guideline Markdown" rows="12" placeholder="Paste or write the brand guideline here. Mark how much each rule matters (must / important / nice_to_have)."></textarea>
+    <div class="cols2">
+      <textarea id="markdown" aria-label="Guideline Markdown" rows="14" placeholder="Paste or write the brand guideline here. Mark how much each rule matters (must / important / nice_to_have)."></textarea>
+      <div class="md" id="mdPreview" aria-label="Markdown preview" style="max-height:310px"><span class="mute">Preview appears here.</span></div>
+    </div>
     <div class="row" style="margin-top:10px">
       <button class="btn" id="compile">Generate answer card</button>
       <button class="btn alt" id="loadCard" title="Card compiled earlier for the sample guideline">Load precompiled sample card</button>
@@ -87,7 +104,11 @@
   <div class="panel" id="cardPanel" hidden>
     <h2>Answer card <span class="tag" id="cardMeta"></span></h2>
     <p class="mute small" style="margin-top:0">Each field is one question about a photo. Answer type is level5: clearly_not, mostly_not, mixed, mostly_yes, clearly_yes, or cannot_assess / not_applicable, plus one evidence sentence for humans. Edit anything, then save. The card is tied to exactly this guideline text.</p>
-    <h3>Fields</h3>
+    <h3>Fixed photo summary <span class="tag">locked</span></h3>
+    <div class="locked small" id="summaryBlock"></div>
+    <h3>Card preview</h3>
+    <details open><summary>Readable preview (updates as you edit)</summary><div id="cardPreview" style="margin-top:6px"></div></details>
+    <h3>Fields (editable)</h3>
     <table id="fieldsTable"></table>
     <div class="row" style="margin-top:8px"><button class="btn alt" id="addField">+ Add field</button></div>
     <h3>Mood axes</h3>
@@ -149,8 +170,16 @@ const IMPORTANCE = ["must", "important", "nice_to_have"];
 const PHOTO_TYPES = ["all", "lifestyle", "portraiture", "still_life", "environments", "products", "texture"];
 let card = null, cardGuidelineHash = null, openDetails = new Set(), selectedSample = null, timer = null;
 
+function showBanner(text) { $("#bannerText").textContent = text; $("#banner").hidden = false; }
+$("#retry").onclick = async () => { $("#banner").hidden = true; await boot(); };
 async function api(path, opts) {
-  const r = await fetch(path, opts);
+  let r;
+  try { r = await fetch(path, opts); }
+  catch {
+    showBanner("Cannot reach the demo server. Check that it is running, then press Retry. Nothing on this page is lost.");
+    throw Object.assign(new Error("server unreachable"), { problems: ["The demo server cannot be reached."], unreachable: true });
+  }
+  $("#banner").hidden = true;
   const body = await r.json().catch(() => ({}));
   if (!r.ok) {
     const d = body.detail;
@@ -176,12 +205,54 @@ async function boot() {
   loadGuidelines(); loadSamples();
 }
 
+/* ---------- Markdown preview (tiny renderer: headings, bullets, bold, italics, code) ---------- */
+function inlineMd(t) {
+  return esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+}
+function renderMd(text) {
+  const out = []; let list = false, para = [];
+  const flush = () => { if (para.length) out.push("<p>" + inlineMd(para.join(" ")) + "</p>"); para = []; };
+  const closeList = () => { if (list) { out.push("</ul>"); list = false; } };
+  for (const line of text.split(/\r?\n/)) {
+    let m;
+    if ((m = line.match(/^(#{1,3})\s+(.*)$/))) { flush(); closeList(); out.push(`<h${m[1].length}>${inlineMd(m[2])}</h${m[1].length}>`); }
+    else if ((m = line.match(/^\s*[-*]\s+(.*)$/))) { flush(); if (!list) { out.push("<ul>"); list = true; } out.push("<li>" + inlineMd(m[1]) + "</li>"); }
+    else if (!line.trim()) { flush(); closeList(); }
+    else { closeList(); para.push(line.trim()); }
+  }
+  flush(); closeList();
+  return out.join("");
+}
+function updateMdPreview() { const t = $("#markdown").value; $("#mdPreview").innerHTML = t.trim() ? renderMd(t) : '<span class="mute">Preview appears here.</span>'; }
+$("#markdown").addEventListener("input", updateMdPreview);
+
+function badge(f) { return f.must_pass ? '<span class="must">must-pass</span>' : `<span class="imp">${esc(f.importance)}</span>`; }
+function renderCardPreview() {
+  $("#summaryBlock").innerHTML = `Every card carries this block, whatever the guideline says. Each photo gets one extra call that writes it, shown above the guideline fields:
+    <ol style="margin:6px 0 0; padding-left:18px"><li><b>content_description</b>: what is in the picture (2-4 sentences)</li><li><b>vibe_and_mood</b>: the visible feel (1-3 sentences)</li>
+    <li><b>sentiment</b>: label positive / neutral / negative / mixed, plus 1-2 sentences of analysis</li><li><b>mood_words</b>: 3-5 words</li></ol>`;
+  $("#cardPreview").innerHTML = `<div class="small mute" style="margin-bottom:4px">${card.fields.length} fields, ${card.mood_axes.length} mood axes. Each field is answered with one of five levels (or cannot_assess / not_applicable) plus one evidence sentence.</div>` +
+    card.fields.map(f => `<div class="prevfield"><b>${esc(f.name)}</b> ${badge(f)} <span class="tag">${esc(f.applies_to.join(", "))}</span>
+      <div class="small">${esc(f.definition)}</div><dl>${LEVELS.slice().reverse().map(l => `<dt>${l}</dt><dd>${esc(f.levels[l])}</dd>`).join("")}</dl></div>`).join("") +
+    (card.mood_axes.length ? `<div class="prevfield"><b>Mood axes</b> <span class="small">${card.mood_axes.map(m => esc(m.positive_word) + " vs " + esc(m.opposite_word)).join(", ")}</span></div>` : "");
+}
+
 /* ---------- Part 1: guideline -> card ---------- */
 $("#loadSample").onclick = async () => {
-  const s = await api("/api/sample-guideline");
-  $("#markdown").value = s.markdown; $("#gname").value = s.name;
+  try { const s = await api("/api/sample-guideline"); $("#markdown").value = s.markdown; $("#gname").value = s.name; updateMdPreview(); showProblems($("#compileProblems"), []); }
+  catch (e) { if (!e.unreachable) showProblems($("#compileProblems"), e.problems); }
 };
-$("#mdfile").onchange = async e => { const f = e.target.files[0]; if (f) { $("#markdown").value = await f.text(); if (!$("#gname").value) $("#gname").value = f.name.replace(/\.\w+$/, ""); } };
+const MAX_MD_CHARS = 60000;
+$("#mdfile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  showProblems($("#compileProblems"), []);
+  try {
+    const text = await f.text();
+    $("#markdown").value = text; $("#gname").value = f.name.replace(/\.\w+$/, ""); updateMdPreview();
+    if (text.length > MAX_MD_CHARS) showProblems($("#compileProblems"), [`Loaded ${f.name}, but it has ${text.length} characters and card generation accepts at most ${MAX_MD_CHARS}. Shorten it before generating.`]);
+  } catch (err) { showProblems($("#compileProblems"), [`Could not read ${f.name}: ${err.message || "read failed"}`]); }
+  finally { e.target.value = ""; }
+};
 
 function setCard(c, warnings) {
   card = c; $("#cardPanel").hidden = false;
@@ -202,7 +273,7 @@ $("#compile").onclick = async () => {
     const r = await api("/api/compile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ markdown }) });
     setCard(r.card, r.quote_warnings);
     $("#compileState").textContent = `done in ${r.latency_s}s (${r.card.fields.length} fields, ${r.card.mood_axes.length} mood axes)`;
-  } catch (e) { $("#compileState").textContent = ""; showProblems($("#compileProblems"), ["Card generation failed: " + e.problems.join("; ")]); }
+  } catch (e) { $("#compileState").textContent = ""; showProblems($("#compileProblems"), [e.unreachable ? "Card generation could not start: the demo server is unreachable." : "Card generation failed: " + e.problems.join("; ")]); }
   finally { clearInterval(tick); $("#compile").disabled = false; }
 };
 $("#loadCard").onclick = async () => {
@@ -210,7 +281,7 @@ $("#loadCard").onclick = async () => {
   catch (e) { showProblems($("#compileProblems"), [e.message]); }
 };
 
-function syncJson() { $("#rawJson").value = JSON.stringify(card, null, 2); }
+function syncJson() { $("#rawJson").value = JSON.stringify(card, null, 2); renderCardPreview(); }
 function renderCard() {
   const fields = card.fields;
   $("#fieldsTable").innerHTML = `<tr><th style="width:22%">Name</th><th style="width:150px">Importance</th><th style="width:70px">Must-pass</th><th style="width:150px">Applies to</th><th>Definition</th><th style="width:90px"></th></tr>` +
@@ -269,10 +340,19 @@ $("#save").onclick = async () => {
     loadGuidelines();
   } catch (e) { $("#saveState").innerHTML = `<span class="err">Not saved</span>`; showProblems($("#saveProblems"), e.problems); }
 };
+$("#savedList").onclick = async e => {
+  const slug = e.target.dataset.slug; if (!slug) return;
+  try {
+    const g = await api(`/api/guidelines/${encodeURIComponent(slug)}/${e.target.dataset.v}`);
+    $("#gname").value = g.name; $("#markdown").value = g.guideline_markdown; updateMdPreview(); setCard(g.card);
+    $("#compileState").textContent = `opened saved ${g.name} v${g.version}`;
+    $("#cardPanel").scrollIntoView({ behavior: "smooth" });
+  } catch (err) { if (!err.unreachable) showProblems($("#compileProblems"), err.problems); }
+};
 async function loadGuidelines() {
   const list = await api("/api/guidelines").catch(() => []);
-  $("#savedList").innerHTML = list.length ? `<table><tr><th>Name</th><th>Version</th><th>Fields</th><th>Saved (UTC)</th><th>Hash</th></tr>` +
-    list.map(g => `<tr><td>${esc(g.name)}</td><td>v${g.version}</td><td>${g.field_count}</td><td>${esc(g.created_at)}</td><td class="mute small">${g.guideline_hash.slice(0, 10)}</td></tr>`).join("") + "</table>" : "none yet";
+  $("#savedList").innerHTML = list.length ? `<table><tr><th>Name</th><th>Version</th><th>Fields</th><th>Saved (UTC)</th><th>Hash</th><th></th></tr>` +
+    list.map(g => `<tr><td>${esc(g.name)}</td><td>v${g.version}</td><td>${g.field_count}</td><td>${esc(g.created_at)}</td><td class="mute small">${g.guideline_hash.slice(0, 10)}</td><td><button class="link" data-slug="${esc(g.slug)}" data-v="${g.version}">open in editor</button></td></tr>`).join("") + "</table>" : "none yet";
   $("#guideSelect").innerHTML = list.length ? list.slice().reverse().map(g => `<option value="${esc(g.slug)}|${g.version}">${esc(g.name)} v${g.version} (${g.field_count} fields)</option>`).join("") : `<option value="">(save a guideline + card first)</option>`;
 }
 
@@ -308,7 +388,10 @@ function poll(id, imgUrl) {
       renderJob(job, $("#jobView"), imgUrl, (Date.now() - t0) / 1000);
       if (job.state !== "running") { clearInterval(timer); $("#run").disabled = false; $("#runState").textContent = ""; }
       else $("#runState").innerHTML = `<span class="spin"></span> ${Math.round((Date.now() - t0) / 1000)}s`;
-    } catch (e) { clearInterval(timer); $("#run").disabled = false; showProblems($("#runProblems"), [e.message]); }
+    } catch (e) {
+      if (e.unreachable) return; // keep polling; the banner has a Retry and clears itself when the server is back
+      clearInterval(timer); $("#run").disabled = false; showProblems($("#runProblems"), [e.message]);
+    }
   };
   step(); timer = setInterval(step, 800);
 }
@@ -353,8 +436,19 @@ function renderJob(job, el, imgUrl, elapsed) {
   const moodHtml = !mood.status || mood.status === "pending" ? "" : mood.status === "error" ? `<span class="err">${esc(mood.error.kind)}: ${esc(mood.error.message)}</span>` :
     mood.status === "running" ? '<span class="spin"></span>' : job.mood_axes.map(m => `<div>${esc(m.positive_word)} vs ${esc(m.opposite_word)}: <b>${esc(mood.axes[m.id])}</b></div>`).join("");
   const counts = job.summary ? Object.entries(job.summary.level_counts).map(([k, v]) => `${esc(k)}: ${v}`).join(" | ") : "";
+  const ps = job.photo_summary;
+  let sumHtml = "";
+  if (ps) {
+    if (ps.status === "error") sumHtml = `<div class="sumblock"><b>Photo summary</b> <span class="err small">${esc(ps.error.kind)}: ${esc(ps.error.message)}</span></div>`;
+    else if (ps.status === "done") { const d = ps.data; sumHtml = `<div class="sumblock"><h2 style="margin-bottom:6px">Photo summary <span class="tag">${ps.latency_s}s</span></h2>
+      <h3 style="margin-top:0">Content</h3><p>${esc(d.content_description)}</p><h3>Vibe and mood</h3><p>${esc(d.vibe_and_mood)}</p>
+      <h3>Sentiment</h3><p><span class="pill lv-${d.sentiment.label === "positive" ? "clearly_yes" : d.sentiment.label === "negative" ? "clearly_not" : d.sentiment.label === "mixed" ? "mixed" : "cannot_assess"}">${esc(d.sentiment.label)}</span> ${esc(d.sentiment.analysis)}</p>
+      <div class="words">${d.mood_words.map(w => `<span>${esc(w)}</span>`).join("")}</div></div>`; }
+    else sumHtml = `<div class="sumblock"><b>Photo summary</b> <span class="mute small">${ps.status === "running" ? '<span class="spin"></span> writing...' : "pending"}</span></div>`;
+  }
   el.innerHTML = `<div class="panel"><div class="grid2"><div><img class="preview" src="${imgUrl}"><div class="mute small" style="margin-top:6px">${esc(job.image.name)}</div></div>
     <div><h2>Image metadata</h2>${renderMeta(job)}<h3>Plain-code measurements</h3>${renderMeasurements(job)}</div></div></div>
+    ${sumHtml ? `<div class="panel">${sumHtml}</div>` : ""}
     <div class="panel"><h2>Answer card <span class="tag">${job.mode === "single" ? "single call" : "one call per field, concurrency " + job.settings.concurrency}</span>
       <span class="tag">${esc(job.guideline.name)} v${job.guideline.version}</span> <span class="tag">${esc(job.settings.model)}</span>
       <span class="tag">${job.state === "running" ? `${done}/${total} fields, ${Math.round(elapsed || 0)}s` : `${job.state}, total ${job.timing.total_s}s`}</span></h2>

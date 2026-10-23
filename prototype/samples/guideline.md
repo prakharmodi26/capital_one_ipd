@@ -130,21 +130,6 @@ Choose photography when communicating credibility, accuracy, real-world connecti
 - Do use photos and illustration within the same experience.
 - Don't overlay illustration on top of photos.
 
-## Generative AI and retouching
-
-Importance: must (inferred from "no new or final imagery should be created by AI" and "rarely meets standards"). Must-pass: no obviously artificial or physically impossible edits visible in the image.
-
-AI may assist basic editing of approved imagery, image search and shot lists. AI-generated imagery rarely meets standards; no new or final imagery should be created by AI. [PDF pp. 48-55]
-
-- Public-facing retouching must be minimal, restricted to changes such as recoloring clothing or removing non-essential objects.
-- Don't make extensive compositional updates to public-facing imagery, including adding or modifying human anatomy, poses or expressions, or unrealistic, difficult-to-understand or physically impossible changes to the environment.
-- Do make sure all updates feel natural and realistic, such as slight changes to lighting and textures.
-- Don't make changes that create obviously artificial or distracting results, such as unrealistic poses (an unmet high five) or unexpected additions (an extra hand on a table).
-
-The illustrated AI Do list also allows brainstorming photo/composition concepts, generating moodboards, outlining shot lists, and retouching such as removing elements and extending backgrounds. The illustrated Don't list prohibits publishing AI-generated imagery, awkward or unrealistic edits, and AI-generated stock photography. [PDF pp. 48-49]
-
-Experiment boundary: visible artifacts can be described; whether AI was used and how much retouching occurred cannot be established from pixels alone. A natural-looking image is not evidence of non-AI provenance.
-
 ## Live events and sourcing (context, not single-image gates)
 
 Importance: context only. These cannot be judged from one photo.

@@ -1,13 +1,13 @@
 {
-  "id": "20261022-195736-c6e3d5",
-  "created_at": "2026-10-22T23:57:36+00:00",
+  "id": "20261022-212452-5c5253",
+  "created_at": "2026-10-23T01:24:52+00:00",
   "state": "done",
   "mode": "per_field",
   "guideline": {
     "slug": "capital-one-photography-demo",
     "name": "Capital One photography (demo)",
     "version": 1,
-    "guideline_hash": "dbcc3ee494d6d137d99da9e4150db56d9d4d34063fc0b12d9b2518da4a677333"
+    "guideline_hash": "3b06a5b882be48427c1b2c3d870ef1bf248d3ddbfe422be4a13aa9e4517ab167"
   },
   "card_fields": [
     {
@@ -83,8 +83,8 @@
       ]
     },
     {
-      "id": "shapes_in_environment",
-      "name": "Shapes in environment",
+      "id": "shapes_in_photography",
+      "name": "Shapes in photography",
       "importance": "nice_to_have",
       "must_pass": false,
       "applies_to": [
@@ -103,6 +103,15 @@
     {
       "id": "color_harmony_and_contrast",
       "name": "Color harmony and contrast",
+      "importance": "important",
+      "must_pass": false,
+      "applies_to": [
+        "all"
+      ]
+    },
+    {
+      "id": "color_rhythm_across_campaign",
+      "name": "Color rhythm across campaign",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
@@ -137,7 +146,7 @@
       ]
     },
     {
-      "id": "no_illustration_overlaid",
+      "id": "no_illustration_overlaid_on_photo",
       "name": "No illustration overlaid on photo",
       "importance": "must",
       "must_pass": true,
@@ -146,27 +155,35 @@
       ]
     },
     {
-      "id": "no_artificial_retouching_artifacts",
-      "name": "No artificial retouching artifacts",
-      "importance": "must",
-      "must_pass": true,
-      "applies_to": [
-        "all"
-      ]
-    },
-    {
-      "id": "device_imagery_sparingly_used",
-      "name": "Device imagery sparingly used",
+      "id": "lifestyle_imagery_sparing_device_use",
+      "name": "Lifestyle imagery sparing device use",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
-        "lifestyle",
-        "products"
+        "lifestyle"
       ]
     },
     {
-      "id": "aerial_photos_directly_above",
-      "name": "Aerial photos directly above",
+      "id": "portraiture_character_capture",
+      "name": "Portraiture character capture",
+      "importance": "important",
+      "must_pass": false,
+      "applies_to": [
+        "portraiture"
+      ]
+    },
+    {
+      "id": "still_life_realistic_styling",
+      "name": "Still-life realistic styling",
+      "importance": "important",
+      "must_pass": false,
+      "applies_to": [
+        "still_life"
+      ]
+    },
+    {
+      "id": "environments_texture_storytelling",
+      "name": "Environments texture storytelling",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
@@ -174,12 +191,21 @@
       ]
     },
     {
-      "id": "wide_angle_with_clear_focal_point",
-      "name": "Wide angle with clear focal point",
+      "id": "products_lifestyle_or_isolated",
+      "name": "Products lifestyle or isolated",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
-        "all"
+        "products"
+      ]
+    },
+    {
+      "id": "texture_mood_complement",
+      "name": "Texture mood complement",
+      "importance": "important",
+      "must_pass": false,
+      "applies_to": [
+        "texture"
       ]
     }
   ],
@@ -188,49 +214,49 @@
       "id": "authentic_vs_artificial",
       "positive_word": "authentic",
       "opposite_word": "artificial",
-      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes. Represent customers across their lives and situations."
     },
     {
-      "id": "natural_vs_forced",
+      "id": "natural_vs_unnatural",
       "positive_word": "natural",
-      "opposite_word": "forced",
-      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated."
-    },
-    {
-      "id": "bright_vs_dark",
-      "positive_word": "bright",
-      "opposite_word": "dark",
+      "opposite_word": "unnatural",
       "guideline_quote": "Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters."
     },
     {
-      "id": "cinematic_vs_staged",
-      "positive_word": "cinematic",
+      "id": "realistic_vs_staged",
+      "positive_word": "realistic",
       "opposite_word": "staged",
+      "guideline_quote": "Lifestyle: prioritize authentic, real-life imagery. Use device imagery as sparingly as possible in the spirit of humanity and simplicity. Avoid overly posed pictures, such as people smiling or laughing at phones or laptops."
+    },
+    {
+      "id": "vibrant_vs_dull",
+      "positive_word": "vibrant",
+      "opposite_word": "dull",
       "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
     },
     {
-      "id": "simple_vs_cluttered",
-      "positive_word": "simple",
-      "opposite_word": "cluttered",
-      "guideline_quote": "Do use environments that are bright and airy. Don't feature environments with unnecessary clutter or a crowded feel. Do use photos with thoughtful, simple details. Don't use photos with unrelated details or complex styling."
+      "id": "cinematic_vs_flat",
+      "positive_word": "cinematic",
+      "opposite_word": "flat",
+      "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
     },
     {
-      "id": "realistic_vs_distorted",
-      "positive_word": "realistic",
-      "opposite_word": "distorted",
-      "guideline_quote": "Don't use photos that have extreme angles that distort proportions. Don't use distorted wide-angle photos."
-    },
-    {
-      "id": "coherent_vs_muddy",
-      "positive_word": "coherent",
-      "opposite_word": "muddy",
-      "guideline_quote": "Odd or extreme angles muddy the story. Sweeping environmental shots should be as close to eye level as possible."
-    },
-    {
-      "id": "minimalist_vs_overdone",
+      "id": "minimalist_vs_cluttered",
       "positive_word": "minimalist",
-      "opposite_word": "overdone",
-      "guideline_quote": "Use the palette to build consistency, with a simple, refined, subtle and deliberate approach."
+      "opposite_word": "cluttered",
+      "guideline_quote": "Don't feature environments with unnecessary clutter or a crowded feel. Do use photos with thoughtful, simple details."
+    },
+    {
+      "id": "genuine_vs_posed",
+      "positive_word": "genuine",
+      "opposite_word": "posed",
+      "guideline_quote": "Clothing, accessories, posture, facial expressions and home decor tell a story. Look for genuine details and style choices reflecting a strong sense of personal identity; showing who a person is and what they value adds complexity and authenticity."
+    },
+    {
+      "id": "coherent_vs_disjointed",
+      "positive_word": "coherent",
+      "opposite_word": "disjointed",
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment."
     }
   ],
   "settings": {
@@ -576,10 +602,10 @@
     "authentic_real_life_storytelling": {
       "status": "done",
       "level": "mostly_not",
-      "evidence": "The image shows an older person with headphones, working on a model ship at a table with a laptop, in front of a large arched window; the scene is well-lit and composed, suggesting a staged or stock photography setup rather than a spontaneous, authentic moment.",
+      "evidence": "The person is posed at a table with a model ship, headphones, and a laptop, in a bright, staged setting with an arched window, suggesting a curated or commercial scene rather than a spontaneous, authentic moment.",
       "level_probability": {
         "level": "mostly_not",
-        "probability": 0.8145,
+        "probability": 0.8416,
         "others": [
           {
             "level": "clearly_not",
@@ -588,7 +614,7 @@
               "clearly_not",
               "clearly_yes"
             ],
-            "group_probability": 0.1817
+            "group_probability": 0.092
           },
           {
             "level": "clearly_yes",
@@ -597,23 +623,23 @@
               "clearly_not",
               "clearly_yes"
             ],
-            "group_probability": 0.1817
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0002,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0002
+            "group_probability": 0.092
           },
           {
             "level": "mostly_yes",
-            "probability": 0.0001,
+            "probability": 0.0591,
             "group": [
               "mostly_yes"
             ],
-            "group_probability": 0.0001
+            "group_probability": 0.0591
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0022,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0022
           },
           {
             "level": "clearly_not",
@@ -630,6 +656,14 @@
             "group": [
               "clearly_not",
               "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
             ],
             "group_probability": 0.0
           },
@@ -640,24 +674,16 @@
               "cannot_assess"
             ],
             "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 2.22
+      "latency_s": 4.57
     },
     "natural_bright_lighting": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The image is clearly bright and naturally lit, with soft, even light coming through a large arched window, creating minimal shadows and no visible filters or harsh lighting.",
+      "evidence": "The image is clearly bright and naturally lit, with soft, even light coming through a large arched window, minimal shadows, and no visible filters or harsh lighting.",
       "level_probability": {
         "level": "clearly_yes",
         "probability": 0.9999,
@@ -733,97 +759,50 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.7
+      "latency_s": 3.7
     },
     "grid_framing": {
       "status": "done",
-      "level": "mostly_yes",
-      "evidence": "The image is mostly aligned to the 2x grid, with the person and laptop centered, but the arched window and model ships create slight asymmetry in the composition.",
+      "level": "clearly_yes",
+      "evidence": "The image is clearly framed within the 2x grid, with strong alignment and balance, as the subject and key elements are centered and evenly distributed across the frame.",
       "level_probability": {
-        "level": "mostly_yes",
-        "probability": 0.7745,
+        "level": "clearly_yes",
+        "probability": 0.5753,
         "others": [
           {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.1771
-          },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.1771
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0365,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0365
-          },
-          {
             "level": "mostly_not",
-            "probability": 0.0069,
+            "probability": null,
             "group": [
-              "mostly_not"
+              "mostly_not",
+              "mostly_yes"
             ],
-            "group_probability": 0.0069
+            "group_probability": 0.3077
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.3077
           },
           {
             "level": "mixed",
-            "probability": 0.0,
+            "probability": 0.1015,
             "group": [
               "mixed"
             ],
-            "group_probability": 0.0
+            "group_probability": 0.1015
           },
           {
             "level": "clearly_not",
-            "probability": null,
+            "probability": 0.0085,
             "group": [
-              "clearly_not",
-              "clearly_yes"
+              "clearly_not"
             ],
-            "group_probability": 0.0
+            "group_probability": 0.0085
           },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.66
-    },
-    "clear_focal_point": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The person in the center, wearing headphones and focused on a model ship, is clearly the focal point, emphasized by lighting, framing, and placement in front of a bright arched window.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9997,
-        "others": [
           {
             "level": "mostly_not",
             "probability": null,
@@ -831,7 +810,7 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0003
+            "group_probability": 0.0042
           },
           {
             "level": "mostly_yes",
@@ -840,820 +819,7 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0003
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.8
-    },
-    "eye_level_perspective": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The image is shot at eye level, with the person seated at a table and the camera aligned with their eyes, creating a natural and undistorted view of the scene.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9998,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0002
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0002
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.55
-    },
-    "crisp_depth_of_field": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The person and foreground objects like the model ship and tools are sharply in focus, while the background window and frame remain clearly recognizable, indicating crisp depth of field.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.802,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.1965
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.1965
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0009
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0009
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0005,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0005
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.41
-    },
-    "thoughtful_setting_details": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The setting is bright and airy, with a large arched window providing natural light, and simple, meaningful details like model ships and tools that enhance the story of craftsmanship without clutter.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9861,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0138
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0138
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.51
-    },
-    "personal_identity_details": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The person wears glasses, a plaid shirt, and bright blue headphones, and is focused on crafting a model ship, reflecting personal style and authentic engagement in a hobby.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.938,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0619
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0619
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0002
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0002
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.45
-    },
-    "shapes_in_environment": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The arched wooden window, model ships, and tools are all naturally integrated into the workspace, creating a cohesive and purposeful environment.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9988,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0012
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0012
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.33
-    },
-    "color_palette_compliance": {
-      "status": "done",
-      "level": "mixed",
-      "evidence": "The image features a blue and white headset and a blue laptop base, which may align with a brand palette, but the rest of the scene includes natural wood tones, neutral whites, and a plaid shirt with multiple colors, creating visual inconsistency.",
-      "level_probability": {
-        "level": "mixed",
-        "probability": 0.7632,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.1117
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.1117
-          },
-          {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0926
-          },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0926
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0282,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0282
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0021,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0021
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.002
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.002
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.85
-    },
-    "color_harmony_and_contrast": {
-      "status": "done",
-      "level": "mostly_yes",
-      "evidence": "The image features a balanced color palette with warm wood tones, cool blue accents from the headphones and laptop, and neutral whites, creating harmony; minor contrast exists between the bright background and subject, but overall it is well-composed.",
-      "level_probability": {
-        "level": "mostly_yes",
-        "probability": 0.7873,
-        "others": [
-          {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.2119
-          },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.2119
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0001,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0001
-          },
-          {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.73
-    },
-    "natural_color_editing": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The colors appear natural and well-balanced, with realistic skin tones, lighting from the window, and consistent hues in the clothing, headphones, and model ships, indicating subtle, authentic color editing.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.7717,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.2281
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.2281
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0002
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0002
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.54
-    },
-    "detail_preserved_after_color_editing": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The fabric texture of the plaid shirt, skin details on the hands, wood grain on the ship models, and the headset material are all clearly visible and well-preserved after color editing.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9951,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0049
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0049
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.58
-    },
-    "clean_mask_edges": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "All edges, including fingers, objects, and the background, are clean with no visible mask lines or remnants of old colors.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.7575,
-        "others": [
-          {
-            "level": "cannot_assess",
-            "probability": 0.2171,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.2171
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0222,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0222
+            "group_probability": 0.0042
           },
           {
             "level": "cannot_assess",
@@ -1664,13 +830,34 @@
             "group_probability": 0.0022
           },
           {
+            "level": "cannot_assess",
+            "probability": 0.0005,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0005
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.67
+    },
+    "clear_focal_point": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The person in the center, wearing headphones and focused on a model ship, is clearly the focal point due to sharp focus, central framing, and contrasting colors against the bright background.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 1.0,
+        "others": [
+          {
             "level": "mostly_not",
             "probability": null,
             "group": [
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0007
+            "group_probability": 0.0
           },
           {
             "level": "mostly_yes",
@@ -1679,13 +866,1414 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0007
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.19
+    },
+    "eye_level_perspective": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The image is taken at eye level, showing the person seated at a table with a laptop and model ships, framed by an arched window, with no extreme or distorting angles.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9999,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.15
+    },
+    "crisp_depth_of_field": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The person and nearby objects like the model ship and tools are in sharp focus, while the background window and frame are clearly visible and recognizable, indicating crisp depth of field.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.8835,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.1159
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.1159
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0006
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0006
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.3
+    },
+    "thoughtful_setting_details": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The setting is bright and airy, with natural light from a large arched window, and thoughtfully styled with minimal, relevant details like model ships and tools that enhance the story of craftsmanship.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.5771,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.4222
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.4222
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0006
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0006
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.09
+    },
+    "personal_identity_details": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The person wears glasses, a plaid shirt, and headphones, and is focused on crafting a model ship, surrounded by tools and another completed model, reflecting personal hobbies and identity.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9043,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0953
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0953
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0003
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0003
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.08
+    },
+    "shapes_in_photography": {
+      "status": "done",
+      "level": "clearly_not",
+      "evidence": "The large arched window in the background is a prominent half-circle shape, which violates the condition of avoiding circles or rounded forms.",
+      "level_probability": {
+        "level": "clearly_not",
+        "probability": 0.8997,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0864
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0864
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0132,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0132
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0006
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0006
+          },
+          {
+            "level": "clearly_yes",
+            "probability": 0.0001,
+            "group": [
+              "clearly_yes"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.81
+    },
+    "color_palette_compliance": {
+      "status": "done",
+      "level": "mixed",
+      "evidence": "The image includes a blue and white headset, a blue laptop base, and a plaid shirt with blue tones, suggesting palette-compliant colors, but the overall scene features natural wood, beige sails, and neutral tones that may not align with a specific brand palette.",
+      "level_probability": {
+        "level": "mixed",
+        "probability": 0.7889,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.1733
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.1733
           },
           {
             "level": "clearly_not",
-            "probability": 0.0002,
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0341
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0341
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0019
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0019
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0014,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0014
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0003,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0003
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.53
+    },
+    "color_harmony_and_contrast": {
+      "status": "done",
+      "level": "mostly_yes",
+      "evidence": "The image features a balanced color palette with natural wood tones, soft blues, and whites, creating a harmonious and calm atmosphere, though the bright blue headphones add a slight pop that contrasts but does not clash.",
+      "level_probability": {
+        "level": "mostly_yes",
+        "probability": 0.994,
+        "others": [
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0054
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0054
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.05
+    },
+    "color_rhythm_across_campaign": {
+      "status": "done",
+      "level": "mixed",
+      "evidence": "The image shows a consistent blue accent in the headphones and laptop base, but the rest of the scene features natural wood tones and neutral colors, creating partial rhythm without full campaign cohesion.",
+      "level_probability": {
+        "level": "mixed",
+        "probability": 0.705,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.1811
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.1811
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0803,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0803
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0223
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0223
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0083,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0083
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0028
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0028
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.06
+    },
+    "natural_color_editing": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The colors appear natural and well-balanced, with soft lighting and realistic skin tones, wood textures, and clothing hues that respect the indoor environment and daylight coming through the window.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9793,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0206
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0206
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.64
+    },
+    "detail_preserved_after_color_editing": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "Fabric texture of the checkered shirt, wood grain on the model ship and window frame, and fine details in the hands and tools are all clearly visible and well-preserved after color editing.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9967,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0033
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0033
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.71
+    },
+    "clean_mask_edges": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "All edges, including the person's fingers, headphones, and model ship, are clean with no visible mask lines or remnants of old colors.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9022,
+        "others": [
+          {
+            "level": "cannot_assess",
+            "probability": 0.0922,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0922
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0044,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0044
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0009,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0009
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0002
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0002
+          },
+          {
+            "level": "clearly_not",
+            "probability": 0.0001,
             "group": [
               "clearly_not"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.2
+    },
+    "no_illustration_overlaid_on_photo": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The image is a clear photograph of a person working on a model ship with a laptop and tools; no illustration is overlaid on the photo, and all elements appear photographic and separate.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 1.0,
+        "others": [
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.55
+    },
+    "lifestyle_imagery_sparing_device_use": {
+      "status": "done",
+      "level": "mixed",
+      "evidence": "The person is using a laptop and wearing headphones, indicating device use, but is focused on crafting a model ship, suggesting the devices are not the main focus of the activity.",
+      "level_probability": {
+        "level": "mixed",
+        "probability": 0.6255,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.3455
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.3455
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0271
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0271
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0019
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0019
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.5
+    },
+    "portraiture_character_capture": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The person’s focused expression, detailed handwork on a model ship, and use of headphones convey deep concentration and personal passion, clearly capturing character and perspective.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.6579,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.3413
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.3413
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0008
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0008
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.28
+    },
+    "still_life_realistic_styling": {
+      "status": "done",
+      "level": "not_applicable",
+      "evidence": "This image features a person actively working on a model ship, which makes it a lifestyle or portrait photograph rather than a still-life image.",
+      "level_probability": {
+        "level": "not_applicable",
+        "probability": 0.8493,
+        "others": [
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0697
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0697
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0487
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0487
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0295,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0295
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0019,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0019
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0008
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0008
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.13
+    },
+    "environments_texture_storytelling": {
+      "status": "done",
+      "level": "mostly_yes",
+      "evidence": "The arched window provides a wide view establishing the setting, while the close-up of the person’s hands and model ship adds detail and depth, contributing to storytelling.",
+      "level_probability": {
+        "level": "mostly_yes",
+        "probability": 0.9508,
+        "others": [
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0473
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0473
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0004,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0004
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.54
+    },
+    "products_lifestyle_or_isolated": {
+      "status": "done",
+      "level": "clearly_not",
+      "evidence": "The person is staring at a tablet device while working on a model ship, which constitutes a device-staring issue and a poorly staged context for product presentation.",
+      "level_probability": {
+        "level": "clearly_not",
+        "probability": 0.9954,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0027
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0027
+          },
+          {
+            "level": "clearly_yes",
+            "probability": 0.0017,
+            "group": [
+              "clearly_yes"
+            ],
+            "group_probability": 0.0017
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0002,
+            "group": [
+              "mixed"
             ],
             "group_probability": 0.0002
           },
@@ -1696,7 +2284,7 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0
+            "group_probability": 0.0001
           },
           {
             "level": "mostly_yes",
@@ -1705,159 +2293,13 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.24
-    },
-    "no_illustration_overlaid": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The image is a clear photograph of a person working on a model ship with a laptop and tools; no illustration is overlaid on the photo.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "others": [
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
+            "group_probability": 0.0001
           },
           {
             "level": "cannot_assess",
             "probability": 0.0,
             "group": [
               "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.32
-    },
-    "no_artificial_retouching_artifacts": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "No artificial or physically impossible retouching artifacts are visible; the person, objects, and background appear natural and consistent with a real photograph.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "others": [
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
             ],
             "group_probability": 0.0
           },
@@ -1872,93 +2314,12 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.27
+      "latency_s": 2.9
     },
-    "device_imagery_sparingly_used": {
-      "status": "done",
-      "level": "clearly_not",
-      "evidence": "The person is focused on a laptop, which is prominently placed on the table in front of them, and they are looking directly at the screen while working on a model ship.",
-      "level_probability": {
-        "level": "clearly_not",
-        "probability": 0.7373,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.2472
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.2472
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0119,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0119
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0029
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0029
-          },
-          {
-            "level": "clearly_yes",
-            "probability": 0.0007,
-            "group": [
-              "clearly_yes"
-            ],
-            "group_probability": 0.0007
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.5
-    },
-    "aerial_photos_directly_above": {
+    "texture_mood_complement": {
       "status": "done",
       "level": "not_applicable",
-      "evidence": "This is an indoor portrait of a person at a table, not an aerial photo of an environment.",
+      "evidence": "This image is a portrait of a person engaged in an activity, not a texture image, so the characteristic does not apply.",
       "level_probability": {
         "level": "not_applicable",
         "probability": 1.0,
@@ -1972,6 +2333,14 @@
             "group_probability": 0.0
           },
           {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
             "level": "clearly_not",
             "probability": null,
             "group": [
@@ -1990,14 +2359,6 @@
             "group_probability": 0.0
           },
           {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
             "level": "mostly_not",
             "probability": null,
             "group": [
@@ -2016,15 +2377,16 @@
             "group_probability": 0.0
           },
           {
-            "level": "cannot_assess",
-            "probability": 0.0,
+            "level": "mostly_not",
+            "probability": null,
             "group": [
-              "cannot_assess"
+              "mostly_not",
+              "mostly_yes"
             ],
             "group_probability": 0.0
           },
           {
-            "level": "mostly_not",
+            "level": "mostly_yes",
             "probability": null,
             "group": [
               "mostly_not",
@@ -2035,115 +2397,53 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.06
-    },
-    "wide_angle_with_clear_focal_point": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The wide-angle photo clearly focuses on the person working at the table, with no noticeable distortion; the arched window in the background is well-framed and adds depth without warping.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9942,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0057
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0057
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.52
+      "latency_s": 2.81
     }
+  },
+  "photo_summary": {
+    "status": "done",
+    "data": {
+      "content_description": "The photograph shows a person seated at a white table, working on a detailed model of a sailing ship. They are wearing a blue and white checkered shirt, glasses, and light blue over-ear headphones. In front of them is a laptop with a blue base, and various tools and another completed ship model are visible on the table. The background features a large, arched wooden window with multiple panes, letting in bright natural light.",
+      "vibe_and_mood": "The image conveys a calm and focused atmosphere, with soft, diffused lighting enhancing the sense of quiet concentration. The composition, centered on the person and their craft, emphasizes dedication and precision. The warm wood tones of the window contrast with the cool blue of the headphones and laptop, creating a balanced and serene visual experience.",
+      "sentiment": {
+        "label": "positive",
+        "analysis": "The overall tone is positive, reflecting engagement, creativity, and enjoyment in a dedicated activity. The person appears absorbed and content, surrounded by tools and finished work, suggesting satisfaction and pride in their craft."
+      },
+      "mood_words": [
+        "calm",
+        "focused",
+        "serene",
+        "creative",
+        "content"
+      ]
+    },
+    "latency_s": 15.06
   },
   "mood": {
     "status": "done",
     "axes": {
       "authentic_vs_artificial": "present",
-      "natural_vs_forced": "present",
-      "bright_vs_dark": "present",
-      "cinematic_vs_staged": "absent",
-      "simple_vs_cluttered": "present",
-      "realistic_vs_distorted": "present",
-      "coherent_vs_muddy": "present",
-      "minimalist_vs_overdone": "present"
+      "natural_vs_unnatural": "present",
+      "realistic_vs_staged": "present",
+      "vibrant_vs_dull": "present",
+      "cinematic_vs_flat": "absent",
+      "minimalist_vs_cluttered": "absent",
+      "genuine_vs_posed": "present",
+      "coherent_vs_disjointed": "present"
     },
-    "latency_s": 2.24
+    "latency_s": 4.11
   },
   "timing": {
-    "total_s": 8.75
+    "total_s": 24.07
   },
   "summary": {
     "level_counts": {
       "mostly_not": 1,
-      "clearly_yes": 13,
+      "clearly_yes": 12,
+      "clearly_not": 2,
+      "mixed": 3,
       "mostly_yes": 2,
-      "mixed": 1,
-      "clearly_not": 1,
-      "not_applicable": 1
+      "not_applicable": 2
     },
     "label": "counts only - not calibrated, no verdict"
   }

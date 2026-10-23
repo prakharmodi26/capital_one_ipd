@@ -1,13 +1,13 @@
 {
-  "id": "20261022-195747-6ba6ae",
-  "created_at": "2026-10-22T23:57:47+00:00",
+  "id": "20261022-212518-ac1236",
+  "created_at": "2026-10-23T01:25:18+00:00",
   "state": "done",
   "mode": "per_field",
   "guideline": {
     "slug": "capital-one-photography-demo",
     "name": "Capital One photography (demo)",
     "version": 1,
-    "guideline_hash": "dbcc3ee494d6d137d99da9e4150db56d9d4d34063fc0b12d9b2518da4a677333"
+    "guideline_hash": "3b06a5b882be48427c1b2c3d870ef1bf248d3ddbfe422be4a13aa9e4517ab167"
   },
   "card_fields": [
     {
@@ -83,8 +83,8 @@
       ]
     },
     {
-      "id": "shapes_in_environment",
-      "name": "Shapes in environment",
+      "id": "shapes_in_photography",
+      "name": "Shapes in photography",
       "importance": "nice_to_have",
       "must_pass": false,
       "applies_to": [
@@ -103,6 +103,15 @@
     {
       "id": "color_harmony_and_contrast",
       "name": "Color harmony and contrast",
+      "importance": "important",
+      "must_pass": false,
+      "applies_to": [
+        "all"
+      ]
+    },
+    {
+      "id": "color_rhythm_across_campaign",
+      "name": "Color rhythm across campaign",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
@@ -137,7 +146,7 @@
       ]
     },
     {
-      "id": "no_illustration_overlaid",
+      "id": "no_illustration_overlaid_on_photo",
       "name": "No illustration overlaid on photo",
       "importance": "must",
       "must_pass": true,
@@ -146,27 +155,35 @@
       ]
     },
     {
-      "id": "no_artificial_retouching_artifacts",
-      "name": "No artificial retouching artifacts",
-      "importance": "must",
-      "must_pass": true,
-      "applies_to": [
-        "all"
-      ]
-    },
-    {
-      "id": "device_imagery_sparingly_used",
-      "name": "Device imagery sparingly used",
+      "id": "lifestyle_imagery_sparing_device_use",
+      "name": "Lifestyle imagery sparing device use",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
-        "lifestyle",
-        "products"
+        "lifestyle"
       ]
     },
     {
-      "id": "aerial_photos_directly_above",
-      "name": "Aerial photos directly above",
+      "id": "portraiture_character_capture",
+      "name": "Portraiture character capture",
+      "importance": "important",
+      "must_pass": false,
+      "applies_to": [
+        "portraiture"
+      ]
+    },
+    {
+      "id": "still_life_realistic_styling",
+      "name": "Still-life realistic styling",
+      "importance": "important",
+      "must_pass": false,
+      "applies_to": [
+        "still_life"
+      ]
+    },
+    {
+      "id": "environments_texture_storytelling",
+      "name": "Environments texture storytelling",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
@@ -174,12 +191,21 @@
       ]
     },
     {
-      "id": "wide_angle_with_clear_focal_point",
-      "name": "Wide angle with clear focal point",
+      "id": "products_lifestyle_or_isolated",
+      "name": "Products lifestyle or isolated",
       "importance": "important",
       "must_pass": false,
       "applies_to": [
-        "all"
+        "products"
+      ]
+    },
+    {
+      "id": "texture_mood_complement",
+      "name": "Texture mood complement",
+      "importance": "important",
+      "must_pass": false,
+      "applies_to": [
+        "texture"
       ]
     }
   ],
@@ -188,49 +214,49 @@
       "id": "authentic_vs_artificial",
       "positive_word": "authentic",
       "opposite_word": "artificial",
-      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes. Represent customers across their lives and situations."
     },
     {
-      "id": "natural_vs_forced",
+      "id": "natural_vs_unnatural",
       "positive_word": "natural",
-      "opposite_word": "forced",
-      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated."
-    },
-    {
-      "id": "bright_vs_dark",
-      "positive_word": "bright",
-      "opposite_word": "dark",
+      "opposite_word": "unnatural",
       "guideline_quote": "Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters."
     },
     {
-      "id": "cinematic_vs_staged",
-      "positive_word": "cinematic",
+      "id": "realistic_vs_staged",
+      "positive_word": "realistic",
       "opposite_word": "staged",
+      "guideline_quote": "Lifestyle: prioritize authentic, real-life imagery. Use device imagery as sparingly as possible in the spirit of humanity and simplicity. Avoid overly posed pictures, such as people smiling or laughing at phones or laptops."
+    },
+    {
+      "id": "vibrant_vs_dull",
+      "positive_word": "vibrant",
+      "opposite_word": "dull",
       "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
     },
     {
-      "id": "simple_vs_cluttered",
-      "positive_word": "simple",
-      "opposite_word": "cluttered",
-      "guideline_quote": "Do use environments that are bright and airy. Don't feature environments with unnecessary clutter or a crowded feel. Do use photos with thoughtful, simple details. Don't use photos with unrelated details or complex styling."
+      "id": "cinematic_vs_flat",
+      "positive_word": "cinematic",
+      "opposite_word": "flat",
+      "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
     },
     {
-      "id": "realistic_vs_distorted",
-      "positive_word": "realistic",
-      "opposite_word": "distorted",
-      "guideline_quote": "Don't use photos that have extreme angles that distort proportions. Don't use distorted wide-angle photos."
-    },
-    {
-      "id": "coherent_vs_muddy",
-      "positive_word": "coherent",
-      "opposite_word": "muddy",
-      "guideline_quote": "Odd or extreme angles muddy the story. Sweeping environmental shots should be as close to eye level as possible."
-    },
-    {
-      "id": "minimalist_vs_overdone",
+      "id": "minimalist_vs_cluttered",
       "positive_word": "minimalist",
-      "opposite_word": "overdone",
-      "guideline_quote": "Use the palette to build consistency, with a simple, refined, subtle and deliberate approach."
+      "opposite_word": "cluttered",
+      "guideline_quote": "Don't feature environments with unnecessary clutter or a crowded feel. Do use photos with thoughtful, simple details."
+    },
+    {
+      "id": "genuine_vs_posed",
+      "positive_word": "genuine",
+      "opposite_word": "posed",
+      "guideline_quote": "Clothing, accessories, posture, facial expressions and home decor tell a story. Look for genuine details and style choices reflecting a strong sense of personal identity; showing who a person is and what they value adds complexity and authenticity."
+    },
+    {
+      "id": "coherent_vs_disjointed",
+      "positive_word": "coherent",
+      "opposite_word": "disjointed",
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment."
     }
   ],
   "settings": {
@@ -575,53 +601,53 @@
   "answers": {
     "authentic_real_life_storytelling": {
       "status": "done",
-      "level": "mostly_not",
-      "evidence": "The person is posed against a plain blue background with dramatic, colored lighting, suggesting a studio setup rather than a natural, real-life moment, which reduces the authenticity of the storytelling.",
+      "level": "clearly_not",
+      "evidence": "The image features a person posing against a solid blue background with dramatic, colored lighting, indicating a studio setup rather than a natural, real-life moment.",
       "level_probability": {
-        "level": "mostly_not",
-        "probability": 0.6572,
+        "level": "clearly_not",
+        "probability": 0.8432,
         "others": [
           {
-            "level": "clearly_not",
+            "level": "mostly_not",
             "probability": null,
             "group": [
-              "clearly_not",
-              "clearly_yes"
+              "mostly_not",
+              "mostly_yes"
             ],
-            "group_probability": 0.3409
+            "group_probability": 0.156
           },
           {
-            "level": "clearly_yes",
+            "level": "mostly_yes",
             "probability": null,
             "group": [
-              "clearly_not",
-              "clearly_yes"
+              "mostly_not",
+              "mostly_yes"
             ],
-            "group_probability": 0.3409
+            "group_probability": 0.156
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0008
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0008
           },
           {
             "level": "mixed",
             "probability": 0.0,
             "group": [
               "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
             ],
             "group_probability": 0.0
           },
@@ -634,30 +660,30 @@
             "group_probability": 0.0
           },
           {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
             "level": "not_applicable",
             "probability": 0.0,
             "group": [
               "not_applicable"
             ],
             "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.57
+      "latency_s": 3.47
     },
     "natural_bright_lighting": {
       "status": "done",
       "level": "clearly_not",
-      "evidence": "The image uses strong blue and teal artificial lighting, creating a dramatic, unnatural effect with harsh color casts and shadows, indicating it is not naturally lit.",
+      "evidence": "The image uses strong blue artificial lighting, creating a colored cast and harsh shadows, which indicates unnatural lighting and contradicts the desired natural bright lighting condition.",
       "level_probability": {
         "level": "clearly_not",
         "probability": 1.0,
@@ -681,6 +707,14 @@
             "group_probability": 0.0
           },
           {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
             "level": "mostly_not",
             "probability": null,
             "group": [
@@ -699,10 +733,10 @@
             "group_probability": 0.0
           },
           {
-            "level": "mixed",
+            "level": "cannot_assess",
             "probability": 0.0,
             "group": [
-              "mixed"
+              "cannot_assess"
             ],
             "group_probability": 0.0
           },
@@ -721,27 +755,19 @@
               "cannot_assess"
             ],
             "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.39
+      "latency_s": 3.47
     },
     "grid_framing": {
       "status": "done",
-      "level": "mostly_yes",
-      "evidence": "The person is positioned slightly off-center to the right, creating a near 2x grid alignment with strong visual balance, though not perfectly centered.",
+      "level": "cannot_assess",
+      "evidence": "The image does not show any visible grid lines or structural elements that would allow assessment of alignment to a 2x grid; no framing cues are present to determine grid adherence.",
       "level_probability": {
-        "level": "mostly_yes",
-        "probability": 0.7909,
+        "level": "cannot_assess",
+        "probability": 0.8313,
         "others": [
           {
             "level": "clearly_not",
@@ -750,7 +776,7 @@
               "clearly_not",
               "clearly_yes"
             ],
-            "group_probability": 0.1656
+            "group_probability": 0.0977
           },
           {
             "level": "clearly_yes",
@@ -759,67 +785,69 @@
               "clearly_not",
               "clearly_yes"
             ],
-            "group_probability": 0.1656
+            "group_probability": 0.0977
           },
           {
             "level": "mostly_not",
-            "probability": 0.037,
+            "probability": null,
             "group": [
-              "mostly_not"
+              "mostly_not",
+              "mostly_yes"
             ],
-            "group_probability": 0.037
+            "group_probability": 0.0401
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0401
           },
           {
             "level": "mixed",
-            "probability": 0.0021,
+            "probability": 0.024,
             "group": [
               "mixed"
             ],
-            "group_probability": 0.0021
+            "group_probability": 0.024
           },
           {
-            "level": "clearly_not",
+            "level": "mostly_not",
             "probability": null,
             "group": [
-              "clearly_not",
-              "clearly_yes"
+              "mostly_not",
+              "mostly_yes"
             ],
-            "group_probability": 0.0
+            "group_probability": 0.0012
           },
           {
-            "level": "clearly_yes",
+            "level": "mostly_yes",
             "probability": null,
             "group": [
-              "clearly_not",
-              "clearly_yes"
+              "mostly_not",
+              "mostly_yes"
             ],
-            "group_probability": 0.0
+            "group_probability": 0.0012
           },
           {
-            "level": "mixed",
+            "level": "not_applicable",
             "probability": 0.0,
             "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
+              "not_applicable"
             ],
             "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.41
+      "latency_s": 3.57
     },
     "clear_focal_point": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The person's face is clearly the focal point, emphasized by direct lighting, centered composition, and contrasting blue background, drawing immediate viewer attention.",
+      "evidence": "The person’s face is clearly the focal point, emphasized by direct lighting, centered composition, and contrasting color against the dark blue background.",
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
@@ -895,12 +923,12 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.39
+      "latency_s": 2.81
     },
     "eye_level_perspective": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The image is shot at eye level, with the person’s face centered and aligned with the camera, showing no extreme or distorting angles.",
+      "evidence": "The image is taken at eye level, with the person’s face and shoulders centered and aligned with the camera, showing no extreme or distorting angles.",
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
@@ -976,15 +1004,15 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.3
+      "latency_s": 2.9
     },
     "crisp_depth_of_field": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The subject is in sharp focus with clear facial features and braided hair, and the solid blue background is uniformly in focus and recognizable, showing no blur.",
+      "evidence": "The subject is in sharp focus with clear facial features and braided hair, and the solid blue background is uniformly in focus and readable, indicating crisp depth of field.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.9948,
+        "probability": 0.9979,
         "others": [
           {
             "level": "mostly_not",
@@ -993,7 +1021,7 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0051
+            "group_probability": 0.0021
           },
           {
             "level": "mostly_yes",
@@ -1002,7 +1030,7 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0051
+            "group_probability": 0.0021
           },
           {
             "level": "mostly_not",
@@ -1047,85 +1075,75 @@
             "group_probability": 0.0
           },
           {
-            "level": "mixed",
+            "level": "not_applicable",
             "probability": 0.0,
             "group": [
-              "mixed"
+              "not_applicable"
             ],
             "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.42
+      "latency_s": 2.89
     },
     "thoughtful_setting_details": {
       "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The setting is a solid, uncluttered blue background that is bright and airy, allowing the subject to stand out with simple, meaningful details like her braids and necklace.",
+      "level": "mostly_yes",
+      "evidence": "The background is a solid, smooth blue, creating a clean and airy feel, with minimal distractions, though the lighting is stylized rather than naturally bright.",
       "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.5746,
+        "level": "mostly_yes",
+        "probability": 0.71,
         "others": [
           {
-            "level": "mostly_not",
+            "level": "clearly_not",
             "probability": null,
             "group": [
-              "mostly_not",
-              "mostly_yes"
+              "clearly_not",
+              "clearly_yes"
             ],
-            "group_probability": 0.4084
+            "group_probability": 0.2741
           },
           {
-            "level": "mostly_yes",
+            "level": "clearly_yes",
             "probability": null,
             "group": [
-              "mostly_not",
-              "mostly_yes"
+              "clearly_not",
+              "clearly_yes"
             ],
-            "group_probability": 0.4084
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0064,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0064
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0048
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0048
+            "group_probability": 0.2741
           },
           {
             "level": "cannot_assess",
-            "probability": 0.0036,
+            "probability": 0.0049,
             "group": [
               "cannot_assess"
             ],
-            "group_probability": 0.0036
+            "group_probability": 0.0049
           },
           {
-            "level": "clearly_not",
-            "probability": 0.0013,
+            "level": "mixed",
+            "probability": 0.0023,
             "group": [
-              "clearly_not"
+              "mixed"
             ],
-            "group_probability": 0.0013
+            "group_probability": 0.0023
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0008,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0008
+          },
+          {
+            "level": "mostly_not",
+            "probability": 0.0008,
+            "group": [
+              "mostly_not"
+            ],
+            "group_probability": 0.0008
           },
           {
             "level": "cannot_assess",
@@ -1134,21 +1152,705 @@
               "cannot_assess"
             ],
             "group_probability": 0.0004
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.51
+      "latency_s": 3.01
     },
     "personal_identity_details": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The person’s styled braids with light-colored tips, subtle necklace, and warm smile clearly reflect personal identity and authentic expression.",
+      "evidence": "The person has styled braids with light-colored tips, wears a delicate necklace, and a dark top, all contributing to a clear and authentic personal identity expression.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9996,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0004
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0004
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.93
+    },
+    "shapes_in_photography": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The image features natural, organic shapes in the person's braided hair and the rectangular, full-bleed blue background, with no forced or rounded forms.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.8928,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.1066
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.1066
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0004
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0004
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0001,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.86
+    },
+    "color_palette_compliance": {
+      "status": "done",
+      "level": "mostly_not",
+      "evidence": "The image uses a dominant blue and teal color scheme with high saturation, creating a stylized, dramatic effect that appears overly saturated and jarring rather than subtle or refined.",
+      "level_probability": {
+        "level": "mostly_not",
+        "probability": 0.571,
+        "others": [
+          {
+            "level": "mixed",
+            "probability": 0.3017,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.3017
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.111
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.111
+          },
+          {
+            "level": "mostly_yes",
+            "probability": 0.0105,
+            "group": [
+              "mostly_yes"
+            ],
+            "group_probability": 0.0105
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0003,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0003
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0001,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0001,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.97
+    },
+    "color_harmony_and_contrast": {
+      "status": "done",
+      "level": "mostly_yes",
+      "evidence": "The image features a dominant blue background with teal and warm skin tones creating balanced contrast; the colors are mostly harmonious, with slight tonal shifts enhancing dimension without clashing.",
+      "level_probability": {
+        "level": "mostly_yes",
+        "probability": 0.9011,
+        "others": [
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.098
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.098
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.06
+    },
+    "color_rhythm_across_campaign": {
+      "status": "done",
+      "level": "cannot_assess",
+      "evidence": "The image shows a single portrait with a dominant blue color scheme, but there is no visible campaign context or multiple elements to assess color rhythm across.",
+      "level_probability": {
+        "level": "cannot_assess",
+        "probability": 0.9987,
+        "others": [
+          {
+            "level": "mixed",
+            "probability": 0.0002,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0002
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.89
+    },
+    "natural_color_editing": {
+      "status": "done",
+      "level": "clearly_not",
+      "evidence": "The image features heavy blue and teal color grading that creates an unnatural, artificial lighting effect, overpowering the skin tones and disrupting the natural appearance of the subject.",
+      "level_probability": {
+        "level": "clearly_not",
+        "probability": 0.6729,
+        "others": [
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.3181
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.3181
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0061,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0061
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0024
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0024
+          },
+          {
+            "level": "clearly_yes",
+            "probability": 0.0005,
+            "group": [
+              "clearly_yes"
+            ],
+            "group_probability": 0.0005
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.59
+    },
+    "detail_preserved_after_color_editing": {
+      "status": "done",
+      "level": "mostly_yes",
+      "evidence": "Most subtle details like the texture of the braids and skin are preserved, though some areas show slight color overpowering, especially in the shadows and highlights.",
+      "level_probability": {
+        "level": "mostly_yes",
+        "probability": 0.9285,
+        "others": [
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0549
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0549
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0137,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0137
+          },
+          {
+            "level": "mostly_not",
+            "probability": 0.0003,
+            "group": [
+              "mostly_not"
+            ],
+            "group_probability": 0.0003
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.53
+    },
+    "clean_mask_edges": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "All edges, including the braids, shoulders, and neck, are cleanly separated from the blue background with no visible mask lines or color remnants.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.863,
+        "others": [
+          {
+            "level": "cannot_assess",
+            "probability": 0.1324,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.1324
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0017,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0017
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0014,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0014
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0013
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0013
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0001,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "clearly_not",
+            "probability": 0.0001,
+            "group": [
+              "clearly_not"
+            ],
+            "group_probability": 0.0001
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.42
+    },
+    "no_illustration_overlaid_on_photo": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The image is a straightforward photograph of a person against a solid blue background with no visible illustration overlaid on the photo.",
       "level_probability": {
         "level": "clearly_yes",
         "probability": 1.0,
         "others": [
           {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          },
+          {
             "level": "mostly_not",
             "probability": null,
             "group": [
@@ -1185,49 +1887,106 @@
             "group_probability": 0.0
           },
           {
-            "level": "mixed",
+            "level": "not_applicable",
             "probability": 0.0,
             "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
+              "not_applicable"
             ],
             "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.29
+      "latency_s": 3.44
     },
-    "shapes_in_environment": {
+    "lifestyle_imagery_sparing_device_use": {
       "status": "done",
       "level": "clearly_yes",
-      "evidence": "The braided hair forms natural, organic shapes that are integrated into the person's appearance, and the lighting creates soft, purposeful highlights and shadows that enhance the form without appearing artificial.",
+      "evidence": "The person is smiling directly at the camera against a solid blue background, with no devices visible or interacted with in the image.",
       "level_probability": {
         "level": "clearly_yes",
-        "probability": 0.6233,
+        "probability": 0.9987,
+        "others": [
+          {
+            "level": "not_applicable",
+            "probability": 0.0012,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0012
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.42
+    },
+    "portraiture_character_capture": {
+      "status": "done",
+      "level": "clearly_yes",
+      "evidence": "The person smiles warmly with direct eye contact, showcasing a confident and joyful personality, clearly capturing their character and perspective.",
+      "level_probability": {
+        "level": "clearly_yes",
+        "probability": 0.9998,
         "others": [
           {
             "level": "mostly_not",
@@ -1236,7 +1995,7 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.3554
+            "group_probability": 0.0002
           },
           {
             "level": "mostly_yes",
@@ -1245,15 +2004,7 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.3554
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0169,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0169
+            "group_probability": 0.0002
           },
           {
             "level": "mostly_not",
@@ -1262,7 +2013,7 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0024
+            "group_probability": 0.0
           },
           {
             "level": "mostly_yes",
@@ -1271,7 +2022,171 @@
               "mostly_not",
               "mostly_yes"
             ],
-            "group_probability": 0.0024
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "not_applicable",
+            "probability": 0.0,
+            "group": [
+              "not_applicable"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.25
+    },
+    "still_life_realistic_styling": {
+      "status": "done",
+      "level": "not_applicable",
+      "evidence": "This image is a portrait of a person, not a still-life photograph, so the characteristic does not apply.",
+      "level_probability": {
+        "level": "not_applicable",
+        "probability": 1.0,
+        "others": [
+          {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 3.22
+    },
+    "environments_texture_storytelling": {
+      "status": "done",
+      "level": "not_applicable",
+      "evidence": "This image is a portrait with a plain, solid-colored background, which does not provide environmental context or storytelling through wide or close-up views of a setting.",
+      "level_probability": {
+        "level": "not_applicable",
+        "probability": 0.9891,
+        "others": [
+          {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0083
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0083
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0015
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0015
           },
           {
             "level": "cannot_assess",
@@ -1282,558 +2197,6 @@
             "group_probability": 0.001
           },
           {
-            "level": "clearly_not",
-            "probability": 0.0004,
-            "group": [
-              "clearly_not"
-            ],
-            "group_probability": 0.0004
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0003,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0003
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.52
-    },
-    "color_palette_compliance": {
-      "status": "done",
-      "level": "mixed",
-      "evidence": "The image features a dominant blue background and teal lighting on the subject, which may align with a brand palette, but the skin tones and hair colors appear natural and not clearly part of a curated palette, creating visual inconsistency.",
-      "level_probability": {
-        "level": "mixed",
-        "probability": 0.4527,
-        "others": [
-          {
-            "level": "cannot_assess",
-            "probability": 0.4388,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.4388
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0585
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0585
-          },
-          {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0396
-          },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0396
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0091,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0091
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0013
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0013
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.63
-    },
-    "color_harmony_and_contrast": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The image features a cohesive blue-toned lighting and background that harmonize with the subject’s skin and braids, creating balanced contrast and dimension without clashing colors.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.8773,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.1225
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.1225
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0001
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0001
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.41
-    },
-    "natural_color_editing": {
-      "status": "done",
-      "level": "clearly_not",
-      "evidence": "The image features heavy, unnatural blue and teal color grading that creates an artificial, studio-lit effect, disrupting the natural appearance of skin tones and lighting.",
-      "level_probability": {
-        "level": "clearly_not",
-        "probability": 0.606,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.368
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.368
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0221,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0221
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0032
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0032
-          },
-          {
-            "level": "clearly_yes",
-            "probability": 0.0006,
-            "group": [
-              "clearly_yes"
-            ],
-            "group_probability": 0.0006
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.36
-    },
-    "detail_preserved_after_color_editing": {
-      "status": "done",
-      "level": "mostly_yes",
-      "evidence": "Most subtle details like the texture of the braids and skin are visible, though some fine texture is slightly softened by the blue color grading.",
-      "level_probability": {
-        "level": "mostly_yes",
-        "probability": 0.9364,
-        "others": [
-          {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0496
-          },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0496
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0118,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0118
-          },
-          {
-            "level": "mostly_not",
-            "probability": 0.0001,
-            "group": [
-              "mostly_not"
-            ],
-            "group_probability": 0.0001
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "clearly_yes",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "clearly_not",
-            "probability": null,
-            "group": [
-              "clearly_not",
-              "clearly_yes"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.27
-    },
-    "clean_mask_edges": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "All edges, including the braids, shoulders, and neckline, are cleanly separated from the background with no visible mask lines or color remnants.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.7971,
-        "others": [
-          {
-            "level": "cannot_assess",
-            "probability": 0.1954,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.1954
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0031,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0031
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.002,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.002
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.002
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.002
-          },
-          {
-            "level": "clearly_not",
-            "probability": 0.0002,
-            "group": [
-              "clearly_not"
-            ],
-            "group_probability": 0.0002
-          },
-          {
-            "level": "mixed",
-            "probability": 0.0001,
-            "group": [
-              "mixed"
-            ],
-            "group_probability": 0.0001
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0001
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.28
-    },
-    "no_illustration_overlaid": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The image is a straightforward photograph of a person against a blue background with no visible illustration overlays or digital art elements.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "others": [
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.23
-    },
-    "no_artificial_retouching_artifacts": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The person has natural features, realistic lighting, and no visible artificial edits or impossible elements; the image appears authentic with no retouching artifacts.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 1.0,
-        "others": [
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
             "level": "mostly_not",
             "probability": null,
             "group": [
@@ -1858,105 +2221,16 @@
               "mixed"
             ],
             "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
           }
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.28
+      "latency_s": 3.47
     },
-    "device_imagery_sparingly_used": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The image shows a person smiling against a blue background with no visible devices or interaction with technology.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.9964,
-        "others": [
-          {
-            "level": "not_applicable",
-            "probability": 0.0035,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0035
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0
-          },
-          {
-            "level": "not_applicable",
-            "probability": 0.0,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.0
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.03
-    },
-    "aerial_photos_directly_above": {
+    "products_lifestyle_or_isolated": {
       "status": "done",
       "level": "not_applicable",
-      "evidence": "This is a portrait of a person against a blue background, not an aerial photo of an environment, so the characteristic does not apply.",
+      "evidence": "This image is a portrait of a person against a blue background; no products are visible, so the characteristic does not apply.",
       "level_probability": {
         "level": "not_applicable",
         "probability": 1.0,
@@ -1970,10 +2244,84 @@
             "group_probability": 0.0
           },
           {
+            "level": "clearly_not",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "clearly_yes",
+            "probability": null,
+            "group": [
+              "clearly_not",
+              "clearly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
             "level": "mixed",
             "probability": 0.0,
             "group": [
               "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_yes",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
+            ],
+            "group_probability": 0.0
+          },
+          {
+            "level": "mostly_not",
+            "probability": null,
+            "group": [
+              "mostly_not",
+              "mostly_yes"
+            ],
+            "group_probability": 0.0
+          }
+        ],
+        "note": "model probability over allowed level tokens, uncalibrated"
+      },
+      "latency_s": 2.8
+    },
+    "texture_mood_complement": {
+      "status": "done",
+      "level": "not_applicable",
+      "evidence": "This image is a portrait of a person, not a texture image, so the characteristic does not apply.",
+      "level_probability": {
+        "level": "not_applicable",
+        "probability": 1.0,
+        "others": [
+          {
+            "level": "cannot_assess",
+            "probability": 0.0,
+            "group": [
+              "cannot_assess"
             ],
             "group_probability": 0.0
           },
@@ -1996,6 +2344,14 @@
             "group_probability": 0.0
           },
           {
+            "level": "mixed",
+            "probability": 0.0,
+            "group": [
+              "mixed"
+            ],
+            "group_probability": 0.0
+          },
+          {
             "level": "mostly_not",
             "probability": null,
             "group": [
@@ -2033,115 +2389,53 @@
         ],
         "note": "model probability over allowed level tokens, uncalibrated"
       },
-      "latency_s": 1.31
-    },
-    "wide_angle_with_clear_focal_point": {
-      "status": "done",
-      "level": "clearly_yes",
-      "evidence": "The photo has a clear focal point on the person’s face, with no visible wide-angle distortion; the background is evenly lit and the subject is centered and in focus.",
-      "level_probability": {
-        "level": "clearly_yes",
-        "probability": 0.4672,
-        "others": [
-          {
-            "level": "not_applicable",
-            "probability": 0.3998,
-            "group": [
-              "not_applicable"
-            ],
-            "group_probability": 0.3998
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.1298,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.1298
-          },
-          {
-            "level": "cannot_assess",
-            "probability": 0.0016,
-            "group": [
-              "cannot_assess"
-            ],
-            "group_probability": 0.0016
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0014
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0014
-          },
-          {
-            "level": "clearly_not",
-            "probability": 0.0002,
-            "group": [
-              "clearly_not"
-            ],
-            "group_probability": 0.0002
-          },
-          {
-            "level": "mostly_not",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0001
-          },
-          {
-            "level": "mostly_yes",
-            "probability": null,
-            "group": [
-              "mostly_not",
-              "mostly_yes"
-            ],
-            "group_probability": 0.0001
-          }
-        ],
-        "note": "model probability over allowed level tokens, uncalibrated"
-      },
-      "latency_s": 1.41
+      "latency_s": 2.64
     }
+  },
+  "photo_summary": {
+    "status": "done",
+    "data": {
+      "content_description": "The photograph features a person with long, braided hair, some strands tipped with light-colored extensions, standing against a solid blue background. They are wearing a dark sleeveless top and a thin necklace, and are smiling directly at the camera. The lighting casts a cool blue-green hue over the subject, creating a dramatic contrast with the warm tones of their skin and hair. The composition is a medium close-up, centered on the person’s upper body and face.",
+      "vibe_and_mood": "The image has a vibrant, modern feel, enhanced by the bold blue lighting and the subject’s confident, joyful expression. The mood is energetic and expressive, with a sense of style and personality conveyed through the lighting and pose.",
+      "sentiment": {
+        "label": "positive",
+        "analysis": "The subject’s wide smile and direct gaze convey warmth and confidence. The dynamic lighting and clear focus on the person create an uplifting and engaging visual experience."
+      },
+      "mood_words": [
+        "joyful",
+        "vibrant",
+        "confident",
+        "stylish",
+        "energetic"
+      ]
+    },
+    "latency_s": 14.44
   },
   "mood": {
     "status": "done",
     "axes": {
       "authentic_vs_artificial": "present",
-      "natural_vs_forced": "present",
-      "bright_vs_dark": "absent",
-      "cinematic_vs_staged": "present",
-      "simple_vs_cluttered": "present",
-      "realistic_vs_distorted": "present",
-      "coherent_vs_muddy": "present",
-      "minimalist_vs_overdone": "present"
+      "natural_vs_unnatural": "absent",
+      "realistic_vs_staged": "absent",
+      "vibrant_vs_dull": "present",
+      "cinematic_vs_flat": "present",
+      "minimalist_vs_cluttered": "present",
+      "genuine_vs_posed": "present",
+      "coherent_vs_disjointed": "present"
     },
-    "latency_s": 2.28
+    "latency_s": 3.79
   },
   "timing": {
-    "total_s": 8.02
+    "total_s": 22.99
   },
   "summary": {
     "level_counts": {
+      "clearly_not": 3,
+      "cannot_assess": 2,
+      "clearly_yes": 9,
+      "mostly_yes": 3,
       "mostly_not": 1,
-      "clearly_not": 2,
-      "mostly_yes": 2,
-      "clearly_yes": 12,
-      "mixed": 1,
-      "not_applicable": 1
+      "not_applicable": 4
     },
     "label": "counts only - not calibrated, no verdict"
   }
