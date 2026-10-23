@@ -1,0 +1,1117 @@
+{
+  "id": "20261023-034742-7331e3",
+  "created_at": "2026-10-23T07:47:42+00:00",
+  "state": "done",
+  "mode": "single",
+  "guideline": {
+    "slug": "capital-one-photography",
+    "name": "Capital One photography",
+    "version": 1,
+    "guideline_hash": "62a38b6cd5c2065b88f6871b89138b58843d45152a68a9570362159435f58628"
+  },
+  "card_fields": [
+    {
+      "id": "authentic_storytelling",
+      "name": "Authentic, real-life storytelling",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "lifestyle_imagery",
+      "name": "Lifestyle imagery with minimal device focus",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "portraiture_character",
+      "name": "Portraiture capturing character and personality",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "still_life_realistic_styling",
+      "name": "Still-life with realistic, imperfect styling",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "environments_texture_storytelling",
+      "name": "Environments adding texture and storytelling",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "products_lifestyle_or_isolated",
+      "name": "Products shown in lifestyle or isolated settings",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "texture_mood_complement",
+      "name": "Texture communicating mood or tone",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "natural_lighting",
+      "name": "Bright, natural, well-lit scenes",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "no_unnatural_lighting",
+      "name": "No harsh, unnatural lighting or filters",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "grid_framing",
+      "name": "Framing aligned to 2x grid",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "clear_focal_point",
+      "name": "Clear focal point established",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "eye_level_perspective",
+      "name": "Eye-level perspective",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "no_distorted_wide_angle",
+      "name": "No distorted wide-angle photos",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "no_distorted_aerial",
+      "name": "No aerial photos with strong angles",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "crisp_detail_focus",
+      "name": "Crisp detail and focus",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "no_shallow_depth",
+      "name": "No awkward shallow depth of field",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "setting_open_and_simple",
+      "name": "Open, easy-to-understand setting",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "no_unnecessary_clutter",
+      "name": "No unnecessary clutter or crowded feel",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "simple_thoughtful_details",
+      "name": "Simple, thoughtful details",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "personal_identity_visible",
+      "name": "Visible personal identity through styling",
+      "weight": "low",
+      "must_pass": false
+    },
+    {
+      "id": "shapes_optional_natural",
+      "name": "Shapes optional and naturally integrated",
+      "weight": "low",
+      "must_pass": false
+    },
+    {
+      "id": "color_palette_compliance",
+      "name": "Color palette compliance",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "color_harmony_and_contrast",
+      "name": "Color harmony and contrast",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "color_rhythm_across_campaign",
+      "name": "Color rhythm across campaign",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "natural_color_editing",
+      "name": "Natural color editing",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "detail_preserved_after_editing",
+      "name": "Detail preserved after color editing",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "clean_mask_edges",
+      "name": "Clean mask edges",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "no_illustration_overlay",
+      "name": "No illustration overlaid on photo",
+      "weight": "high",
+      "must_pass": true
+    },
+    {
+      "id": "live_events_exceptions",
+      "name": "Live events allow lighting/perspective exceptions",
+      "weight": "low",
+      "must_pass": false
+    }
+  ],
+  "mood_axes": [
+    {
+      "id": "authentic_vs_artificial",
+      "positive_word": "authentic",
+      "opposite_word": "artificial",
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes. Represent customers across their lives and situations."
+    },
+    {
+      "id": "natural_vs_forced",
+      "positive_word": "natural",
+      "opposite_word": "forced",
+      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated."
+    },
+    {
+      "id": "realistic_vs_staged",
+      "positive_word": "realistic",
+      "opposite_word": "staged",
+      "guideline_quote": "Lifestyle: prioritize authentic, real-life imagery. Use device imagery as sparingly as possible in the spirit of humanity and simplicity. Avoid overly posed pictures, such as people smiling or laughing at phones or laptops."
+    },
+    {
+      "id": "simple_vs_complex",
+      "positive_word": "simple",
+      "opposite_word": "complex",
+      "guideline_quote": "Do use photos with thoughtful, simple details. Don't use photos with unrelated details or complex styling."
+    },
+    {
+      "id": "bright_vs_dark",
+      "positive_word": "bright",
+      "opposite_word": "dark",
+      "guideline_quote": "Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters."
+    },
+    {
+      "id": "coherent_vs_scattered",
+      "positive_word": "coherent",
+      "opposite_word": "scattered",
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment."
+    },
+    {
+      "id": "cinematic_vs_flat",
+      "positive_word": "cinematic",
+      "opposite_word": "flat",
+      "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
+    },
+    {
+      "id": "humanity_vs_technology",
+      "positive_word": "humanity",
+      "opposite_word": "technology",
+      "guideline_quote": "Use device imagery as sparingly as possible in the spirit of humanity and simplicity."
+    }
+  ],
+  "settings": {
+    "context": "",
+    "model": "qwen3-vl-32b"
+  },
+  "image": {
+    "name": "Dont_dark_filtered.png",
+    "sha256": "d33dd5ae1cc5931519637a44a8b46469f20691237fbec4b5efd18bd85cf39ed9"
+  },
+  "metadata": {
+    "format": "PNG",
+    "width": 896,
+    "height": 716,
+    "mode": "RGB",
+    "icc_profile": "none",
+    "exif_tag_count": 0,
+    "exif_tags": "none",
+    "png_text_chunks": "none",
+    "alpha_channel": false
+  },
+  "preprocessing": {
+    "orientation_applied": true,
+    "oriented_size": [
+      896,
+      716
+    ],
+    "model_size": [
+      896,
+      716
+    ],
+    "alpha_fraction_below_opaque": 0.0,
+    "alpha_background": "white",
+    "color_management": "assumed_srgb_no_profile"
+  },
+  "model_metadata": {
+    "format": "PNG",
+    "original_width": 896,
+    "original_height": 716,
+    "mode": "RGB"
+  },
+  "measurements": {
+    "measurement_pack_version": "scout-pixels-1-proto",
+    "preprocessing": {
+      "orientation_applied": true,
+      "oriented_size": [
+        896,
+        716
+      ],
+      "model_size": [
+        896,
+        716
+      ],
+      "alpha_fraction_below_opaque": 0.0,
+      "alpha_background": "white",
+      "color_management": "assumed_srgb_no_profile",
+      "analysis_size": [
+        512,
+        409
+      ],
+      "analysis_max_side_px": 512,
+      "resize": "downsample_only_lanczos_no_upscale",
+      "size_comparable": true,
+      "size_note": "analysis size reached"
+    },
+    "measurements": {
+      "lightness_mean": {
+        "value": 28.088457,
+        "unit": "CIELAB L* (0..100)",
+        "definition": "Arithmetic mean perceptual lightness of the analyzed whole raster, D65 sRGB.",
+        "limitation": "Bright objects/backgrounds raise this; does not identify natural lighting or mood."
+      },
+      "lightness_median": {
+        "value": 25.523503,
+        "unit": "CIELAB L* (0..100)",
+        "definition": "Median perceptual lightness over all analyzed pixels.",
+        "limitation": "Not an exposure recommendation."
+      },
+      "near_black_fraction": {
+        "value": 0.0,
+        "unit": "fraction (0..1)",
+        "definition": "Share of analyzed pixels with CIELAB L* <= 5.",
+        "limitation": "Near-black pixels are not proof of crushed camera shadows; black objects count."
+      },
+      "near_white_fraction": {
+        "value": 5e-06,
+        "unit": "fraction (0..1)",
+        "definition": "Share of analyzed pixels with CIELAB L* >= 95.",
+        "limitation": "Near-white pixels are not proof of blown highlights; white objects and alpha background count."
+      },
+      "contrast_p95_minus_p05": {
+        "value": 35.295483,
+        "unit": "L* units",
+        "definition": "95th minus 5th percentile whole-raster lightness.",
+        "limitation": "Scene content and cropping change this; not harsh-light detection."
+      },
+      "contrast_rms_lightness": {
+        "value": 10.508432,
+        "unit": "L* standard deviation",
+        "definition": "Standard deviation of whole-raster lightness around its mean.",
+        "limitation": "Content dependent; not a quality score."
+      },
+      "sharpness_laplacian_variance": {
+        "value": 228.317163,
+        "unit": "squared 8-bit-equivalent L* response",
+        "definition": "Variance of 3x3-neighborhood discrete Laplacian on L* scaled to 0..255 at the reported analysis size.",
+        "limitation": "Texture, noise and resolution raise it; no universal blur threshold; no semantic subject localization."
+      },
+      "sharpness_tenengrad": {
+        "value": 2961.847872,
+        "unit": "squared Sobel response",
+        "definition": "Mean squared 3x3 Sobel gradient magnitude on L* scaled to 0..255.",
+        "limitation": "Alternative edge-strength measure; texture/noise/size confounded, not focus confidence."
+      },
+      "noise_haar_mad_rgb": {
+        "value": 0.002907,
+        "unit": "sRGB channel scale (0..1)",
+        "definition": "Median absolute deviation of 2x2 diagonal Haar differences divided by 2 and Gaussian MAD constant.",
+        "limitation": "Texture, sharpening, compression and resizing bias this; not measured sensor noise."
+      },
+      "colorfulness_rg_yb": {
+        "value": 67.305371,
+        "unit": "opponent-channel index (8-bit RGB)",
+        "definition": "Opponent-channel spread plus 0.3 times opponent-channel mean magnitude.",
+        "limitation": "Not color harmony, brand fit, or perceived oversaturation."
+      },
+      "saturation_mean": {
+        "value": 0.704066,
+        "unit": "HSV saturation (0..1)",
+        "definition": "Mean HSV saturation in encoded sRGB.",
+        "limitation": "Dark colors can have high saturation; not a brand limit."
+      },
+      "chroma_mean": {
+        "value": 20.458951,
+        "unit": "CIELAB C*ab units",
+        "definition": "Mean sqrt(a*^2+b*^2) over analyzed pixels.",
+        "limitation": "Chroma varies with color and lightness, not a quality score."
+      },
+      "chroma_p95": {
+        "value": 31.571011,
+        "unit": "CIELAB C*ab units",
+        "definition": "95th percentile CIELAB chroma.",
+        "limitation": "Not a guideline threshold."
+      },
+      "chroma_above_50_fraction": {
+        "value": 0.008925,
+        "unit": "fraction (0..1)",
+        "definition": "Share of pixels with CIELAB chroma > 50.",
+        "limitation": "50 is an experimental descriptive cutoff, not a Capital One requirement."
+      },
+      "color_cast_mean_a": {
+        "value": -3.951325,
+        "unit": "CIELAB a* units",
+        "definition": "Whole-raster average a* opponent coordinate.",
+        "limitation": "Scene color composition dominates; not a white-balance error estimate."
+      },
+      "color_cast_mean_b": {
+        "value": -12.05746,
+        "unit": "CIELAB b* units",
+        "definition": "Whole-raster average b* opponent coordinate.",
+        "limitation": "Scene color composition dominates; not a white-balance error estimate."
+      },
+      "near_neutral_pixel_fraction": {
+        "value": 0.055705,
+        "unit": "fraction (0..1)",
+        "definition": "Share with chroma < 12 and 20 < L* < 95.",
+        "limitation": "Heuristic neutral candidates may be colored surfaces; cannot establish illumination."
+      },
+      "hue_occupied_bins": {
+        "value": 4.0,
+        "unit": "count of 30-degree hue bins (0..12)",
+        "definition": "Number of 12 hue bins carrying >= 3% of saturated nonblack pixels.",
+        "limitation": "Binning/threshold dependent; no harmony or clash judgment."
+      },
+      "hue_circular_spread": {
+        "value": 0.23347,
+        "unit": "circular variance (0..1)",
+        "definition": "1 minus length of mean hue unit vector for saturation > .15 and value > .1.",
+        "limitation": "Opposite complementary hues can have high spread; not disharmony."
+      },
+      "edge_density": {
+        "value": 0.029077,
+        "unit": "fraction (0..1)",
+        "definition": "Share marked by Canny edges at thresholds 100/200 on analyzed 8-bit-equivalent L*.",
+        "limitation": "Fine detail/text/noise inflate it; blur reduces it; does not count objects or semantic clutter."
+      },
+      "edge_component_count": {
+        "value": 116.0,
+        "unit": "count",
+        "definition": "Count of connected Canny-edge components with at least 8 pixels.",
+        "limitation": "Experimental segment proxy only; not semantic segments and highly scale dependent."
+      },
+      "saliency_center_x": {
+        "value": 0.569513,
+        "unit": "normalized x (0 left..1 right)",
+        "definition": "Center of mass of spectral-residual saliency.",
+        "limitation": "Low-level contrast proxy; not human gaze, subject center, or correct balance."
+      },
+      "saliency_center_y": {
+        "value": 0.59943,
+        "unit": "normalized y (0 top..1 bottom)",
+        "definition": "Center of mass of spectral-residual saliency.",
+        "limitation": "Not a subject detector."
+      },
+      "saliency_center_distance": {
+        "value": 0.171571,
+        "unit": "normalized distance (0 center..1 corner)",
+        "definition": "Distance of saliency mass center from frame center.",
+        "limitation": "Centered does not mean well composed; symmetric clutter also centers."
+      },
+      "saliency_top10_mass_fraction": {
+        "value": 0.646567,
+        "unit": "fraction (0..1)",
+        "definition": "Share of spectral-residual saliency mass in its highest-valued 10% of pixels.",
+        "limitation": "Heuristic focal concentration; texture/background often dominate."
+      },
+      "near_horizontal_line_tilt": {
+        "value": -7.460566,
+        "unit": "degrees (-30..30; positive downward-right)",
+        "definition": "Length-weighted median orientation of detected long lines within 30 degrees of horizontal.",
+        "limitation": "Null when no qualifying line; lines may be furniture/text, not the horizon or camera roll."
+      }
+    },
+    "local_sharpness": {
+      "definition": "4x4 grid of Laplacian variances; rows top-to-bottom; columns left-to-right. Texture/noise confounded; no subject assignment.",
+      "tiles": [
+        {
+          "row": 0,
+          "column": 0,
+          "laplacian_variance": 3.621683
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "laplacian_variance": 3.738268
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "laplacian_variance": 150.15199
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "laplacian_variance": 7.431897
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "laplacian_variance": 3.740199
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "laplacian_variance": 49.141842
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "laplacian_variance": 1021.278411
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "laplacian_variance": 292.001945
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "laplacian_variance": 3.643135
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "laplacian_variance": 354.589069
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "laplacian_variance": 848.039892
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "laplacian_variance": 117.163021
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "laplacian_variance": 88.217152
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "laplacian_variance": 223.167372
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "laplacian_variance": 416.510866
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "laplacian_variance": 71.598096
+        }
+      ]
+    },
+    "dominant_palette": {
+      "definition": "Six median-cut RGB representatives and pixel shares at <=128px. Quantization bins, not semantic object colors.",
+      "colors": [
+        {
+          "srgb_hex": "#213543",
+          "fraction": 0.245864
+        },
+        {
+          "srgb_hex": "#034361",
+          "fraction": 0.229703
+        },
+        {
+          "srgb_hex": "#1b4263",
+          "fraction": 0.198529
+        },
+        {
+          "srgb_hex": "#103949",
+          "fraction": 0.165135
+        },
+        {
+          "srgb_hex": "#667561",
+          "fraction": 0.116192
+        },
+        {
+          "srgb_hex": "#1d4c63",
+          "fraction": 0.044577
+        }
+      ],
+      "brand_distance_status": "not_computed_no_authoritative_palette"
+    }
+  },
+  "answers": {
+    "authentic_storytelling": {
+      "status": "done",
+      "answer": "25",
+      "score": 25,
+      "evidence": "The image feels staged with artificial lighting and a plain background, lacking a real-life story or context.",
+      "confidence": 0.7951,
+      "score_probabilities": {
+        "25": 0.7951,
+        "0": 0.136,
+        "50": 0.0516,
+        "75": 0.0127,
+        "cannot_assess": 0.0033,
+        "100": 0.0002,
+        "not_applicable": 0.0001
+      },
+      "latency_s": 41.46
+    },
+    "lifestyle_imagery": {
+      "status": "done",
+      "answer": "0",
+      "score": 0,
+      "evidence": "The image is centered on the person with no lifestyle context, and the lighting is artificial, making it feel like a studio portrait.",
+      "confidence": 0.8925,
+      "score_probabilities": {
+        "0": 0.8925,
+        "25": 0.0986,
+        "50": 0.0061,
+        "75": 0.0017,
+        "100": 0.0011,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "portraiture_character": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The person’s smile and gaze convey warmth and personality, but the artificial lighting reduces the natural feel of the portrait.",
+      "confidence": 0.5925,
+      "score_probabilities": {
+        "75": 0.5925,
+        "100": 0.4009,
+        "50": 0.0065,
+        "25": 0.0,
+        "0": 0.0,
+        "cannot_assess": 0.0,
+        "not_applicable": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "still_life_realistic_styling": {
+      "status": "done",
+      "answer": "not_applicable",
+      "score": null,
+      "evidence": "There are no still-life objects in the image; it is a portrait with a plain background.",
+      "confidence": 0.6646,
+      "score_probabilities": {
+        "not_applicable": 0.6646,
+        "cannot_assess": 0.3342,
+        "0": 0.0011,
+        "25": 0.0,
+        "50": 0.0,
+        "100": 0.0,
+        "75": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "environments_texture_storytelling": {
+      "status": "done",
+      "answer": "0",
+      "score": 0,
+      "evidence": "The background is a solid blue, offering no texture, depth, or storytelling elements.",
+      "confidence": 0.8894,
+      "score_probabilities": {
+        "0": 0.8894,
+        "not_applicable": 0.1096,
+        "25": 0.0009,
+        "50": 0.0001,
+        "cannot_assess": 0.0,
+        "75": 0.0,
+        "100": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "products_lifestyle_or_isolated": {
+      "status": "done",
+      "answer": "not_applicable",
+      "score": null,
+      "evidence": "No products are visible in the image.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "not_applicable": 1.0,
+        "0": 0.0,
+        "cannot_assess": 0.0,
+        "25": 0.0,
+        "100": 0.0,
+        "50": 0.0,
+        "75": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "texture_mood_complement": {
+      "status": "done",
+      "answer": "not_applicable",
+      "score": null,
+      "evidence": "There is no texture in the image to communicate mood or tone.",
+      "confidence": 0.7664,
+      "score_probabilities": {
+        "not_applicable": 0.7664,
+        "0": 0.2265,
+        "25": 0.0039,
+        "cannot_assess": 0.0027,
+        "50": 0.0003,
+        "75": 0.0,
+        "100": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "natural_lighting": {
+      "status": "done",
+      "answer": "0",
+      "score": 0,
+      "evidence": "The lighting is artificial and colored, creating harsh contrasts and shadows, not natural light.",
+      "confidence": 0.9954,
+      "score_probabilities": {
+        "0": 0.9954,
+        "25": 0.0046,
+        "50": 0.0,
+        "75": 0.0,
+        "100": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "no_unnatural_lighting": {
+      "status": "done",
+      "answer": "0",
+      "score": 0,
+      "evidence": "The image uses harsh, unnatural blue and teal lighting, making it feel artificial and staged.",
+      "confidence": 0.9997,
+      "score_probabilities": {
+        "0": 0.9997,
+        "25": 0.0003,
+        "50": 0.0,
+        "100": 0.0,
+        "75": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "grid_framing": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The person is centered, suggesting alignment to a 2x grid, but the composition is not fully balanced due to the plain background.",
+      "confidence": 0.727,
+      "score_probabilities": {
+        "75": 0.727,
+        "50": 0.2473,
+        "25": 0.0137,
+        "cannot_assess": 0.0094,
+        "100": 0.0004,
+        "0": 0.0003,
+        "not_applicable": 0.0001
+      },
+      "latency_s": 41.46
+    },
+    "clear_focal_point": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The person is clearly the focal point, emphasized by lighting, positioning, and direct gaze.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "50": 0.0,
+        "25": 0.0,
+        "cannot_assess": 0.0,
+        "not_applicable": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "eye_level_perspective": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The perspective is eye-level, with the person’s face centered and proportionally balanced.",
+      "confidence": 0.9996,
+      "score_probabilities": {
+        "100": 0.9996,
+        "75": 0.0004,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "no_distorted_wide_angle": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The image is not wide-angle; it is a standard portrait with no distortion.",
+      "confidence": 0.6992,
+      "score_probabilities": {
+        "100": 0.6992,
+        "not_applicable": 0.3007,
+        "cannot_assess": 0.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "no_distorted_aerial": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The image is not an aerial shot; it is a direct eye-level portrait.",
+      "confidence": 0.9939,
+      "score_probabilities": {
+        "100": 0.9939,
+        "not_applicable": 0.0061,
+        "cannot_assess": 0.0,
+        "0": 0.0,
+        "75": 0.0,
+        "25": 0.0,
+        "50": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "crisp_detail_focus": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The person’s face, hair, and clothing are in sharp focus with clear, readable details.",
+      "confidence": 0.9953,
+      "score_probabilities": {
+        "100": 0.9953,
+        "75": 0.0047,
+        "50": 0.0,
+        "25": 0.0,
+        "0": 0.0,
+        "cannot_assess": 0.0,
+        "not_applicable": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "no_shallow_depth": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "There is no shallow depth of field; the entire subject is in focus with no heavy background blur.",
+      "confidence": 0.9973,
+      "score_probabilities": {
+        "100": 0.9973,
+        "75": 0.0026,
+        "0": 0.0,
+        "50": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "setting_open_and_simple": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The background is simple and uncluttered, but the artificial lighting and plain blue backdrop reduce openness.",
+      "confidence": 0.5265,
+      "score_probabilities": {
+        "75": 0.5265,
+        "50": 0.2195,
+        "0": 0.1532,
+        "25": 0.06,
+        "100": 0.04,
+        "not_applicable": 0.0008,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "no_unnecessary_clutter": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The background is clean and free of clutter, contributing to a simple, uncluttered composition.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "50": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "simple_thoughtful_details": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The person’s braids and necklace add subtle detail, but the overall styling is minimal and lacks deeper storytelling.",
+      "confidence": 0.9615,
+      "score_probabilities": {
+        "75": 0.9615,
+        "50": 0.0248,
+        "100": 0.0135,
+        "25": 0.0002,
+        "0": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "personal_identity_visible": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The braids and necklace suggest personal style, but the artificial setting limits the expression of identity.",
+      "confidence": 0.9269,
+      "score_probabilities": {
+        "75": 0.9269,
+        "50": 0.0726,
+        "25": 0.0004,
+        "100": 0.0001,
+        "0": 0.0,
+        "cannot_assess": 0.0,
+        "not_applicable": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "shapes_optional_natural": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "There are no shapes in the image; the composition is natural and unforced.",
+      "confidence": 0.8152,
+      "score_probabilities": {
+        "100": 0.8152,
+        "not_applicable": 0.1848,
+        "75": 0.0001,
+        "cannot_assess": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "color_palette_compliance": {
+      "status": "done",
+      "answer": "50",
+      "score": 50,
+      "evidence": "The blue and teal tones may align with a brand palette, but the artificial lighting makes it feel forced and oversaturated.",
+      "confidence": 0.3604,
+      "score_probabilities": {
+        "50": 0.3604,
+        "25": 0.318,
+        "75": 0.2678,
+        "0": 0.0444,
+        "cannot_assess": 0.0087,
+        "not_applicable": 0.0002,
+        "100": 0.0001
+      },
+      "latency_s": 41.46
+    },
+    "color_harmony_and_contrast": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The blue and teal tones are harmonious, but the artificial lighting creates a slightly jarring effect.",
+      "confidence": 0.8756,
+      "score_probabilities": {
+        "75": 0.8756,
+        "50": 0.0998,
+        "25": 0.0176,
+        "100": 0.007,
+        "0": 0.0,
+        "cannot_assess": 0.0,
+        "not_applicable": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "color_rhythm_across_campaign": {
+      "status": "done",
+      "answer": "cannot_assess",
+      "score": null,
+      "evidence": "There is no campaign context to assess color rhythm across multiple images.",
+      "confidence": 0.9928,
+      "score_probabilities": {
+        "cannot_assess": 0.9928,
+        "not_applicable": 0.0046,
+        "50": 0.0008,
+        "75": 0.0002,
+        "0": 0.0001,
+        "25": 0.0,
+        "100": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "natural_color_editing": {
+      "status": "done",
+      "answer": "0",
+      "score": 0,
+      "evidence": "The color editing is unnatural, with heavy blue and teal tones that do not reflect natural lighting.",
+      "confidence": 0.6787,
+      "score_probabilities": {
+        "0": 0.6787,
+        "25": 0.3206,
+        "50": 0.0007,
+        "75": 0.0,
+        "100": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "detail_preserved_after_editing": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "Despite the color editing, the person’s facial features, hair texture, and clothing details remain clear and visible.",
+      "confidence": 0.9992,
+      "score_probabilities": {
+        "100": 0.9992,
+        "75": 0.0008,
+        "50": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "clean_mask_edges": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "There are no visible mask lines or remnants of old colors; the edges are clean and natural.",
+      "confidence": 0.9994,
+      "score_probabilities": {
+        "100": 0.9994,
+        "cannot_assess": 0.0004,
+        "not_applicable": 0.0002,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "no_illustration_overlay": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "There is no illustration overlaid on the photo; it is a standalone photograph.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "0": 0.0,
+        "not_applicable": 0.0,
+        "25": 0.0,
+        "75": 0.0,
+        "50": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 41.46
+    },
+    "live_events_exceptions": {
+      "status": "done",
+      "answer": "not_applicable",
+      "score": null,
+      "evidence": "The image does not appear to be from a live event; it is a studio-style portrait.",
+      "confidence": 0.9898,
+      "score_probabilities": {
+        "not_applicable": 0.9898,
+        "cannot_assess": 0.0094,
+        "0": 0.0008,
+        "25": 0.0,
+        "100": 0.0,
+        "50": 0.0,
+        "75": 0.0
+      },
+      "latency_s": 41.46
+    }
+  },
+  "photo_summary": {
+    "status": "done",
+    "data": {
+      "content_description": "The photograph features a person with long, braided hair, some strands tipped with lighter color, standing against a solid blue background. They are wearing a dark sleeveless top and a thin necklace, and are smiling directly at the camera. The lighting casts a cool blue-green hue over the subject, creating a dramatic contrast with the warm tones of their skin and hair. The composition is centered, with the person occupying the right side of the frame, leaving negative space on the left.",
+      "vibe_and_mood": "The image has a modern, stylized feel with a strong emphasis on color and lighting. The cool-toned illumination gives it an intimate yet vibrant atmosphere, suggesting a studio or artistic portrait setting. The person’s direct gaze and smile add a sense of connection and warmth despite the cool lighting.",
+      "sentiment": {
+        "label": "positive",
+        "analysis": "The overall emotional tone is positive, driven by the person’s broad, genuine smile and direct eye contact, which convey confidence and joy. The artistic lighting enhances the mood without detracting from the warmth of the expression."
+      },
+      "mood_words": [
+        "vibrant",
+        "confident",
+        "intimate",
+        "cool",
+        "joyful"
+      ]
+    },
+    "latency_s": 10.92
+  },
+  "mood": {
+    "status": "done",
+    "axes": {
+      "authentic_vs_artificial": "absent",
+      "natural_vs_forced": "absent",
+      "realistic_vs_staged": "absent",
+      "simple_vs_complex": "present",
+      "bright_vs_dark": "present",
+      "coherent_vs_scattered": "present",
+      "cinematic_vs_flat": "present",
+      "humanity_vs_technology": "present"
+    },
+    "latency_s": 41.46
+  },
+  "timing": {
+    "total_s": 41.5
+  },
+  "summary": {
+    "score_counts": {
+      "25": 1,
+      "0": 5,
+      "75": 6,
+      "not_applicable": 4,
+      "100": 11,
+      "50": 1,
+      "cannot_assess": 1
+    }
+  }
+}

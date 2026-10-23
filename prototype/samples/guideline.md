@@ -1,12 +1,12 @@
-# Capital One photography guideline - experiment draft v0.1 (prototype copy with importance markers)
+# Capital One photography guideline - experiment draft v0.1 (prototype copy with weights)
 
-Prototype note: this copy adds `Importance:` lines that the original draft did not have. They are inferred from the strength of the portal's own wording (for example "must not", "never", "should", "optional") and from how much space and emphasis the portal gives a topic. They are demo inputs, not Capital One decisions. Levels: `must` (hard requirement or core promise), `important` (stated expectation), `nice_to_have` (optional, encouraged). A rule marked `must-pass` is a hard requirement.
+Prototype note: this copy adds `Weight:` lines that the original draft did not have. They are inferred from the strength of the portal's own wording (for example "must not", "never", "should", "optional") and from how much space and emphasis the portal gives a topic. They are demo inputs, not Capital One decisions. Weights: `high` (hard requirement or core promise), `medium` (stated expectation), `low` (optional, encouraged). A rule marked `must-pass` is a hard requirement.
 
 Source: Capital One Brand Portal photography snapshot, last updated November 25, 2025; PDF captured October 1, 2026. Primary source `portal-text.txt` and `docs/brand/Capital One Brand Portal.pdf` (56 pages). Photography-type tab text comes from the same portal's captured HTML text, `docs/research/fixtures/photography-guidelines/guideline-text.txt`; the print PDF displays only the active Lifestyle tab. This is a faithful working paraphrase with the portal's explicit Do/Don't captions preserved, not an approved production guideline. No numeric acceptance thresholds have been added.
 
 ## Photography types
 
-Importance: context for all types (not a single-image gate). Authentic, real-life storytelling is `important`.
+Weight: context for all types (not a single-image gate). Authentic, real-life storytelling is `medium`.
 
 Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes. Represent customers across their lives and situations. [PDF pp. 1-2]
 
@@ -19,7 +19,7 @@ Tell authentic, coherent, compelling stories that feel real and true. Think abou
 
 ## Lighting
 
-Importance: must (inferred: the portal leads with it and says images must be easy to see with true, authentic lighting and no filters).
+Weight: high (inferred: the portal leads with it and says images must be easy to see with true, authentic lighting and no filters).
 
 Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters. [PDF pp. 4-7]
 
@@ -30,7 +30,7 @@ Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural
 
 ## Framing
 
-Importance: important (inferred: stated as a cohesive-story expectation).
+Weight: medium (inferred: stated as a cohesive-story expectation).
 
 Follow the brand's 2x grid to create a cohesive visual story. Divide the space in divisions of two and align the image to the grid. [PDF pp. 8-9]
 
@@ -39,7 +39,7 @@ Follow the brand's 2x grid to create a cohesive visual story. Divide the space i
 
 ## Focal point
 
-Importance: must (inferred: "establish a clear focal point" is the clarity requirement for every image).
+Weight: high (inferred: "establish a clear focal point" is the clarity requirement for every image).
 
 Establish a clear focal point to bring clarity to the story or message; framing, lighting, camera focus and color all contribute. [PDF pp. 10-11]
 
@@ -50,7 +50,7 @@ Interpretation for experiments: a clear focal point need not be one person or on
 
 ## Perspective
 
-Importance: important (inferred: "odd or extreme angles muddy the story").
+Weight: medium (inferred: "odd or extreme angles muddy the story").
 
 Meet people at eye level. Odd or extreme angles muddy the story. Sweeping environmental shots should be as close to eye level as possible. Aerial photos should be directly above the subject or location. [PDF pp. 12-17]
 
@@ -63,7 +63,7 @@ Meet people at eye level. Odd or extreme angles muddy the story. Sweeping enviro
 
 ## Depth of field
 
-Importance: important (inferred: a little blur is explicitly acceptable).
+Weight: medium (inferred: a little blur is explicitly acceptable).
 
 Crisp detail and focus express a real, authentic personality. A little background blur is acceptable, but all elements should remain readable and recognizable. [PDF pp. 18-19]
 
@@ -72,7 +72,7 @@ Crisp detail and focus express a real, authentic personality. A little backgroun
 
 ## Storytelling details and setting
 
-Importance: important (inferred).
+Weight: medium (inferred).
 
 Capture real moments. The setting around people should be open, easy to understand and thoughtfully styled. Details should add to the story without overcomplicating the message. [PDF pp. 21-25]
 
@@ -83,7 +83,7 @@ Capture real moments. The setting around people should be open, easy to understa
 
 ## Personal identity
 
-Importance: nice_to_have (inferred: the portal says "look for" genuine details).
+Weight: low (inferred: the portal says "look for" genuine details).
 
 Clothing, accessories, posture, facial expressions and home decor tell a story. Look for genuine details and style choices reflecting a strong sense of personal identity; showing who a person is and what they value adds complexity and authenticity. [PDF pp. 26-27]
 
@@ -91,7 +91,7 @@ Experiment boundary, not a portal rule: describe visible styling and expression,
 
 ## Shapes
 
-Importance: nice_to_have (the portal calls shapes optional).
+Weight: low (the portal calls shapes optional).
 
 Shapes can connect photography to graphic elements. They are optional, should not be attempted with stock, and are welcome in custom shoots when integrated naturally and purposefully through environments or props. [PDF p. 26]
 
@@ -99,7 +99,7 @@ Image-caption rules visible on PDF p. 26: use photos with shapes full-bleed; use
 
 ## Color, color balance and editing
 
-Importance: important (inferred: covers many pages of Do/Don't examples). The two rules about opaque color overpowering details and leftover mask lines are `must` for edited images.
+Weight: medium (inferred: covers many pages of Do/Don't examples). The two rules about opaque color overpowering details and leftover mask lines are `high` for edited images.
 
 Use the palette to build consistency, with a simple, refined, subtle and deliberate approach. [PDF pp. 28-41]
 
@@ -123,7 +123,7 @@ Source limitation: this photography section refers to a palette but does not spe
 
 ## Photography versus illustration, and overlays
 
-Importance: must (inferred from the portal's "must not be directly combined"). Must-pass: no illustration overlaid on a photo.
+Weight: high (inferred from the portal's "must not be directly combined"). Must-pass: no illustration overlaid on a photo.
 
 Choose photography when communicating credibility, accuracy, real-world connections, benefits of offerings or experiences, genuine human emotion and diversity. Photography and illustration may appear within the same experience, but must not be directly combined or interact. [PDF pp. 42-43]
 
@@ -132,7 +132,7 @@ Choose photography when communicating credibility, accuracy, real-world connecti
 
 ## Live events and sourcing (context, not single-image gates)
 
-Importance: nice_to_have (inferred: the portal frames live events as allowed exceptions). The person analysing a photo can supply event details as context. The sourcing paragraph is a list of vendors and search keywords.
+Weight: low (inferred: the portal frames live events as allowed exceptions). The person analysing a photo can supply event details as context. The sourcing paragraph is a list of vendors and search keywords.
 
 Live events can require exceptions, especially lighting and perspective, due to spontaneous events and staging limits. Plan opportunities to match the style and select images that fit as closely as possible; consult Enterprise Brand Design Systems. [PDF p. 20]
 

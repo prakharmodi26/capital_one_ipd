@@ -1,5 +1,5 @@
 {
-  "card_version": "card-meta-1",
+  "card_version": "card-meta-2",
   "guideline_hash": "8b0db16439d76bf8066785420069ab236c64e93fdf6da80c5746ad1eb5f07e26",
   "photo_summary": {
     "id": "photo_summary",
@@ -15,115 +15,131 @@
   },
   "fields": [
     {
+      "id": "real_and_true_feel",
+      "name": "Real and true feel",
+      "definition": "The photo should tell a clear, compelling story that feels authentic and grounded in everyday life, avoiding contrived moments or distracting styling. This applies to all photo types, including portraits, still-life, environments, products, and texture.",
+      "guideline_quote": "Our photography tells clear, compelling stories that feel real and true. This matters. Lifestyle imagery should feel vibrant and cinematic while staying grounded in everyday life. Avoid contrived moments and styling that distracts from the story.",
+      "weight": "high",
+      "must_pass": true,
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The photo feels genuinely real and true, with a clear, compelling story and no contrived or distracting elements.",
+        "75": "The photo mostly feels authentic and tells a clear story, with minor contrived or distracting elements.",
+        "50": "The photo has a mix of authentic and contrived elements, making the story unclear or distracting.",
+        "25": "The photo feels mostly contrived or staged, with distracting styling that undermines the story.",
+        "0": "The photo is clearly artificial or staged, with no authentic feel or clear story."
+      }
+    },
+    {
       "id": "bright_readable_lighting",
       "name": "Bright, readable lighting",
-      "definition": "The scene is well-lit and readable, with no darkness or heavy shadows hiding subjects or setting. Natural-looking light is used, avoiding harsh, unnatural lighting, forced contrast, or obvious filter effects.",
+      "definition": "The scene must be bright and readable, with no darkness or heavy shadows hiding subjects or settings. Natural-looking light is essential; harsh, unnatural lighting, forced contrast, or obvious filter effects are not allowed. Naturally lit, bright studio photography is acceptable.",
       "guideline_quote": "Bright, readable scenes are essential. Never let darkness or heavy shadows hide the subjects and setting that explain the photo. Natural-looking light is essential too. Never use harsh, unnatural lighting, forced contrast or obvious filter effects. Naturally lit, bright studio photography is welcome.",
-      "importance": "must",
+      "weight": "high",
       "must_pass": true,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The scene is dark or heavily shadowed, hiding key subjects or setting details; lighting is harsh, unnatural, or shows obvious filter effects.",
-        "mostly_not": "Most of the scene is dark or shadowed, with some readable areas; lighting has minor harsh or unnatural qualities.",
-        "mixed": "Some areas are bright and readable, others are dark or shadowed; lighting is partly natural, partly harsh or artificial.",
-        "mostly_yes": "Most of the scene is bright and readable; lighting is mostly natural-looking with minor imperfections.",
-        "clearly_yes": "The entire scene is bright and readable; lighting is natural-looking with no harshness, forced contrast, or filter effects."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The scene is bright and readable with natural-looking light; no shadows or darkness obscure subjects or settings.",
+        "75": "The scene is mostly bright and readable, with minor shadows or slight unnatural lighting that does not obscure key elements.",
+        "50": "The lighting is mixed: some areas are bright and readable, others are dark or shadowed, or lighting appears unnatural.",
+        "25": "The scene is dim or shadowed, with key subjects or settings obscured, or lighting is harsh and unnatural.",
+        "0": "The scene is dark or heavily shadowed, with harsh, unnatural lighting or obvious filter effects hiding key elements."
       }
     },
     {
       "id": "preserve_highlight_detail",
-      "name": "Highlight detail preserved",
-      "definition": "Important details such as faces, clothing, or objects are not overexposed; natural light is maximized without losing detail in highlights.",
+      "name": "Preserve highlight detail",
+      "definition": "Highlight detail must be preserved; avoid overexposing faces, clothing, or other important details when using natural light.",
       "guideline_quote": "Preserving highlight detail matters. Make the most of natural light without overexposing faces, clothing or other important details.",
-      "importance": "important",
+      "weight": "medium",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Key highlights (faces, clothing, objects) are overexposed and lack detail.",
-        "mostly_not": "Most highlights are overexposed, with only minor areas retaining detail.",
-        "mixed": "Some highlights are overexposed, others retain detail; balance is uneven.",
-        "mostly_yes": "Most highlights retain detail; only minor overexposure is present.",
-        "clearly_yes": "All important highlights are well-exposed and retain full detail."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Highlight detail is fully preserved; no overexposure on faces, clothing, or important details.",
+        "75": "Highlight detail is mostly preserved, with minor overexposure on non-critical areas.",
+        "50": "Some highlight detail is lost; moderate overexposure on faces, clothing, or key elements.",
+        "25": "Highlight detail is significantly lost; noticeable overexposure on important areas.",
+        "0": "Highlight detail is completely lost; severe overexposure on faces, clothing, or key elements."
       }
     },
     {
       "id": "live_event_lighting_exception",
-      "name": "Live-event lighting exception",
-      "definition": "If the photo is from a live event, lighting and perspective may deviate from usual standards, as long as they stay as close to the usual shooting style as possible.",
+      "name": "Live event lighting exception",
+      "definition": "When the user's context identifies live-event constraints, lighting and perspective may depart from usual expectations, while staying as close to our shooting style as those circumstances allow.",
       "guideline_quote": "When the user's context identifies live-event constraints, lighting and perspective may depart from the usual expectations, while staying as close to our shooting style as those circumstances allow.",
-      "importance": "important",
+      "weight": "medium",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The photo is from a live event, but lighting and perspective are not adjusted or are far from the usual style.",
-        "mostly_not": "The photo is from a live event, with minor deviations from usual lighting/perspective.",
-        "mixed": "The photo is from a live event, with some adjustments and some deviations from usual style.",
-        "mostly_yes": "The photo is from a live event, with lighting and perspective mostly aligned with usual style.",
-        "clearly_yes": "The photo is from a live event, and lighting and perspective are adjusted appropriately while staying close to usual style."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Lighting and perspective are adapted to live-event constraints while staying close to the brand's shooting style.",
+        "75": "Lighting and perspective are mostly adapted to live-event constraints, with minor deviations from the brand style.",
+        "50": "Lighting and perspective show mixed adaptation to live-event constraints and brand style.",
+        "25": "Lighting and perspective are only slightly adapted to live-event constraints, with significant deviation from brand style.",
+        "0": "Lighting and perspective are not adapted to live-event constraints and deviate heavily from brand style."
       }
     },
     {
       "id": "balanced_composition",
       "name": "Balanced composition",
-      "definition": "The visible elements are arranged deliberately to create visual balance; avoid awkward placement or visual weight that unbalances the frame. Balance does not require symmetry or centered subject.",
+      "definition": "The visible elements should be arranged deliberately to create a balanced composition; avoid awkward placement or visual weight that unbalances the frame. Balance does not require symmetry or a centered subject.",
       "guideline_quote": "Balanced framing and a sense of alignment matter. Arrange the visible elements deliberately; avoid awkward placement or visual weight that leaves the composition unbalanced. Balance does not require symmetry or a centered subject.",
-      "importance": "important",
+      "weight": "medium",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The composition is unbalanced, with awkward placement or visual weight pulling the eye away from the subject.",
-        "mostly_not": "Most of the composition is unbalanced, with minor deliberate arrangement.",
-        "mixed": "Some elements are balanced, others are awkwardly placed or visually heavy.",
-        "mostly_yes": "Most elements are arranged deliberately, creating a mostly balanced composition.",
-        "clearly_yes": "The composition is clearly balanced, with deliberate arrangement and no visual imbalance."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The composition is clearly balanced with deliberate arrangement of elements; no awkward placement or visual imbalance.",
+        "75": "The composition is mostly balanced, with minor awkward placement or slight visual imbalance.",
+        "50": "The composition shows mixed balance; some elements are well-placed, others create visual imbalance.",
+        "25": "The composition is mostly unbalanced, with awkward placement or strong visual imbalance.",
+        "0": "The composition is clearly unbalanced, with chaotic or awkward arrangement of elements."
       }
     },
     {
       "id": "clear_focal_point",
       "name": "Clear focal point",
-      "definition": "There is a clear visual focus; framing, lighting, focus, and color guide attention to the main subject or message. A group or meaningful pattern can serve as the focus.",
+      "definition": "There must be a clear visual focus; framing, lighting, focus, and color should make the main subject or message easy to understand. A group or meaningful pattern can provide focus; it need not be a single object.",
       "guideline_quote": "A clear focal point is essential. Never leave the viewer without a clear visual focus. Framing, lighting, focus and color should make the main subject or message easy to understand. A group or a meaningful pattern can provide that focus; it need not be a single object.",
-      "importance": "must",
+      "weight": "high",
       "must_pass": true,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "No clear focal point; the viewer is unsure what to look at.",
-        "mostly_not": "Focal point is weak or ambiguous, with only minor visual cues guiding attention.",
-        "mixed": "Some visual cues point to a focal point, but others distract or conflict.",
-        "mostly_yes": "Focal point is mostly clear, with strong visual cues guiding attention.",
-        "clearly_yes": "Focal point is immediately clear and emphasized by framing, lighting, focus, and color."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The focal point is immediately clear and easy to understand, supported by framing, lighting, focus, and color.",
+        "75": "The focal point is mostly clear, with minor ambiguity or weak support from visual elements.",
+        "50": "The focal point is ambiguous; visual elements conflict or fail to clearly direct attention.",
+        "25": "The focal point is unclear, with weak or conflicting visual cues.",
+        "0": "There is no clear focal point; the viewer is left without a visual anchor."
       }
     },
     {
       "id": "eye_level_perspective",
       "name": "Eye-level perspective",
-      "definition": "The viewpoint is at eye level for people, or close to eye level for sweeping environments. Avoid odd or extreme angles that distort proportions or muddle the scene.",
+      "definition": "The viewpoint should be understandable and meet people at eye level; sweeping environments should be shown as close to eye level as possible. Avoid odd or extreme angles that muddle the scene or distort proportions.",
       "guideline_quote": "An understandable viewpoint matters. Meet people at eye level and show sweeping environments as close to eye level as possible. Avoid odd or extreme angles that muddle the scene or distort proportions.",
-      "importance": "important",
+      "weight": "medium",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "The perspective is odd or extreme, distorting proportions or muddling the scene.",
-        "mostly_not": "Perspective is mostly eye-level but has minor odd or extreme angles.",
-        "mixed": "Some parts are eye-level, others are odd or extreme, creating mixed clarity.",
-        "mostly_yes": "Perspective is mostly eye-level, with minor deviations that do not distort.",
-        "clearly_yes": "Perspective is consistently eye-level, providing a clear and natural viewpoint."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The perspective is clearly eye-level, providing an understandable and natural viewpoint.",
+        "75": "The perspective is mostly eye-level, with minor deviations that do not muddle the scene.",
+        "50": "The perspective is mixed: some parts are eye-level, others are odd or extreme.",
+        "25": "The perspective is mostly odd or extreme, slightly muddling the scene or distorting proportions.",
+        "0": "The perspective is clearly odd or extreme, muddling the scene or distorting proportions."
       }
     },
     {
       "id": "wide_angle_acceptable",
-      "name": "Wide-angle view acceptable",
-      "definition": "Wide-angle views are acceptable if they retain a clear focal point and natural proportions.",
+      "name": "Wide-angle acceptable",
+      "definition": "Wide-angle views are acceptable when they retain a clear focal point and natural proportions.",
       "guideline_quote": "Wide-angle views are welcome when they retain a clear focal point and natural proportions.",
-      "importance": "nice_to_have",
+      "weight": "low",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Wide-angle view distorts proportions or lacks a clear focal point.",
-        "mostly_not": "Wide-angle view has minor distortion or unclear focal point.",
-        "mixed": "Wide-angle view has some distortion and some clarity in focal point.",
-        "mostly_yes": "Wide-angle view mostly retains natural proportions and clear focal point.",
-        "clearly_yes": "Wide-angle view clearly retains natural proportions and a strong focal point."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The wide-angle view retains a clear focal point and natural proportions.",
+        "75": "The wide-angle view mostly retains a clear focal point and natural proportions, with minor issues.",
+        "50": "The wide-angle view has mixed clarity of focal point and proportionality.",
+        "25": "The wide-angle view has a weak focal point or distorted proportions.",
+        "0": "The wide-angle view lacks a clear focal point or has severe proportion distortion."
       }
     },
     {
@@ -131,319 +147,255 @@
       "name": "Aerial photo orientation",
       "definition": "Aerial photos should look directly down at the subject or location, without an additional strong angle.",
       "guideline_quote": "Aerial photos should look directly down at the subject or location, without an additional strong angle.",
-      "importance": "important",
+      "weight": "medium",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Aerial photo has a strong angle, not looking directly down.",
-        "mostly_not": "Aerial photo is mostly top-down but has a slight angle.",
-        "mixed": "Aerial photo has some direct-down view and some angled view.",
-        "mostly_yes": "Aerial photo is mostly top-down, with minimal angle.",
-        "clearly_yes": "Aerial photo looks directly down, with no additional strong angle."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The aerial photo looks directly down at the subject or location, with no additional strong angle.",
+        "75": "The aerial photo is mostly directly overhead, with a slight additional angle.",
+        "50": "The aerial photo has a mixed orientation: partly overhead, partly angled.",
+        "25": "The aerial photo has a noticeable additional angle, slightly deviating from directly overhead.",
+        "0": "The aerial photo has a strong additional angle, clearly not directly overhead."
       }
     },
     {
       "id": "crisp_subject_detail",
       "name": "Crisp subject detail",
-      "definition": "The subject is clearly focused and detailed; background elements are readable. A little background blur is acceptable; avoid heavy blur or shallow focus that makes the setting unrecognizable.",
+      "definition": "The subject must be clearly focused, and background elements must be readable. A little background blur is acceptable; avoid heavy blur or shallow focus that makes the setting unrecognizable.",
       "guideline_quote": "Crisp subject detail and recognizable surroundings matter. Keep the subject clearly focused and background elements readable. A little background blur is fine; avoid heavy blur or awkwardly shallow focus that makes the setting unrecognizable.",
-      "importance": "important",
-      "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Subject is out of focus or blurry; background is heavily blurred or unrecognizable.",
-        "mostly_not": "Subject is mostly out of focus or background is mostly unrecognizable.",
-        "mixed": "Subject is partly in focus; background has some blur but remains partly readable.",
-        "mostly_yes": "Subject is mostly in focus; background is mostly readable with minor blur.",
-        "clearly_yes": "Subject is sharply focused; background is readable with minimal blur."
+      "weight": "high",
+      "must_pass": true,
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Subject is sharply focused and background is readable; only minimal blur present.",
+        "75": "Subject is mostly sharp, background mostly readable, with slight blur that does not obscure setting.",
+        "50": "Subject is somewhat sharp, background partially readable; moderate blur affects recognition.",
+        "25": "Subject is blurry or out of focus, background hard to read; significant blur present.",
+        "0": "Subject is severely out of focus, background unrecognizable; heavy or awkward blur."
       }
     },
     {
       "id": "plain_background_acceptable",
       "name": "Plain background acceptable",
-      "definition": "An intentionally plain studio or isolated-product background does not require additional objects.",
+      "definition": "An intentionally plain studio or isolated-product background does not need additional objects.",
       "guideline_quote": "An intentionally plain studio or isolated-product background does not need additional objects.",
-      "importance": "nice_to_have",
+      "weight": "low",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Plain background has unnecessary or distracting objects.",
-        "mostly_not": "Plain background has minor additional objects that slightly distract.",
-        "mixed": "Plain background has some objects that are neutral or slightly distracting.",
-        "mostly_yes": "Plain background has minimal or no distracting objects.",
-        "clearly_yes": "Plain background is clean and free of unnecessary objects."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The background is intentionally plain (studio or isolated product) with no unnecessary objects.",
+        "75": "The background is mostly plain, with one minor, non-distracting object.",
+        "50": "The background is mixed: plain but with some distracting or unnecessary objects.",
+        "25": "The background is mostly cluttered or has distracting elements despite being plain.",
+        "0": "The background is heavily cluttered or has multiple unnecessary objects."
       }
     },
     {
-      "id": "open_bright_setting",
-      "name": "Open, bright, airy setting",
-      "definition": "The setting is open, bright, and airy; props, decor, and surroundings support the moment without clutter, crowding, or elaborate styling.",
+      "id": "open_bright_airy_settings",
+      "name": "Open, bright, airy settings",
+      "definition": "Settings should be open, bright, and airy; props, decor, and surroundings should support the moment without unnecessary clutter, crowded feel, or unrelated, elaborate styling.",
       "guideline_quote": "Open, bright, airy settings and simple, thoughtful details matter. Let props, decor and surroundings support the moment without unnecessary clutter, a crowded feel or unrelated, elaborate styling.",
-      "importance": "important",
+      "weight": "medium",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Setting is dark, cluttered, or crowded; decor is elaborate or unrelated.",
-        "mostly_not": "Setting is mostly cluttered or dark, with minor open/bright areas.",
-        "mixed": "Some areas are open and bright, others are cluttered or dark.",
-        "mostly_yes": "Setting is mostly open, bright, and airy with minimal clutter.",
-        "clearly_yes": "Setting is clearly open, bright, and airy with thoughtful, uncluttered decor."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The setting is open, bright, and airy, with simple, thoughtful details that support the moment.",
+        "75": "The setting is mostly open and bright, with minor clutter or styling that does not distract.",
+        "50": "The setting is mixed: some open and airy areas, some clutter or distracting styling.",
+        "25": "The setting is mostly cluttered or crowded, with distracting or unrelated styling.",
+        "0": "The setting is heavily cluttered, crowded, or styled in an unrelated, elaborate way."
       }
     },
     {
-      "id": "meaningful_still_life",
-      "name": "Meaningful still-life",
-      "definition": "Still-life shows meaningful objects in realistic settings; neatly arranged or casually worn objects can feel authentic.",
+      "id": "authentic_still_life",
+      "name": "Authentic still-life",
+      "definition": "Still-life should show meaningful objects in realistic settings; neatly arranged belongings and casually worn objects can both feel authentic.",
       "guideline_quote": "Still-life should show meaningful objects in realistic settings; neatly arranged belongings and casually worn objects can both feel authentic.",
-      "importance": "important",
+      "weight": "medium",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Still-life objects are meaningless, unrealistic, or staged without authenticity.",
-        "mostly_not": "Most objects are meaningless or staged; some realism is present.",
-        "mixed": "Some objects are meaningful and realistic, others are not.",
-        "mostly_yes": "Most objects are meaningful and shown in realistic, authentic ways.",
-        "clearly_yes": "All objects are meaningful and shown in realistic, authentic settings."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Still-life shows meaningful objects in a realistic setting, with authentic arrangement (neat or casual).",
+        "75": "Still-life is mostly authentic, with minor unrealistic or unmeaningful elements.",
+        "50": "Still-life has mixed authenticity: some meaningful, some unrealistic or unconnected objects.",
+        "25": "Still-life is mostly unrealistic or unmeaningful, with few authentic elements.",
+        "0": "Still-life is clearly inauthentic, with no meaningful or realistic elements."
       }
     },
     {
-      "id": "environment_time_place",
-      "name": "Environment establishes time and place",
+      "id": "environment_views_time_place",
+      "name": "Environment views time and place",
       "definition": "Environment views should establish time and place; close-ups should convey texture and depth.",
       "guideline_quote": "Environment views can establish time and place, while close-ups can convey texture and depth.",
-      "importance": "important",
+      "weight": "low",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Environment gives no sense of time or place; close-ups lack texture or depth.",
-        "mostly_not": "Environment gives minimal sense of time/place; close-ups have minor texture/depth.",
-        "mixed": "Some environment cues suggest time/place; close-ups have some texture/depth.",
-        "mostly_yes": "Environment mostly establishes time/place; close-ups mostly convey texture/depth.",
-        "clearly_yes": "Environment clearly establishes time and place; close-ups clearly convey texture and depth."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Environment view clearly establishes time and place; close-up clearly conveys texture and depth.",
+        "75": "Environment view mostly establishes time and place; close-up mostly conveys texture and depth.",
+        "50": "Environment view and close-up have mixed success in establishing time/place or conveying texture/depth.",
+        "25": "Environment view weakly establishes time/place; close-up weakly conveys texture/depth.",
+        "0": "Environment view fails to establish time/place; close-up fails to convey texture/depth."
       }
     },
     {
       "id": "physical_coherence",
       "name": "Physical coherence",
-      "definition": "The scene is physically coherent; avoid impossible surroundings or disconnected object relationships that make the scene hard to understand.",
+      "definition": "Avoid visibly impossible surroundings or disconnected object relationships that make the scene hard to understand.",
       "guideline_quote": "Physical coherence matters too. Avoid visibly impossible surroundings or disconnected object relationships that make the scene hard to understand.",
-      "importance": "important",
+      "weight": "medium",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Scene has impossible surroundings or disconnected objects; hard to understand.",
-        "mostly_not": "Most of the scene is coherent, but some elements are disconnected or impossible.",
-        "mixed": "Some parts are coherent, others are disconnected or impossible.",
-        "mostly_yes": "Most of the scene is physically coherent and understandable.",
-        "clearly_yes": "Scene is fully physically coherent; all elements connect logically."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The scene is physically coherent; all surroundings and object relationships are plausible and understandable.",
+        "75": "The scene is mostly physically coherent, with minor implausible or disconnected elements.",
+        "50": "The scene has mixed physical coherence; some parts are plausible, others are not.",
+        "25": "The scene is mostly physically incoherent, with several implausible or disconnected elements.",
+        "0": "The scene is clearly physically impossible or incoherent, making it hard to understand."
       }
     },
     {
       "id": "believable_expressions_actions",
-      "name": "Believable expressions and actions",
-      "definition": "Expressions, actions, and interactions are believable; avoid exaggerated performances or artificial gestures. Bodies and body parts should connect coherently.",
-      "guideline_quote": "Believable expressions, actions and interactions matter. Avoid exaggerated performances and obviously artificial or disconnected gestures. Bodies and body parts should connect coherently, without unexplained extra or detached parts.",
-      "importance": "important",
-      "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Expressions/actions are exaggerated or artificial; body parts are disconnected or extra.",
-        "mostly_not": "Most expressions/actions are believable, but some are exaggerated or artificial.",
-        "mixed": "Some expressions/actions are believable, others are not; body parts mostly connect.",
-        "mostly_yes": "Most expressions/actions are believable; body parts connect coherently.",
-        "clearly_yes": "All expressions, actions, and interactions are believable; body parts connect naturally."
+      "name": "Believable expressions, actions, interactions",
+      "definition": "Expressions, actions, and interactions should feel believable; avoid exaggerated performances or obviously artificial or disconnected gestures. Bodies and body parts should connect coherently; an unusual pose, moment of movement, or bodily difference alone is not a defect.",
+      "guideline_quote": "Believable expressions, actions and interactions matter. Avoid exaggerated performances and obviously artificial or disconnected gestures. Bodies and body parts should connect coherently, without unexplained extra or detached parts. An unusual pose, a moment of movement or a bodily difference alone is not a defect.",
+      "weight": "high",
+      "must_pass": true,
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Expressions, actions, and interactions are believable and natural; bodies connect coherently.",
+        "75": "Most expressions, actions, and interactions are believable, with minor artificiality or slight disconnection.",
+        "50": "Mixed believability: some elements feel natural, others exaggerated or disconnected.",
+        "25": "Most expressions, actions, or interactions feel artificial or disconnected; bodies may be slightly incoherent.",
+        "0": "Expressions, actions, or interactions are clearly exaggerated or artificial; bodies have unexplained or detached parts."
       }
     },
     {
-      "id": "unusual_pose_not_defect",
-      "name": "Unusual pose not a defect",
-      "definition": "An unusual pose, moment of movement, or bodily difference alone is not a defect.",
-      "guideline_quote": "An unusual pose, a moment of movement or a bodily difference alone is not a defect.",
-      "importance": "nice_to_have",
-      "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Unusual pose or bodily difference is treated as a defect or flaw.",
-        "mostly_not": "Unusual pose or bodily difference is mostly accepted but slightly questioned.",
-        "mixed": "Unusual pose or bodily difference is partially accepted, partially questioned.",
-        "mostly_yes": "Unusual pose or bodily difference is mostly accepted as not a defect.",
-        "clearly_yes": "Unusual pose, movement, or bodily difference is clearly not a defect."
-      }
-    },
-    {
-      "id": "genuine_portrait_gaze",
-      "name": "Genuine portrait gaze",
-      "definition": "A composed portrait can feel genuine with either direct eye contact or an off-camera gaze; a smile is not required.",
-      "guideline_quote": "A composed portrait can feel genuine, with either direct eye contact or an off-camera gaze; a smile is not required.",
-      "importance": "important",
-      "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Portrait feels forced or inauthentic; smile is required or gaze is unnatural.",
-        "mostly_not": "Portrait is mostly genuine but has minor forced elements or unnatural gaze.",
-        "mixed": "Some elements feel genuine, others forced or unnatural.",
-        "mostly_yes": "Portrait is mostly genuine with natural gaze or expression.",
-        "clearly_yes": "Portrait feels clearly genuine with natural gaze or expression, no smile required."
-      }
-    },
-    {
-      "id": "personal_detail_nice_to_have",
-      "name": "Personal detail nice to have",
-      "definition": "Genuine personal detail (clothing, accessories, posture, expression, decor) is nice to have; favor personal over generic or imposed details.",
+      "id": "genuine_personal_detail",
+      "name": "Genuine personal detail",
+      "definition": "Clothing, accessories, posture, expression, and decor can give a person individuality; favor details that feel personal rather than generic or imposed.",
       "guideline_quote": "Genuine personal detail is nice to have. Clothing, accessories, posture, expression and decor can give a person individuality. Favor details that feel personal rather than generic or imposed.",
-      "importance": "nice_to_have",
+      "weight": "low",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "No personal details; all elements are generic or imposed.",
-        "mostly_not": "Most details are generic or imposed; few personal elements.",
-        "mixed": "Some personal details, some generic or imposed.",
-        "mostly_yes": "Most details are personal and individualizing.",
-        "clearly_yes": "All details are genuine and personal, enhancing individuality."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The person has genuine personal details (clothing, accessories, etc.) that feel individual and authentic.",
+        "75": "Most personal details feel genuine, with minor generic or imposed elements.",
+        "50": "Personal details are mixed: some feel genuine, others generic or imposed.",
+        "25": "Most personal details feel generic or imposed, lacking individuality.",
+        "0": "No genuine personal details; all elements feel generic or imposed."
       }
     },
     {
       "id": "human_moments_over_device_staring",
       "name": "Human moments over device staring",
-      "definition": "In lifestyle photography, human moments matter more than people staring at devices; avoid overly posed smiling or laughing at phones and laptops.",
-      "guideline_quote": "Human moments matter more than device staring in lifestyle photography. Avoid overly posed smiling or laughing at phones and laptops.",
-      "importance": "important",
+      "definition": "In lifestyle photography, human moments matter more than device staring; avoid overly posed smiling or laughing at phones and laptops. A device can be present without becoming the whole story.",
+      "guideline_quote": "Human moments matter more than device staring in lifestyle photography. Avoid overly posed smiling or laughing at phones and laptops. A device can be present without becoming the whole story.",
+      "weight": "medium",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Photo focuses on device staring; overly posed smiling/laughing at devices.",
-        "mostly_not": "Mostly device-focused; human moments are minor or posed.",
-        "mixed": "Some human moments, some device staring or posing.",
-        "mostly_yes": "Mostly human moments; device interaction is natural and not posed.",
-        "clearly_yes": "Clear human moment; no device staring or posed interaction."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "The photo emphasizes human moments; devices are present but not the focus; no posed staring.",
+        "75": "Human moments are mostly emphasized; device presence is minor or not overly posed.",
+        "50": "Human moments and device staring are mixed; some posing or device focus present.",
+        "25": "Device staring is prominent; human moments are secondary or posed.",
+        "0": "The photo is dominated by device staring; human moments are absent or overly posed."
       }
     },
     {
       "id": "product_presentation",
       "name": "Product presentation",
-      "definition": "Cards shown in authentic transactional moments or isolated on white or shape backgrounds; digital products shown isolated, not through lifestyle scenes of people staring at devices.",
-      "guideline_quote": "Product presentation matters. Show cards in well-composed, authentic transactional moments or isolated on white or shape backgrounds. Show digital products and UI in isolated imagery rather than through lifestyle scenes of people staring at devices.",
-      "importance": "important",
-      "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Products shown in lifestyle scenes with people staring at devices; no isolation or authenticity.",
-        "mostly_not": "Products mostly shown in lifestyle scenes or without authentic isolation.",
-        "mixed": "Some products shown authentically or isolated, others not.",
-        "mostly_yes": "Most products shown in authentic moments or isolated appropriately.",
-        "clearly_yes": "All products shown in authentic transactional moments or isolated correctly."
-      }
-    },
-    {
-      "id": "natural_human_element_with_digital",
-      "name": "Natural human element with digital products",
-      "definition": "A natural human element, such as a hand, is nice to have with isolated digital products when possible.",
-      "guideline_quote": "A natural human element, such as a hand, is nice to have with isolated digital products when possible.",
-      "importance": "nice_to_have",
-      "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "No human element with isolated digital product.",
-        "mostly_not": "Human element is present but unnatural or forced.",
-        "mixed": "Some human element, some absence or unnaturalness.",
-        "mostly_yes": "Human element is mostly natural and present.",
-        "clearly_yes": "Natural human element (e.g., hand) clearly present with digital product."
+      "definition": "Cards should be shown in well-composed, authentic transactional moments or isolated on white or shape backgrounds. Digital products and UI should be shown in isolated imagery, not through lifestyle scenes of people staring at devices. A natural human element, such as a hand, is nice to have with isolated digital products when possible.",
+      "guideline_quote": "Product presentation matters. Show cards in well-composed, authentic transactional moments or isolated on white or shape backgrounds. Show digital products and UI in isolated imagery rather than through lifestyle scenes of people staring at devices. A natural human element, such as a hand, is nice to have with isolated digital products when possible.",
+      "weight": "high",
+      "must_pass": true,
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Cards shown in authentic transactional moments or isolated on white/shape; digital products shown isolated, with optional human element (e.g., hand).",
+        "75": "Product presentation mostly correct; minor deviation (e.g., slight lifestyle context for digital product).",
+        "50": "Mixed presentation: some authentic, some lifestyle or unclear presentation.",
+        "25": "Product presentation mostly incorrect; digital products shown in lifestyle scenes or cards poorly presented.",
+        "0": "Product presentation is clearly wrong: cards in non-transactional context, digital products in lifestyle scenes without isolation."
       }
     },
     {
       "id": "natural_shape_accents",
       "name": "Natural shape accents",
-      "definition": "Natural shape accents (architectural forms, props) are nice to have if they belong purposefully; avoid forcing geometric motifs. Real circular objects, mirrors, and arches are welcome.",
+      "definition": "Natural shape accents are optional; architectural forms and props can echo our graphic shapes when they belong purposefully in the scene. Avoid forcing a geometric motif. Real circular objects, mirrors, and arches are welcome.",
       "guideline_quote": "Natural shape accents are nice to have. They are optional. Architectural forms and props can echo our graphic shapes when they belong purposefully in the scene. Avoid forcing a geometric motif. Real circular objects, mirrors and arches are welcome.",
-      "importance": "nice_to_have",
+      "weight": "low",
       "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Shape accents are forced or unnatural; no real circular objects, mirrors, or arches.",
-        "mostly_not": "Shape accents are mostly forced or unnatural; few real objects.",
-        "mixed": "Some natural shape accents, some forced; some real objects present.",
-        "mostly_yes": "Most shape accents are natural and purposeful; real objects included.",
-        "clearly_yes": "All shape accents are natural and purposeful; real circular objects, mirrors, or arches present."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Natural shape accents (architectural, props) echo graphic shapes purposefully; no forced motif; real circles, mirrors, or arches present if applicable.",
+        "75": "Shape accents are mostly natural and purposeful, with minor forced elements or missing real shapes.",
+        "50": "Shape accents are mixed: some natural, some forced or unrelated.",
+        "25": "Shape accents are mostly forced or unrelated; real shapes absent or poorly integrated.",
+        "0": "Shape accents are clearly forced or irrelevant; no natural integration or real shapes."
       }
     },
     {
-      "id": "brand_color_relationship",
-      "name": "Brand color relationship",
-      "definition": "Colors should incorporate or complement the brand palette subtly and deliberately; avoid noticeably off-brand colors. Colors should be plausible for materials and lighting.",
+      "id": "brand_palette_compatibility",
+      "name": "Brand palette compatibility",
+      "definition": "Colors should have a natural relationship to our brand palette; incorporate or complement its colors subtly and deliberately. Avoid noticeably off-brand colors. Keep colors plausible for materials and lighting, allowing lighter or darker shades where natural.",
       "guideline_quote": "A natural relationship to our brand palette matters. Incorporate or complement its colors subtly and deliberately; avoid noticeably off-brand colors. Keep colors plausible for the materials and lighting, allowing lighter or darker shades where natural.",
-      "importance": "important",
-      "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Colors are noticeably off-brand or implausible for materials/lighting.",
-        "mostly_not": "Most colors are off-brand or implausible; some are plausible.",
-        "mixed": "Some colors match brand palette and are plausible, others do not.",
-        "mostly_yes": "Most colors are on-brand and plausible for materials/lighting.",
-        "clearly_yes": "All colors subtly complement or incorporate brand palette and are plausible."
+      "weight": "high",
+      "must_pass": true,
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Colors naturally relate to brand palette; subtle, deliberate use; no off-brand colors; plausible for materials/lighting.",
+        "75": "Colors mostly relate to brand palette; minor off-brand or slight implausibility in materials/lighting.",
+        "50": "Colors have mixed relationship to brand palette; some off-brand or implausible elements.",
+        "25": "Colors mostly off-brand or implausible for materials/lighting; weak brand relationship.",
+        "0": "Colors are clearly off-brand or implausible; no natural relationship to brand palette."
       }
     },
     {
-      "id": "color_hierarchy_harmony",
-      "name": "Color hierarchy, dimension, and harmony",
-      "definition": "Use color to guide attention and support the focal point; preserve contrast and depth. Avoid oversimplified palettes, clashing accents, or jarring combinations.",
+      "id": "color_hierarchy_dimension_harmony",
+      "name": "Color hierarchy, dimension, harmony",
+      "definition": "Use color to guide attention and support the focal point. Preserve contrast and depth rather than flattening the image into an oversimplified palette. Favor balanced combinations over clashing accents, too many competing colors, or jarring combinations.",
       "guideline_quote": "Color hierarchy, dimension and harmony matter. Use color to guide attention and support the focal point. Preserve contrast and depth rather than flattening the image into an oversimplified palette. Favor balanced combinations over clashing accents, too many competing colors or jarring combinations.",
-      "importance": "important",
-      "must_pass": false,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Color hierarchy is absent; palette is oversimplified, clashing, or jarring.",
-        "mostly_not": "Color hierarchy is weak; palette has minor clashes or oversimplification.",
-        "mixed": "Some color hierarchy and harmony, some clashing or oversimplification.",
-        "mostly_yes": "Color hierarchy mostly guides attention; palette is mostly balanced and harmonious.",
-        "clearly_yes": "Color hierarchy clearly guides attention; palette is harmonious and dimensional."
+      "weight": "high",
+      "must_pass": true,
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Color hierarchy, dimension, and harmony are strong; colors guide attention, preserve contrast/depth, and are balanced.",
+        "75": "Color hierarchy, dimension, and harmony are mostly effective; minor flattening or slight imbalance.",
+        "50": "Color hierarchy, dimension, and harmony are mixed; some flattening or imbalance present.",
+        "25": "Color hierarchy, dimension, and harmony are weak; noticeable flattening or imbalance.",
+        "0": "Color hierarchy, dimension, and harmony are absent; image is flattened, jarring, or overly cluttered with competing colors."
       }
     },
     {
       "id": "preserve_surface_detail",
-      "name": "Surface detail preserved",
-      "definition": "Never let opaque color overwhelm fabric detail, texture, or dimension; preserve surface detail.",
-      "guideline_quote": "Preserving surface detail is essential. Never let opaque color overwhelm fabric detail, texture or dimension.",
-      "importance": "must",
+      "name": "Preserve surface detail",
+      "definition": "Never let opaque color overwhelm fabric detail, texture, or dimension. Clean color boundaries are essential; never leave stray remnants of another color or messy mask lines around fingers, objects, or other edges.",
+      "guideline_quote": "Preserving surface detail is essential. Never let opaque color overwhelm fabric detail, texture or dimension. Clean color boundaries are essential too. Never leave stray remnants of another color or messy mask lines around fingers, objects or other edges.",
+      "weight": "high",
       "must_pass": true,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Opaque color overwhelms texture, fabric detail, or dimension.",
-        "mostly_not": "Most surface detail is lost to opaque color; some texture remains.",
-        "mixed": "Some surface detail is preserved, some is lost to color.",
-        "mostly_yes": "Most surface detail is preserved; minimal color overkill.",
-        "clearly_yes": "All surface detail, texture, and dimension are preserved."
-      }
-    },
-    {
-      "id": "clean_color_boundaries",
-      "name": "Clean color boundaries",
-      "definition": "Clean color boundaries are essential; never leave stray remnants of another color or messy mask lines around fingers, objects, or edges.",
-      "guideline_quote": "Clean color boundaries are essential too. Never leave stray remnants of another color or messy mask lines around fingers, objects or other edges.",
-      "importance": "must",
-      "must_pass": true,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Stray color remnants or messy mask lines around fingers, objects, or edges.",
-        "mostly_not": "Most boundaries are clean, but some stray remnants or messy lines present.",
-        "mixed": "Some boundaries are clean, others have remnants or messy lines.",
-        "mostly_yes": "Most boundaries are clean; minor imperfections present.",
-        "clearly_yes": "All color boundaries are clean and precise; no stray remnants or messy lines."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "Surface detail (fabric, texture, dimension) is fully preserved; color boundaries are clean, no stray remnants or messy mask lines.",
+        "75": "Surface detail mostly preserved; minor color bleed or slight mask imperfection.",
+        "50": "Surface detail partially preserved; noticeable color bleed or mask lines present.",
+        "25": "Surface detail significantly compromised; color overwhelms texture, messy boundaries.",
+        "0": "Surface detail completely lost; opaque color overwhelms texture; messy mask lines or color remnants everywhere."
       }
     },
     {
       "id": "no_illustration_overlay",
-      "name": "No illustration overlaid on photo",
-      "definition": "Never overlay illustration on a photo or make photographed subjects interact directly with illustrated elements. A real-world graphic captured within the scene is not an illustration overlay.",
+      "name": "No illustration overlay",
+      "definition": "Photography and illustration must be kept separate; never overlay illustration on a photo or make photographed subjects interact directly with illustrated elements. A real-world graphic captured within the scene is not automatically an illustration overlay.",
       "guideline_quote": "Keeping photography and illustration separate is essential. Never overlay illustration on a photo or make photographed subjects interact directly with illustrated elements. A real-world graphic captured within the scene is not automatically an illustration overlay.",
-      "importance": "must",
+      "weight": "high",
       "must_pass": true,
-      "answer_type": "level5",
-      "levels": {
-        "clearly_not": "Illustration is overlaid on photo or subjects interact with illustrated elements.",
-        "mostly_not": "Mostly no overlay, but minor illustration elements or interaction present.",
-        "mixed": "Some parts show illustration overlay or interaction, others do not.",
-        "mostly_yes": "Mostly no illustration overlay or interaction; minor exceptions.",
-        "clearly_yes": "No illustration overlaid; no interaction between subjects and illustrated elements."
+      "answer_type": "score5",
+      "anchors": {
+        "100": "No illustration overlaid on the photo; no interaction between photographed subjects and illustrated elements.",
+        "75": "No illustration overlay, but minor visual ambiguity or edge blending that is not clearly illustrative.",
+        "50": "Some ambiguity: possible illustration overlay or interaction, but not clearly present.",
+        "25": "Illustration is partially overlaid or subjects appear to interact with illustrated elements.",
+        "0": "Illustration is clearly overlaid on the photo or subjects interact directly with illustrated elements."
       }
     }
   ],
@@ -476,13 +428,7 @@
       "id": "grounded_vs_contrived",
       "positive_word": "grounded",
       "opposite_word": "contrived",
-      "guideline_quote": "Avoid contrived moments and styling that distracts from the story."
-    },
-    {
-      "id": "realistic_vs_impossible",
-      "positive_word": "realistic",
-      "opposite_word": "impossible",
-      "guideline_quote": "Physical coherence matters too. Avoid visibly impossible surroundings or disconnected object relationships that make the scene hard to understand."
+      "guideline_quote": "Lifestyle imagery should feel vibrant and cinematic while staying grounded in everyday life. Avoid contrived moments and styling that distracts from the story."
     },
     {
       "id": "believable_vs_exaggerated",
@@ -495,6 +441,12 @@
       "positive_word": "personal",
       "opposite_word": "generic",
       "guideline_quote": "Genuine personal detail is nice to have. Clothing, accessories, posture, expression and decor can give a person individuality. Favor details that feel personal rather than generic or imposed."
+    },
+    {
+      "id": "human_moment_vs_device_staring",
+      "positive_word": "human_moment",
+      "opposite_word": "device_staring",
+      "guideline_quote": "Human moments matter more than device staring in lifestyle photography. Avoid overly posed smiling or laughing at phones and laptops."
     }
   ],
   "not_compiled": []

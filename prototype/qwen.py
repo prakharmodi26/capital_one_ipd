@@ -32,7 +32,7 @@ def _get_client() -> AsyncOpenAI:
         if not configured():
             raise QwenError("config", "QWEN_BASE_URL and QWEN_API_KEY must be set")
         _client = AsyncOpenAI(base_url=os.environ["QWEN_BASE_URL"], api_key=os.environ["QWEN_API_KEY"],
-                              timeout=240, max_retries=0)
+                              timeout=600, max_retries=0)
         _limit = asyncio.Semaphore(CONCURRENCY)
     return _client
 
@@ -108,32 +108,29 @@ async def chat_json(system: str, user_content, schema: dict, *, name: str, max_t
     raise last or QwenError("unknown", "no attempt succeeded")
 
 
-def level_probabilities(tokens: list[dict] | None, key_marker: str | None, candidates: list[str]) -> dict | None:
+def score_probabilities(tokens: list[dict] | None, key_marker: str | None, candidates: list[str]) -> dict | None:
     """Probability of the chosen enum value from the logprobs of its tokens.
 
-    Finds the first `"level": "` after `key_marker` (e.g. a field id key) in the token text and walks the value tokens. At each
-    position, alternatives that cannot still spell one of the candidate values are discarded and the remainder is
-    renormalized (softmax over allowed tokens only). The chosen level's probability is the product over positions.
-    `others` gives every other level seen as a fork with its own probability. A level is exact when the fork token
-    leaves a single candidate (its remaining tokens are then forced). When the fork token is shared (for example
-    "clearly" covers clearly_not and clearly_yes), the distinguishing next token is not in top_logprobs, because those
-    are conditional on the chosen path; such levels get probability None (shown as n/a) plus the combined group mass.
+    Finds the first `"score": "` after `key_marker` (e.g. a criterion id key) in the token text and walks the value
+    tokens. At each position, alternatives that cannot still spell one of the candidate values are discarded and the
+    remainder is renormalized (softmax over allowed tokens only). The chosen answer's probability is the product over
+    positions. `distribution` also gives every other candidate that a fork alternative identifies on its own. Score
+    answers start with distinct tokens ("0", "2", "5", "7", "1"), so all of them are resolved exactly.
 
     Returns None when the token stream cannot be aligned. Raw model probability, uncalibrated.
     """
     if not tokens:
         return None
-    # Character offset where each token starts, to align raw text positions with tokens.
-    starts, pos = [], 0
-    for t in tokens:
-        starts.append(pos)
-        pos += len(t["token"])
-    # The server may normalize whitespace in the returned content, so align on the token text, not `raw`.
+    # The server may normalize whitespace in the returned content, so align on the token text, not on `raw`.
     raw = "".join(t["token"] for t in tokens)
     key_offset = raw.find(key_marker, 0) if key_marker else 0
     if key_offset < 0:
         return None
-    marker = raw.find('"level"', key_offset)
+    starts, pos = [], 0
+    for t in tokens:
+        starts.append(pos)
+        pos += len(t["token"])
+    marker = raw.find('"score"', key_offset)
     if marker < 0:
         return None
     colon = raw.find(":", marker)
@@ -147,7 +144,7 @@ def level_probabilities(tokens: list[dict] | None, key_marker: str | None, candi
     index = next((i for i, s in enumerate(starts) if s >= value_start), None)
     if index is None or starts[index] != value_start:
         return None  # the value starts in the middle of a token; do not guess
-    acc, prob, forks = "", 1.0, []
+    acc, prob, forks = "", 1.0, {}
     while acc != chosen:
         token = tokens[index]
         allowed = [a for a in token["top"] if any(c.startswith(acc + a["token"]) for c in candidates)]
@@ -158,17 +155,13 @@ def level_probabilities(tokens: list[dict] | None, key_marker: str | None, candi
         for a in allowed:
             if a["token"] != token["token"] and total:
                 members = sorted(c for c in candidates if c.startswith(acc + a["token"]))
-                if chosen in members:  # a different split of the chosen value (e.g. "m" + "ostly"), not another level
-                    continue
-                mass = round(prob * math.exp(a["logprob"]) / total, 4)
-                for level in members:
-                    forks.append({"level": level, "probability": mass if len(members) == 1 else None,
-                                  "group": members, "group_probability": mass})
+                if chosen in members or len(members) != 1:
+                    continue  # another split of the chosen value, or a shared first token: not an exact answer
+                forks[members[0]] = max(forks.get(members[0], 0.0), prob * math.exp(a["logprob"]) / total)
         prob *= step
         acc += token["token"]
         index += 1
         if not chosen.startswith(acc):
             return None
-    return {"level": chosen, "probability": round(prob, 4),
-            "others": sorted(forks, key=lambda f: -f["group_probability"])[:8],
-            "note": "model probability over allowed level tokens, uncalibrated"}
+    distribution = {chosen: round(prob, 4), **{k: round(v, 4) for k, v in forks.items()}}
+    return {"answer": chosen, "probability": round(prob, 4), "distribution": distribution}

@@ -9,15 +9,20 @@ import re
 
 from jsonschema import Draft202012Validator
 
-CARD_VERSION = "card-meta-1"
-LEVELS = ["clearly_not", "mostly_not", "mixed", "mostly_yes", "clearly_yes"]
-# What a model may answer for a level5 field. The two extras are never scored as a level.
-LEVEL5_ANSWERS = LEVELS + ["cannot_assess", "not_applicable"]
-IMPORTANCE = ["must", "important", "nice_to_have"]
+CARD_VERSION = "card-meta-2"
+# Five fixed scores in percent. 100 means the guideline's desired condition, 0 its contrary. Keys of "anchors".
+SCORES = ["100", "75", "50", "25", "0"]
+# What a model may answer for a score5 criterion. The score is the first token of the value, so its probability is
+# exact. The two extras are separate non-score answers and are never mapped to a number.
+SCORE5_ANSWERS = SCORES + ["cannot_assess", "not_applicable"]
+WEIGHTS = ["high", "medium", "low"]
+# Mapping from the first card version (importance and levels), used when old cards are opened.
+_OLD_WEIGHT = {"must": "high", "important": "medium", "nice_to_have": "low"}
+_OLD_LEVEL = {"clearly_yes": "100", "mostly_yes": "75", "mixed": "50", "mostly_not": "25", "clearly_not": "0"}
 MOOD_ANSWERS = ["present", "absent", "cannot_tell"]
 # Adding another answer type later means: add its name here, add its per-type keys to the field schema
-# (e.g. a oneOf on answer_type) and teach analyze.py how to ask for and read it. Only level5 exists today.
-ANSWER_TYPES = ["level5"]
+# (e.g. a oneOf on answer_type) and teach analyze.py how to ask for and read it. Only score5 exists today.
+ANSWER_TYPES = ["score5"]
 
 _id = {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,40}$"}
 _text = {"type": "string", "minLength": 1}
@@ -27,20 +32,20 @@ FIELD_SCHEMA = {
     "properties": {
         "id": _id,
         "name": {"type": "string", "minLength": 1, "maxLength": 80},
-        "definition": {**_text, "description": "What is judged, phrased so that yes means the guideline's desired condition."},
+        "definition": {**_text, "description": "What is judged, phrased so that 100 means the guideline's desired condition."},
         "guideline_quote": {**_text, "description": "Guideline text this field comes from."},
-        "importance": {"enum": IMPORTANCE},
+        "weight": {"enum": WEIGHTS},
         "must_pass": {"type": "boolean"},
         "answer_type": {"enum": ANSWER_TYPES},
-        "levels": {
+        "anchors": {
             "type": "object",
-            "properties": {level: _text for level in LEVELS},
-            "required": LEVELS,
+            "properties": {score: _text for score in SCORES},
+            "required": SCORES,
             "additionalProperties": False,
         },
     },
-    "required": ["id", "name", "definition", "guideline_quote", "importance", "must_pass",
-                 "answer_type", "levels"],
+    "required": ["id", "name", "definition", "guideline_quote", "weight", "must_pass",
+                 "answer_type", "anchors"],
     "additionalProperties": False,
 }
 
@@ -124,6 +129,21 @@ CARD_SCHEMA = {
 _validator = Draft202012Validator(CARD_SCHEMA)
 
 
+def _normalize_field(f):
+    """Current field shape. Old cards used importance and five named levels; applies_to was retired earlier."""
+    if not isinstance(f, dict):
+        return f
+    out = {k: v for k, v in f.items() if k not in ("applies_to", "importance", "levels")}
+    if "importance" in f and "weight" not in f:
+        out["weight"] = _OLD_WEIGHT.get(f["importance"], f["importance"])
+    if isinstance(f.get("levels"), dict) and "anchors" not in f:
+        old = {_OLD_LEVEL[k]: v for k, v in f["levels"].items() if k in _OLD_LEVEL}
+        out["anchors"] = {score: old[score] for score in SCORES if score in old}
+    if out.get("answer_type") == "level5":
+        out["answer_type"] = "score5"
+    return out
+
+
 def normalize_card(card):
     """Bring any card (older saved version, precompiled sample, hand-edited JSON) to the current shape.
 
@@ -132,10 +152,10 @@ def normalize_card(card):
     """
     if not isinstance(card, dict):
         return card
-    out = {k: v for k, v in card.items() if k != "photo_summary"}
+    out = {k: v for k, v in card.items() if k not in ("photo_summary", "card_version")}
+    out["card_version"] = CARD_VERSION
     if isinstance(card.get("fields"), list):
-        out["fields"] = [{k: v for k, v in f.items() if k != "applies_to"} if isinstance(f, dict) else f
-                         for f in card["fields"]]
+        out["fields"] = [_normalize_field(f) for f in card["fields"]]
     ordered = {}
     for key in ("card_version", "guideline_hash"):
         if key in out:

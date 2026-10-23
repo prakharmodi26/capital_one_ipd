@@ -51,9 +51,9 @@ def meta_schema():
     return cards.CARD_SCHEMA
 
 
-SAMPLE_GUIDELINES = {1: ("Capital One photography (demo)", "guideline.md", "sample-card.json"),
-                     2: ("Capital One photography v2 (compile-ready)", "guideline-v2.md", "sample-card-v2.json"),
-                     3: ("Capital One photography v3 (natural)", "guideline-v3.md", "sample-card-v3.json")}
+SAMPLE_GUIDELINES = {1: ("Capital One photography", "guideline.md", "sample-card.json"),
+                     2: ("Capital One photography (rule by rule)", "guideline-v2.md", "sample-card-v2.json"),
+                     3: ("Capital One photography (plain prose)", "guideline-v3.md", "sample-card-v3.json")}
 
 
 @app.get("/api/sample-guideline")
@@ -168,14 +168,11 @@ def samples():
 
 
 @app.post("/api/analyze")
-async def analyze_endpoint(slug: str = Form(...), version: int = Form(...), mode: str = Form("single"),
-                           context: str = Form(""), unsplash: str = Form(""),
+async def analyze_endpoint(slug: str = Form(...), version: int = Form(...), context: str = Form(""), unsplash: str = Form(""),
                            sample: str = Form(""), file: UploadFile | None = File(None)):
     guideline_record = store.get_guideline(slug, version)
     if not guideline_record:
         raise HTTPException(422, "analysis only runs against a saved guideline + card pair; save one first")
-    if mode not in ("per_field", "single"):
-        raise HTTPException(422, "mode must be per_field or single")
     if len(context) > analyze.MAX_CONTEXT_CHARS:
         raise HTTPException(422, f"context is {len(context)} characters; the limit is {analyze.MAX_CONTEXT_CHARS}")
     if file is not None and file.filename:
@@ -194,7 +191,7 @@ async def analyze_endpoint(slug: str = Form(...), version: int = Form(...), mode
     except imageprep.ImageRejected as exc:
         raise HTTPException(422, str(exc)) from None
     measurements = measure.measure_image(prepared.rgb, prepared.info)
-    job = analyze.new_job(guideline_record, mode, analyze.clean_context(context), name,
+    job = analyze.new_job(guideline_record, analyze.clean_context(context), name,
                           hashlib.sha256(data).hexdigest(), prepared, measurements)
     JOBS[job["id"]] = job
 
