@@ -40,6 +40,8 @@ PERMISSIONS = {
     ("POST", "guidelines/versions"): ADMIN,
     ("GET", "guidelines/versions/<uuid:version_id>"): USER,
     ("POST", "guidelines/versions/<uuid:version_id>/activate"): ADMIN,
+    ("POST", "guidelines/tests"): ADMIN,
+    ("POST", "guidelines/tests/messages"): ADMIN,
     ("GET", "submissions"): USER,
     ("POST", "submissions"): USER,
     ("GET", "submissions/<uuid:submission_id>"): USER,
