@@ -18,11 +18,17 @@ Outputs (in data/unsplash_work/, which Git ignores):
 
 Run from the repo root:
   uv run scripts/unsplash/score_elements.py
+
+To also score extra photos where a person is likely the main subject
+(added on top of the original 50, and skipped on later runs once scored):
+  uv run scripts/unsplash/score_elements.py --extra-people 20
 """
 
+import argparse
 import base64
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Literal
@@ -44,6 +50,26 @@ SAMPLE_SIZE = 50
 RANDOM_SEED = 42
 IMAGE_WIDTH = 1024  # Unsplash resizes on request, so we never download full originals
 MAX_ATTEMPTS = 2  # retry once if Qwen's reply isn't valid JSON
+
+# Extra people photos: the description must name a person, include a cue that the
+# person is prominent (wearing, holding, face...), and avoid scenery words, since
+# the keyword tags often mark a tiny person in a landscape as "people".
+EXTRA_PEOPLE_SEED = 7
+PERSON_WORDS = [
+    "man", "men", "woman", "women", "person", "people", "girl", "girls", "boy",
+    "boys", "child", "children", "kid", "kids", "couple", "family", "lady", "guy", "baby",
+]
+CLOSE_UP_WORDS = [
+    "face", "portrait", "wearing", "holding", "sitting", "smiling", "selfie",
+    "close-up", "closeup", "hand", "hands", "hair",
+]
+SCENERY_WORDS = [
+    "mountain", "mountains", "beach", "sea", "seashore", "shore", "ocean", "field",
+    "forest", "sky", "lake", "river", "cliff", "desert", "silhouette", "snow",
+    "sunset", "sunrise", "road", "landscape", "hill", "hills", "aerial", "waterfall",
+    "waterfalls", "valley", "island", "horizon", "tree", "trees", "rock", "rocks",
+    "building", "buildings", "city", "street", "bridge",
+]
 
 # Photos are sampled evenly from these groups (based on our keyword filter) so
 # the test covers all three study categories. Qwen still decides the final category.
@@ -111,11 +137,13 @@ def load_client() -> tuple[OpenAI, str]:
     return client, os.environ["QWEN_MODEL"]
 
 
-def sample_photos() -> pd.DataFrame:
+def load_categories() -> pd.DataFrame:
     if not CATEGORIES_CSV.exists():
         sys.exit("Run scripts/unsplash/filter_candidates.py first.")
-    photos = pd.read_csv(CATEGORIES_CSV)
+    return pd.read_csv(CATEGORIES_CSV)
 
+
+def sample_photos(photos: pd.DataFrame) -> pd.DataFrame:
     per_group = SAMPLE_SIZE // len(SAMPLE_GROUPS)
     picked = []
     used_ids: set[str] = set()
@@ -136,6 +164,26 @@ def sample_photos() -> pd.DataFrame:
             [sample, extra.sample(shortfall, random_state=RANDOM_SEED).assign(sample_group="people")]
         )
     return sample.reset_index(drop=True)
+
+
+def word_pattern(words: list[str]) -> re.Pattern:
+    return re.compile(r"\b(?:" + "|".join(re.escape(w) for w in words) + r")\b")
+
+
+def sample_extra_people(photos: pd.DataFrame, count: int, used_ids: set[str]) -> pd.DataFrame:
+    descriptions = photos["ai_description"].fillna("").str.lower()
+    pool = photos[
+        photos["people"]
+        & descriptions.str.contains(word_pattern(PERSON_WORDS))
+        & descriptions.str.contains(word_pattern(CLOSE_UP_WORDS))
+        & ~descriptions.str.contains(word_pattern(SCENERY_WORDS))
+        & ~photos["photo_id"].isin(used_ids)
+    ]
+    # Shuffle once with a fixed seed, then take the first `count`, so asking for
+    # more later keeps the photos already picked.
+    shuffled = pool.sample(frac=1, random_state=EXTRA_PEOPLE_SEED)
+    print(f"Extra people pool: {len(pool)} photos, taking {min(count, len(pool))}")
+    return shuffled.head(count).assign(sample_group="people_extra")
 
 
 def download_image(photo_id: str, image_url: str) -> bytes:
@@ -217,11 +265,22 @@ def write_csv_and_summary() -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--extra-people", type=int, default=0,
+        help="also score this many extra photos where a person is likely the main subject",
+    )
+    args = parser.parse_args()
+
     IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     client, model = load_client()
     prompt = build_prompt()
 
-    sample = sample_photos()
+    photos = load_categories()
+    sample = sample_photos(photos)
+    if args.extra_people > 0:
+        extras = sample_extra_people(photos, args.extra_people, set(sample["photo_id"]))
+        sample = pd.concat([sample, extras], ignore_index=True)
     done = already_done()
     todo = sample[~sample["photo_id"].isin(done)]
     print(f"Sample: {len(sample)} photos, {len(done & set(sample['photo_id']))} already scored, {len(todo)} to go")
