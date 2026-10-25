@@ -51,8 +51,9 @@ The contract (card fields, prompts, call structure) is owned by
   descriptions get a card that is copied almost verbatim. Plain prose also
   works but needs more review because the compiler merges, splits and weights
   rules on its own.
-- Compiling takes minutes on the shared endpoint, so it is a one-time admin
-  action with visible progress, not a per-photo step.
+- Compiling takes minutes on the shared endpoint, longer than the synchronous
+  cap in ADR 0008, so it runs as a background job with visible progress, not in
+  the request and not per photo.
 - The compile prompt, meta-schema and validator are versioned contracts and
   part of guideline provenance.
 - A very long guideline can exceed the model context; the admin gets a clear
