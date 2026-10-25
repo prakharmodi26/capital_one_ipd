@@ -69,6 +69,8 @@ Session entity.
 | `sequence` | Human-readable monotonic version number. |
 | `markdown` | Exact portable source. |
 | `parsed_definition` | Versioned normalized representation when available. |
+| `answer_card` | The reviewed answer card (versioned JSONB, `AI_INTEGRATION.md`). Required: a version cannot exist without a valid card whose `guideline_hash` equals this version's text hash. |
+| `answer_card_version` | Meta-schema version of the card. |
 | `content_hash` | Integrity and duplicate-save detection. |
 | `contract_version` | Guideline grammar version. |
 | `created_by` | Admin creator. |
@@ -121,16 +123,19 @@ to one `ImageBlob`.
 One independent analysis of a submission:
 
 - Processing status and timestamps.
-- Pinned guideline version.
+- Pinned guideline version (which pins the answer card).
+- The user's context and instructions, exactly as submitted (empty when none).
 - Prompt-template version and rendered-prompt hash.
 - Output-schema version.
 - Decision-policy version and snapshot/reference.
 - Requested and returned model identifier/version.
 - Model request parameters safe for storage.
-- Measurement-pack version, measurement values, the whitelisted metadata used,
-  and the subject-grounding result (internal, not displayed).
-- Validated versioned result document.
-- Backend-computed verdict.
+- Measurement-pack version, measurement values and the whitelisted metadata used
+  (stored, not sent to the model).
+- Validated versioned result document: the photo summary (and response to the
+  user), one answer per card criterion (score token, numeric score or none,
+  evidence, probabilities if stored), and the mood words.
+- Backend-computed verdict, once a decision policy exists (none yet).
 - Current effective verdict or enough information to derive it efficiently.
 - `reused_from_analysis_id`, when applicable.
 - Aggregate version for review concurrency.
@@ -226,7 +231,9 @@ object storage or the server session. Closing or refreshing discards it.
 ### Versioned JSONB fields
 
 - Parsed guideline definition.
-- Characteristic results.
+- The answer card.
+- Criterion answers (scores, evidence, probabilities if stored), photo summary
+  and mood words.
 - Textual evidence.
 - Uncertainty details.
 - Model usage/provenance extensions.
@@ -239,7 +246,7 @@ rewriting provenance.
 ## Processing status and verdict are separate
 
 An analysis may be `queued`, `processing`, `succeeded`, `failed`, or
-`cancelled`. Only a successful analysis has a verdict. Never overload verdict
+`cancelled`. Only a successful analysis can have a verdict, and no verdict exists until a decision policy does. Never overload verdict
 values to represent processing state.
 
 ## Immutability matrix

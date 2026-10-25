@@ -178,7 +178,7 @@ old verdict, new verdict, comment, and UTC timestamp.
 
 ## Shared chat
 
-0. In live mode the conversation opens with a first assistant message that
+1. In live mode the conversation opens with a first assistant message that
    presents the analysis and answers the user's instructions and context.
 1. All authenticated users can read the conversation for an accessible run.
 2. A user submits a message; the API stores it with the user's immutable
