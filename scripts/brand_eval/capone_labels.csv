@@ -1,0 +1,34 @@
+file,truth,in_scope,pair_id,expected_elements,pdf_page,smudged,note,caption
+il-std-ph-6.png,compliant,yes,lighting_a,,4,no,,Do maximize natural light (without overexposing the image).
+il-std-ph-7.png,noncompliant,yes,lighting_a,lighting,5,yes,,"Don't force contrast or use harsh, unnatural lighting."
+il-std-ph-8.png,compliant,yes,lighting_b,,6,no,,Do use studio imagery that is naturally lit and bright.
+il-std-ph-9.png,noncompliant,yes,lighting_b,lighting;exposure,7,no,,Don't use photos that are dark or use unnatural lighting or filters.
+il-std-ph-10.png,compliant,no,composition,,8,no,teaching grid drawn over the photo; removing it leaves visible seams,Do use images that are framed within our grid.
+il-std-ph-11.png,noncompliant,yes,composition,composition,9,yes,,Don't use images that are unbalanced or lack a sense of alignment.
+il-std-ph-12.png,compliant,yes,focal_point,,10,yes,,Do use photos with a clear focal point.
+il-std-ph-13.png,noncompliant,yes,focal_point,focal_point,11,yes,,Don't use images that have no clear focal point.
+il-std-ph-14.png,compliant,yes,perspective_a,,12,no,,Do use photos with eye-level perspective that's easy to understand.
+il-std-ph-15.png,noncompliant,yes,perspective_a,perspective,13,yes,,Don't use photos that have extreme angles that distort proportions.
+il-std-ph-16.png,compliant,yes,perspective_b,,14,no,,Do choose wide angle photos with a clear focal point.
+il-std-ph-17.png,noncompliant,yes,perspective_b,perspective,15,yes,,Don't use distorted wide-angle photos.
+il-std-ph-18.png,compliant,yes,perspective_c,,16,yes,,Do choose aerial photos that are directly above the subject.
+il-std-ph-19.png,noncompliant,yes,perspective_c,perspective,17,yes,,Don't use aerial photos with additional strong angles.
+il-std-ph-20.png,compliant,yes,depth_of_field,,18,yes,,Do select photos that have both a clear subject matter focus and recognizable backgrounds.
+il-std-ph-21.png,noncompliant,yes,depth_of_field,depth_of_field;sharpness,19,no,,Don't overly emphasize aspects of your image by creating awkward shallow depths of field or heavy background blur.
+il-std-ph-24.png,compliant,yes,environment_a,,22,yes,,Do use environments that are bright and airy.
+il-std-ph-25.png,noncompliant,yes,environment_a,environment,23,yes,,Don't feature environments with unnecessary clutter or a crowded feel.
+il-std-ph-26.png,compliant,yes,environment_b,,24,yes,,"Do use photos with thoughtful, simple details."
+il-std-ph-27.png,noncompliant,yes,environment_b,environment,25,yes,,Don't use photos with unrelated details or complex styling.
+il-std-ph_color-Do-new.png,compliant,yes,color,,28,yes,,Do use images that incorporate palette colors.
+il-std-ph-Colornew.png,noncompliant,yes,color,color,29,yes,,Don't use images that feature noticeably off-brand or overly saturated colors.
+il-std-ph-EditingDo1.png,compliant,yes,editing_a,,36,yes,,Do consider the lighting of the image and the effect that will have on the color. It's ok to go slightly darker or lighter than the actual color to create a natural appearance.
+il-std-ph-EditingDont1-new.png,noncompliant,yes,editing_a,color;natural_editing,37,yes,,Don't force an unnatural application of a brand color.
+il-std-ph-EditingDo2-new.png,compliant,yes,editing_b,,38,yes,,"Do make sure the subtle details like fabric, texture and dimension remain visible after color editing."
+il-std-ph-EditingDont2.png,noncompliant,yes,editing_b,natural_editing;color,39,yes,,Don't let opaque color overpower the details of the image.
+il-std-ph-EditingDo3.png,compliant,yes,editing_c,,40,yes,,Do pay attention to detail to ensure a natural application of color.
+il-std-ph-EditingDont3.png,noncompliant,yes,editing_c,natural_editing,41,yes,,"Don't leave remnants of old colors or messy mask lines, as seen around the fingers and edges of the mug."
+il-std-ph-38.png,noncompliant,yes,illustration,no_illustration_overlay,43,no,,Don't overlay illustration on top of photos.
+webimage-il-std-ph-YogaDo.png,compliant,yes,ai_yoga,,51,no,,Yoga do: retouching must be minimal (recoloring clothing or removing non-essential objects).
+webimage-il-std-ph-YogaDont.png,noncompliant,yes,ai_yoga,natural_editing;no_ai_imagery,52,no,,Yoga dont: no extensive compositional updates or unrealistic environment changes.
+webimage-il-std-ph-OfficeDo.png,compliant,yes,ai_office,,54,yes,,Office do: updates feel natural and realistic (slight changes to lighting and textures).
+webimage-il-std-ph-OfficeDont.png,noncompliant,yes,ai_office,natural_editing;no_ai_imagery,55,yes,,Office dont: no obviously artificial results (unmet high five or an extra hand on a table).
