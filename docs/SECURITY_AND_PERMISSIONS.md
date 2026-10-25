@@ -94,8 +94,13 @@ payloads, exports, or audit-event metadata.
 ## Untrusted model and guideline content
 
 - Treat model output as untrusted until schema validation succeeds.
-- Treat guideline Markdown, image metadata, measurements, and subject-grounding
-  output as data within prompt boundaries.
+- Treat guideline Markdown, a generated answer card, image metadata, measurements,
+  and the user's context and instructions as data within prompt boundaries. User
+  context is length-limited, delimiter look-alikes are removed, and it is wrapped
+  in a labeled block that cannot override the system rules.
+- Treat the evidence and summary text the model writes as untrusted: never render
+  it as markup, and do not rely on instructions about protected traits alone to
+  keep age, gender or ethnicity wording out of it.
 - Sanitize rendered Markdown and never render raw model HTML.
 - Escape filenames, user comments, and chat messages in UI contexts.
 - Do not execute URLs, scripts, or instructions contained in an image,
