@@ -7,3 +7,4 @@ pillow>=10.4
 numpy>=1.26
 opencv-contrib-python-headless>=4.9
 scikit-image>=0.24
+python-dotenv>=1.0

@@ -1,6 +1,7 @@
 """Thin async client for the self-hosted vLLM Qwen endpoint (OpenAI-compatible).
 
-Config comes from the environment only: QWEN_BASE_URL, QWEN_API_KEY, QWEN_MODEL.
+Config comes from the environment, or from prototype/.env if present (see .env.example): QWEN_BASE_URL,
+QWEN_API_KEY, QWEN_MODEL. Variables already set in the environment win over the file.
 Never logs prompts, images, keys or full model payloads.
 """
 from __future__ import annotations
@@ -10,10 +11,13 @@ import json
 import math
 import os
 import time
+from pathlib import Path
 
+from dotenv import load_dotenv
 from jsonschema import Draft202012Validator
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
+load_dotenv(Path(__file__).parent / ".env")  # before MODEL is read
 MODEL = os.environ.get("QWEN_MODEL", "qwen3-vl-32b")
 CONCURRENCY = 4
 

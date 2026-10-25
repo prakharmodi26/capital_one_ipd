@@ -21,15 +21,15 @@ uv pip install -r requirements.txt
 
 ## Configure the model
 
+Copy `.env.example` to `.env` and fill in the values:
+
 ```sh
-export QWEN_BASE_URL="https://<your-vllm-host>/v1"
-export QWEN_API_KEY="<key>"          # never commit this
-export QWEN_MODEL="qwen3-vl-32b"     # optional, this is the default
+cp .env.example .env
 ```
 
-For a local test run, read the key from `providers["endeavour-vllm"]` in `~/.pi/agent/models.json.backup`
-(`baseUrl` and `apiKey`). The server starts without the variables, so saved results still open, but compiling
-and analyzing need them.
+`QWEN_BASE_URL` and `QWEN_API_KEY` are required; `QWEN_MODEL` defaults to `qwen3-vl-32b`. The server reads `.env`
+on start (variables already set in the environment win). `.env` is ignored by git, so never commit a real key. The
+server starts without them, so saved results still open, but compiling and analyzing need them.
 
 ## Run
 
