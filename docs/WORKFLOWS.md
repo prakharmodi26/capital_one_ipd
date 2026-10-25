@@ -8,32 +8,54 @@ specification remains authoritative for scope and permissions.
 ```mermaid
 stateDiagram-v2
     [*] --> Editing: Admin opens active version
-    Editing --> Testing: Test candidate
-    Testing --> Editing: Continue editing
+    Editing --> Generating: Generate answer card
+    Generating --> Reviewing: Valid card returned
+    Generating --> Editing: Generation failed
+    Reviewing --> Editing: Edit guideline text
+    Reviewing --> Reviewing: Admin edits criteria
     Editing --> Discarded: Close or refresh
-    Testing --> Discarded: Close or refresh
-    Editing --> Active: Save and use
-    Testing --> Active: Save and use
+    Reviewing --> Discarded: Close or refresh
+    Reviewing --> Active: Save and use
     Active --> Superseded: Another version activated
     Superseded --> Active: Admin rollback/reactivation
 ```
 
-1. The editor loads the active immutable version into a temporary candidate.
+1. The editor loads the active immutable version, with its answer card, into a
+   temporary candidate.
 2. The admin edits or imports Markdown.
-3. Test requests use the candidate, uploaded image, and temporary chat without
+3. **Generate answer card** compiles the candidate text into a card: one model
+   call with guided JSON, validated in code, retried once with the problems as
+   feedback (`AI_INTEGRATION.md`). The admin sees progress for the minutes it
+   takes. A failure leaves the admin in the editor with a clear error; there is no
+   card and nothing can be saved.
+4. The admin reviews the card: criteria, weights, must-pass flags, score
+   descriptions, mood words and the passages left out. Everything except the
+   guideline hash and the fixed photo summary is editable. Any edit of the
+   guideline text makes the card stale: it must be generated again.
+5. Test requests use the candidate, an uploaded image and a temporary chat without
    writing ordinary analysis, submission, or chat records.
-4. `Save and use` validates the candidate and compares its optimistic version.
-5. One transaction creates the immutable guideline version, deactivates the
-   prior version, activates the new version, and writes an audit event.
-6. A stale candidate receives a conflict and does not overwrite newer work.
-7. Rollback reactivates an existing immutable version and writes an audit event.
+6. `Save and use` validates the candidate and its card. It fails without a card,
+   with a card that breaks the meta-schema, or with a card generated from
+   different text (hash mismatch). It compares the optimistic version.
+7. One transaction creates the immutable guideline version with its card,
+   deactivates the prior version, activates the new version, and writes an audit
+   event.
+8. A stale candidate receives a conflict and does not overwrite newer work.
+9. Rollback reactivates an existing immutable version, and with it that version's
+   card, and writes an audit event.
+
+Opening a version saved before the card format changed converts the card in
+code: the fixed photo summary is added and old field names are mapped to the
+current ones, without rewriting the stored version.
 
 ### Temporary test area
 
 An admin selects **Test guideline** in the Markdown editor, uploads a JPEG or
 PNG of at most 20 MB, and selects **Run test analysis**. The test uses the draft
 as it existed when the request began. It displays a provisional result and
-opens a temporary explanatory chat. Editing the draft later leaves that chat
+opens a temporary explanatory chat. Once the answer card is built into the app,
+the test should answer the reviewed card and show the photo summary and
+criterion scores exactly as a real analysis does. Editing the draft later leaves that chat
 pinned to the tested candidate; another test starts a fresh conversation.
 The UI shows pending and retryable error states for model calls.
 
@@ -48,28 +70,36 @@ entries for these calls.
 
 ```mermaid
 flowchart TD
-    Select[Select JPEG or PNG] --> Validate[Validate size and decoded image]
+    Select[Select JPEG or PNG, optionally add context] --> Validate[Validate size and decoded image]
     Validate -->|Invalid| Reject[Show upload error]
     Validate -->|Valid| Store[Store or reference original]
     Store --> Create[Create submission and pinned run]
     Create --> Reuse{Reusable result?}
     Reuse -->|Yes| Copy[Create independent reused result]
     Reuse -->|No| Queue[Queue high-priority job]
-    Queue --> Prep[Extract metadata, measurement pass A]
-    Prep --> Ground[Qwen subject grounding, then measurement pass B]
-    Ground --> Infer[Qwen analysis with measurements]
-    Infer --> Check{Valid output?}
-    Check -->|No, attempts remain| Infer
+    Queue --> Prep[Prepare image, read metadata, compute measurements]
+    Prep --> Card[Qwen card call: every criterion and the mood words]
+    Prep --> Sum[Qwen summary call: photo summary and response]
+    Card --> Check{Valid output?}
+    Sum --> Check
+    Check -->|No, attempts remain| Prep
     Check -->|No| Failed[Mark run failed]
-    Check -->|Yes| Cross[Sanitize and cross-check against measurements]
-    Cross --> Decide[Compute verdict]
-    Decide --> Complete[Commit successful run]
+    Check -->|Yes| Clean[Sanitize strings]
+    Clean --> Complete[Commit successful run]
     Copy --> Complete
-    Complete --> View[Open analysis and shared chat]
+    Complete --> View[Open result and shared chat]
 ```
 
-The run pins the active guideline at creation. A later guideline activation
-does not affect queued or running work.
+The run pins the active guideline, and with it the answer card, at creation. A
+later guideline activation does not affect queued or running work. The context
+text, when given, is stored with the run and passed to both model calls.
+Criteria appear as they are answered; the summary and its response to the user
+appear first. A failure of one call does not hide the other's result, but the
+run only succeeds when both are valid.
+
+In live mode the result opens a chat with the AI agent about the picture. Its
+first message presents the analysis and the answer to whatever the user asked in
+their context and instructions (see Shared chat).
 
 ## Analysis run states
 
@@ -91,22 +121,25 @@ Retries create attempt records and never erase the failure that caused them.
 Exact enum names may change during implementation, but these transitions must
 remain explicit.
 
-## Backend verdict calculation
+## Verdict calculation (deferred)
 
-1. The worker validates every returned characteristic against the pinned
-   output schema and sanitizes returned strings.
-2. The worker cross-checks the characteristics against the measurements and the
-   grounding result (`VISUAL_ANALYSIS.md`). A failed check makes that
-   characteristic uncertain.
-3. The worker loads the decision policy pinned to the guideline version.
-4. The backend applies that policy to the characteristic results.
-5. The backend stores the computed verdict and policy version.
-6. The UI renders the result; it never recalculates a verdict.
+No overall verdict is computed yet (`decisions/0010-scored-criteria-without-overall-verdict.md`).
+A successful run stores per-criterion scores, weights and must-pass flags, and
+the result page shows them. When a decision policy exists:
 
-The final characteristic statuses and policy grammar are evolving. The model
-must not be treated as the authority for the overall verdict.
+1. The worker validates every returned answer against the pinned card and output
+   schema and sanitizes returned strings.
+2. The worker loads the decision policy pinned to the guideline version.
+3. The backend applies that policy to the criterion answers.
+4. The backend stores the computed verdict and policy version.
+5. The UI renders the result; it never recalculates a verdict.
+
+The model must not be treated as the authority for the overall verdict.
 
 ## Human review
+
+This workflow applies once a verdict exists. Until then no run enters the review
+queue.
 
 ```mermaid
 stateDiagram-v2
@@ -145,11 +178,14 @@ old verdict, new verdict, comment, and UTC timestamp.
 
 ## Shared chat
 
+0. In live mode the conversation opens with a first assistant message that
+   presents the analysis and answers the user's instructions and context.
 1. All authenticated users can read the conversation for an accessible run.
 2. A user submits a message; the API stores it with the user's immutable
    username and timestamp.
-3. The worker or API builds context from the image, structured analysis,
-   guideline version, prior messages, and any internal context summary.
+3. The worker or API builds context from the image, structured analysis, the
+   user's context and instructions, guideline version, prior messages, and any
+   internal context summary.
 4. The model response streams when supported and becomes immutable when
    complete.
 5. Failed responses remain retryable without editing the original message.
@@ -180,7 +216,9 @@ stateDiagram-v2
 - Cancellation prevents pending items from starting; running items finish.
 - Retrying failed items creates new run attempts within the same submission.
 - Batch progress derives from durable item states, not transient queue counts.
-- CSV flattens characteristics into columns. JSON preserves the complete
+- Context and instructions given for the batch apply to every item in it and are
+  stored with each item's run.
+- CSV flattens criterion scores into columns. JSON preserves the complete
   versioned analysis payload.
 
 ## Duplicate reuse
