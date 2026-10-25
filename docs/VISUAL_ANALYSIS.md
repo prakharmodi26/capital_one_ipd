@@ -7,60 +7,79 @@ Evidence behind the choices is in `research/literature-review.md`.
 
 ## Principle
 
-Measure in code what code can measure. Ask Qwen to judge what is perceptual.
-Check Qwen's judgments against the measurements. Disagreement is uncertainty and
-takes the conservative path to `needs_review`.
+Describe pixels in code and keep that description. Ask Qwen to judge what is
+perceptual, and to do it from the image alone. Do not feed code-computed numbers
+into the judgment call until a test shows they help.
 
 Reasons:
 
 - Vision-language models are unreliable at numbers such as brightness, dominant
   colors, and geometry, and over-trust text that contradicts the image.
+- In the experiments the measurements were accurate but did not improve the
+  model's answers, and a deliberately false value changed the model's
+  explanation of a photo without changing its decision or raising any
+  uncertainty (`research/answer-card-research.md`).
 - Code is fast, deterministic, free, and explainable to the user.
 - Qwen is needed for meaning: tone, authenticity, clutter, whether the lighting
   looks natural, what the subject is.
+
+This refines `decisions/0007-hybrid-measured-and-model-analysis.md`:
+`decisions/0009-guideline-answer-card.md` and
+`decisions/0010-scored-criteria-without-overall-verdict.md` replace its two
+Qwen calls and its measurement-to-model hand-off. Using measurements as a
+cross-check is an open question.
 
 ## Pipeline
 
 ```mermaid
 flowchart TD
     U[Upload JPEG or PNG] --> V[Validate decoded image, store original, SHA-256]
-    V --> N[Normalize orientation, create inference derivative]
-    V --> M[Extract whitelisted metadata from the original]
-    N --> A[Measurement pass A: needs no subject box]
-    N --> Q1[Qwen call 1: subject grounding]
-    Q1 --> B[Measurement pass B: needs the subject box]
-    M --> Q2
-    A --> Q2
-    B --> Q2[Qwen call 2: guideline, image, measurements, metadata, schema]
-    Q2 --> P1[Parse and validate schema, up to two repairs]
+    V --> P[Prepare: orientation, sRGB, alpha on white]
+    V --> M[Read whitelisted metadata from the original]
+    P --> D[Model derivative: at most 1024 px JPEG, no metadata]
+    P --> A[Measurement pack on the same prepared pixels]
+    D --> C[Qwen card call: criteria and mood words]
+    D --> S[Qwen summary call: fixed photo summary]
+    M --> C
+    M --> S
+    X[User context and instructions] --> C
+    X --> S
+    C --> P1[Parse and validate, up to two repairs]
+    S --> P1
     P1 --> P2[Sanitize strings]
-    P2 --> P3[Cross-check against measurements and grounding]
-    P3 --> P4[Decision policy computes verdict]
-    P4 --> S[Store result, measurements, provenance]
-    S --> UI[Show verdict, characteristic cards, measured numbers, mood]
+    P2 --> ST[Store result, measurements, provenance]
+    A --> ST
+    ST --> UI[Show summary, response to the user, criterion scores, mood words]
 ```
 
-Pass A runs in parallel with call 1 and adds no latency. Everything runs in the
-Celery worker. No stage adds a service to the deployment.
+The card call and the summary call run in parallel, and the measurement pack
+runs beside them. Everything runs in the Celery worker. No stage adds a service to
+the deployment.
 
 ### Stage details
 
 1. **Validate and store.** As in `PRODUCT_SPEC.md` (Input processing).
-2. **Normalize.** Apply EXIF orientation, create the inference derivative, strip
-   metadata from derivatives, convert to sRGB first so stripping a profile does not
-   shift colors. Compute aspect ratio after orientation is applied.
-3. **Metadata.** Read from the original before stripping. See below.
-4. **Subject grounding (Qwen call 1).** Temperature 0, JSON only. Returns the main
-   subject's label and box, the number of people and faces, and a photo type
-   (lifestyle, portrait, still life, environment, product, texture). Boxes use
-   Qwen's 0 to 1000 relative grid and are converted to pixels, clipped to the image.
-   If the box is missing, malformed, tiny, or the whole frame, skip the
-   box-dependent measurements and record why. Boxes are internal: stored with the run,
-   never shown or used as user-facing evidence.
-5. **Measurement pack.** Pass A and pass B below. Output is one JSON object with
-   a value, unit, and definition per measurement, tagged with the pack version.
-6. **Qwen call 2.** See `AI_INTEGRATION.md`.
-7. **Post-processing.** Validate, sanitize, cross-check, apply the policy, store.
+2. **Prepare.** Apply EXIF orientation, convert any embedded color profile to
+   sRGB, composite transparency on white, and keep that one prepared raster as
+   the source for both the model derivative and the measurements. Two separate
+   pipelines produced sideways images and different pixels in an earlier design.
+   Compute aspect ratio after orientation is applied.
+3. **Model derivative.** Downsample to at most 1024 px on the longest side (never
+   upscale), encode as JPEG, and strip all metadata.
+4. **Metadata.** Read from the original before stripping. See below. Missing
+   metadata is normal and is never a negative signal: the portal's own example
+   images carry none.
+5. **Measurement pack.** Computed on the prepared raster downsampled to at most
+   512 px. Output is one JSON object with a value, unit, definition and
+   limitation per measurement, tagged with the pack version. Images smaller than
+   the analysis size are flagged because sharpness, edge and noise values then
+   differ in scale from larger images. Values are stored with the run and are not
+   sent to the model.
+6. **Model calls.** See `AI_INTEGRATION.md` (card call and summary call).
+7. **Post-processing.** Validate, sanitize, store.
+
+A subject-grounding call and measurements that need a subject box are not part of
+this pipeline (see Deferred and excluded).
 
 ## Metadata
 
@@ -103,7 +122,7 @@ They belong in the versioned decision policy and are calibrated during evaluatio
 | NumPy | Mean and median luminance; P5 and P95 luminance and their spread (contrast); share of crushed shadows and of blown highlights; colorfulness; left-right and top-bottom weight balance | A |
 | OpenCV | Sharpness (variance of the Laplacian); noise estimate; edge density (clutter); dominant colors (k-means); saliency map (spectral residual); border color statistics (is the background plain white); long-line angles (Hough) | A |
 | scikit-image | RGB to Lab; ΔE2000 from each dominant color to each brand color; mean chroma and share of high-chroma pixels; color cast (mean a\*, b\*); hue-cluster count | A |
-| NumPy, OpenCV (with the subject box) | Subject share of the frame; distance of the subject center from the grid lines; subject touching an image edge; sharpness inside versus outside the box; brightness of subject versus background; dominant color of the subject | B |
+| NumPy, OpenCV (with the subject box; deferred) | Subject share of the frame; distance of the subject center from the grid lines; subject touching an image edge; sharpness inside versus outside the box; brightness of subject versus background; dominant color of the subject | B |
 
 Brand palette values come from the pinned guideline version, not from code. How the
 palette is expressed in the guideline Markdown is part of the evolving grammar.
@@ -111,8 +130,13 @@ palette is expressed in the guideline Markdown is part of the evolving grammar.
 ## Attribute coverage
 
 This maps the photography guideline's single-image attributes to the method that
-produces the evidence. "Qwen" is the analysis call. The characteristic definitions
-themselves remain an evolving contract (`AI_INTEGRATION.md`).
+produces the evidence. "Qwen" is the card call. The criteria themselves come from
+the guideline's answer card (`AI_INTEGRATION.md`). The reliability column was written
+before the experiments and is a hypothesis: the experiments did not confirm it, and
+several measured shortcuts failed on the portal's own examples (edge density is not
+clutter, centered saliency is not good framing, hue count is not harmony, global
+sharpness is not depth of field). Treat it as untested
+(`research/answer-card-research.md`).
 
 | Attribute | Measured in code | Qwen judges | Reliability |
 | --- | --- | --- | --- |
@@ -126,7 +150,6 @@ themselves remain an evolving contract (`AI_INTEGRATION.md`).
 | Brand palette, subtle | Dominant colors, ΔE to palette | "Subtle and deliberate" | Good |
 | No off-brand or oversaturated color | Chroma statistics | Judgment | Good |
 | Color hierarchy, harmony, limited colors | Hue clusters, contrast | Clash, jarring | Fair |
-| Photo type | None | Classification (call 1) | Untested |
 | Authentic rather than posed; devices sparingly | People count | Posed versus candid | Untested |
 | Product isolated on white or shape | Border color statistics | Product and hand present | Untested |
 | Texture references the palette | Dominant colors, ΔE | Judgment | Untested |
@@ -135,44 +158,61 @@ themselves remain an evolving contract (`AI_INTEGRATION.md`).
 | No AI-generated imagery; minimal retouching | None | Whole-image judgment; targeted artifact prompt | Weak: false alarms on clean photos. Flag for review, never decide |
 | Natural color edits, detail kept, clean masks | None | Judgment | Weak |
 
-Deferred pending evaluation: **perspective** (eye level, no extreme angle, aerial
-straight down). Qwen misjudged half of the examples and no permissive method has
-been validated. It is not an MVP characteristic.
+**Perspective** (eye level, no extreme angle, aerial straight down): no permissive
+measurement method has been validated, and Qwen misjudged about half of the
+examples in an early check. A guideline may still contain perspective criteria;
+they are answered by the model alone and their reliability is untested.
 
 Out of scope for single-image analysis: campaign-level color rhythm, sourcing and
 licensing, the live-event exception, representation of customers, the choice of
 photography over illustration, typography space on textures. Never infer
 protected traits such as race, gender, or age from faces.
 
-## Mood
+## Mood and photo summary
 
-The analysis includes a descriptive mood block: three to five descriptors from a
-controlled vocabulary, posed versus candid, one sentence, and visual evidence. It
-carries a guideline-alignment judgment only when the guideline states a tone; if not,
-it says the guideline is silent and still describes the image. Descriptors are not a
-compliance signal: models describe nearly every photo as "authentic". The
-vocabulary is seeded from the guideline's own words (bright, natural, authentic,
-candid, vibrant, cinematic, and its stock keyword list).
+Two descriptive parts accompany the criterion scores. Neither is a compliance
+signal.
 
-## Cross-checks
+- **Photo summary**, the fixed block in every card: a content description, the
+  vibe and mood in a few sentences, a sentiment label with a short analysis, and
+  three to five mood words. It is written by its own call and describes every
+  image independently of the criteria. A serious or neutral expression can
+  align with a brand.
+- **Mood words**, from the card's mood axes: for each pair of words the guideline
+  uses for its feel (authentic versus artificial, bright versus dark), the model
+  answers present, absent or cannot tell. The words come from the guideline's own
+  vocabulary and exclude identity, family, status and provenance words.
 
-Run after validation, before the policy. They compare Qwen's output with the
-measurements and with call 1. A failed check marks the characteristic uncertain and
-routes the run to `needs_review`. It does not trigger a repair attempt.
+Free mood descriptors repeat well between runs but barely differ between photos
+that follow a rule and photos that break it, because models describe nearly every
+photo as "authentic" and "calm". No human mood labels exist yet, so mood is
+descriptive only (`research/answer-card-research.md`).
 
-Examples (thresholds are calibrated during evaluation):
+## Cross-checks (open)
+
+A cross-check would compare Qwen's answers with the stored measurements and flag
+disagreement for a person. It is not part of the first version: the measurements
+that were tested did not improve answers, and rules such as "well lit while the
+shadow share is high" need thresholds that only labeled data can set. If adopted
+it runs after validation, never triggers a repair attempt, and uses thresholds
+calibrated during evaluation. Candidate checks:
 
 - "Well lit" while the shadow share is high, or "dark" while the mean luminance is high.
-- "On palette" while every dominant color is far from every brand color in ΔE.
+- "On palette" while every dominant color is far from every brand color in ΔE
+  (needs palette values the portal does not give).
 - "Well framed" while the subject touches the edge or sits far off the grid.
-- Evidence describes people while call 1 found none.
 
 ## Deferred and excluded
 
 Deferred, to be reconsidered after evaluation:
 
-- A specialist subject-box model as a cross-check for Qwen (Grounding DINO or
-  BiRefNet on a separate GPU service). Needs its own decision record.
+- A subject-grounding step: either a Qwen call that returns the main subject box,
+  or a specialist model (Grounding DINO or BiRefNet on a separate GPU service,
+  which needs its own decision record). The Qwen call was cheap (about 3 seconds)
+  and its boxes looked right, but boxes and region statistics added at most one
+  example of agreement and did not fix false approvals. The cheapest next test
+  passes the boxes as text for the depth-of-field and focal-point criteria.
+- Measurements that need a subject box (pass B).
 - Reading content credentials (C2PA) for AI-provenance.
 - Perspective estimation (GeoCalib is a permissive candidate).
 - CLIP phrase-pair scoring as an independent second opinion for semantic attributes.
@@ -195,7 +235,9 @@ decide the deferred items, and test the cross-checks.
   its terms; the images cannot be redistributed. It has no brand-compliance labels,
   so it supports metadata checks, measurement sanity checks, perturbation tests
   (brighten, blur, crop, hue-shift), and weak keyword-based labels only.
-- **Planned tests:** per-attribute accuracy with double-labeled examples; each image
-  with and without the measurement block; one deliberately wrong measurement to see
-  whether Qwen follows it; a hand-labeled set of about 100 brand photos for the
-  subject box; stability across repeated runs.
+- **Done so far:** each image with and without the measurement block, and one
+  deliberately wrong measurement (`research/answer-card-research.md`).
+- **Planned tests:** per-criterion accuracy against human labels of upload-like
+  photos, with a second rater (sizes and open questions in the research note);
+  stability across repeated runs; a hand-labeled set of about 100 brand photos if a
+  subject-box step is revisited.
