@@ -174,6 +174,10 @@ and fails when a route has none.
 - `GET /guidelines/active`
 - `GET /guidelines/versions`
 - `GET /guidelines/versions/{id}`
+- `POST /guidelines/answer-cards` to start generating an answer card from
+  Markdown (admin).
+- `GET /guidelines/answer-cards/{id}` to read that generation's status and, when
+  done, the validated card.
 - `POST /guidelines/tests` for temporary test sessions.
 - `POST /guidelines/versions` for `Save and use`.
 - `POST /guidelines/versions/{id}/activate` for rollback/reactivation.
@@ -211,6 +215,28 @@ hashes, and creation metadata remain unchanged. Unknown IDs return `404`.
 General administrative audit events and additional rollback concurrency
 protection are separate backlog items.
 
+#### Answer card generation
+
+`POST /guidelines/answer-cards` takes `markdown` (at most 60,000 characters in the
+first version, because the compile call must fit the model context) and returns
+`202` with a generation id; it keeps no guideline version. Generation takes
+minutes, which is longer than the 120-second cap on synchronous model calls
+(ADR 0008), so it runs as a background job under ADR 0003 and the editor polls
+`GET /guidelines/answer-cards/{id}`. The read returns a status (`running`,
+`succeeded`, `failed`), and on success the validated card (`AI_INTEGRATION.md`)
+with its `guideline_hash` and any non-blocking warnings (for example quotes not
+found verbatim in the guideline). A failure returns a safe error category and no
+card. A generation is bound to the admin who started it and is discarded with
+the editor session.
+
+`POST /guidelines/versions` additionally requires `answer_card`: the card the
+admin reviewed. The API runs the same validation as generation (meta-schema,
+unique ids, the fixed photo summary block) and compares `answer_card.guideline_hash`
+with the hash of `markdown`. A missing card, an invalid card or a hash mismatch
+returns `422` and creates neither a version nor an activation. Version reads
+return `answer_card`; a version stored before the current card format returns it
+converted to the current format.
+
 #### Temporary tests
 
 Both endpoints require an admin session and CSRF token, return `200` with the
@@ -243,7 +269,9 @@ messages. There is no list/read endpoint for temporary tests.
 - `POST /uploads` accepts an authenticated multipart JPEG or PNG upload,
   validates the decoded image, stores it through the backend storage adapter,
   and creates an upload record.
-- `POST /submissions` creates a live submission and analysis run.
+- `POST /submissions` creates a live submission and analysis run. It accepts an
+  optional `context` (instructions and context for this image, at most 2,000
+  characters). The text is stored with the run and returned with it.
 - `GET /submissions`
 - `GET /submissions/{id}`
 - `GET /submissions/{id}/runs`
@@ -255,7 +283,10 @@ state, authenticated backend storage access, and the 20 MB validation boundary.
 
 ### Analysis runs
 
-- `GET /analysis-runs/{id}`
+- `GET /analysis-runs/{id}` returns the pinned card version, the user's `context`,
+  the photo summary (with `response_to_user` when context was given), one answer
+  per criterion (`answer`, `score` or null, `evidence`, `weight`, `must_pass`) and
+  the mood words. It carries no overall verdict until a decision policy exists.
 - `GET /analysis-runs/{id}/status`
 - `POST /analysis-runs/{id}/retry`
 - `GET /analysis-runs/{id}/review-events`
@@ -279,7 +310,8 @@ Messages cannot be patched or deleted individually.
 - `GET /batches/{id}`
 - `PATCH /batches/{id}` for permitted metadata.
 - `POST /batches/{id}/uploads`
-- `POST /batches/{id}/start`
+- `POST /batches/{id}/start` (optionally with a `context` that applies to every
+  image in the batch, stored with each run).
 - `POST /batches/{id}/cancel`
 - `POST /batches/{id}/retry-failures`
 - `GET /batches/{id}/export?format=csv|json`

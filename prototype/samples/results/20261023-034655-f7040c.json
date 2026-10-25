@@ -1,0 +1,1114 @@
+{
+  "id": "20261023-034655-f7040c",
+  "created_at": "2026-10-23T07:46:55+00:00",
+  "state": "done",
+  "mode": "single",
+  "guideline": {
+    "slug": "capital-one-photography",
+    "name": "Capital One photography",
+    "version": 1,
+    "guideline_hash": "62a38b6cd5c2065b88f6871b89138b58843d45152a68a9570362159435f58628"
+  },
+  "card_fields": [
+    {
+      "id": "authentic_storytelling",
+      "name": "Authentic, real-life storytelling",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "lifestyle_imagery",
+      "name": "Lifestyle imagery with minimal device focus",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "portraiture_character",
+      "name": "Portraiture capturing character and personality",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "still_life_realistic_styling",
+      "name": "Still-life with realistic, imperfect styling",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "environments_texture_storytelling",
+      "name": "Environments adding texture and storytelling",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "products_lifestyle_or_isolated",
+      "name": "Products shown in lifestyle or isolated settings",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "texture_mood_complement",
+      "name": "Texture communicating mood or tone",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "natural_lighting",
+      "name": "Bright, natural, well-lit scenes",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "no_unnatural_lighting",
+      "name": "No harsh, unnatural lighting or filters",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "grid_framing",
+      "name": "Framing aligned to 2x grid",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "clear_focal_point",
+      "name": "Clear focal point established",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "eye_level_perspective",
+      "name": "Eye-level perspective",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "no_distorted_wide_angle",
+      "name": "No distorted wide-angle photos",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "no_distorted_aerial",
+      "name": "No aerial photos with strong angles",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "crisp_detail_focus",
+      "name": "Crisp detail and focus",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "no_shallow_depth",
+      "name": "No awkward shallow depth of field",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "setting_open_and_simple",
+      "name": "Open, easy-to-understand setting",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "no_unnecessary_clutter",
+      "name": "No unnecessary clutter or crowded feel",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "simple_thoughtful_details",
+      "name": "Simple, thoughtful details",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "personal_identity_visible",
+      "name": "Visible personal identity through styling",
+      "weight": "low",
+      "must_pass": false
+    },
+    {
+      "id": "shapes_optional_natural",
+      "name": "Shapes optional and naturally integrated",
+      "weight": "low",
+      "must_pass": false
+    },
+    {
+      "id": "color_palette_compliance",
+      "name": "Color palette compliance",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "color_harmony_and_contrast",
+      "name": "Color harmony and contrast",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "color_rhythm_across_campaign",
+      "name": "Color rhythm across campaign",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "natural_color_editing",
+      "name": "Natural color editing",
+      "weight": "medium",
+      "must_pass": false
+    },
+    {
+      "id": "detail_preserved_after_editing",
+      "name": "Detail preserved after color editing",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "clean_mask_edges",
+      "name": "Clean mask edges",
+      "weight": "high",
+      "must_pass": false
+    },
+    {
+      "id": "no_illustration_overlay",
+      "name": "No illustration overlaid on photo",
+      "weight": "high",
+      "must_pass": true
+    },
+    {
+      "id": "live_events_exceptions",
+      "name": "Live events allow lighting/perspective exceptions",
+      "weight": "low",
+      "must_pass": false
+    }
+  ],
+  "mood_axes": [
+    {
+      "id": "authentic_vs_artificial",
+      "positive_word": "authentic",
+      "opposite_word": "artificial",
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment. The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes. Represent customers across their lives and situations."
+    },
+    {
+      "id": "natural_vs_forced",
+      "positive_word": "natural",
+      "opposite_word": "forced",
+      "guideline_quote": "Color edit stock photos to complement the brand palette; select colors that feel natural, never forced, overdone or overcomplicated."
+    },
+    {
+      "id": "realistic_vs_staged",
+      "positive_word": "realistic",
+      "opposite_word": "staged",
+      "guideline_quote": "Lifestyle: prioritize authentic, real-life imagery. Use device imagery as sparingly as possible in the spirit of humanity and simplicity. Avoid overly posed pictures, such as people smiling or laughing at phones or laptops."
+    },
+    {
+      "id": "simple_vs_complex",
+      "positive_word": "simple",
+      "opposite_word": "complex",
+      "guideline_quote": "Do use photos with thoughtful, simple details. Don't use photos with unrelated details or complex styling."
+    },
+    {
+      "id": "bright_vs_dark",
+      "positive_word": "bright",
+      "opposite_word": "dark",
+      "guideline_quote": "Bright, natural, well-lit scenes, minimizing dark shadows and maximizing natural light. Images should be easy to see and understand, with true, authentic lighting and no filters."
+    },
+    {
+      "id": "coherent_vs_scattered",
+      "positive_word": "coherent",
+      "opposite_word": "scattered",
+      "guideline_quote": "Tell authentic, coherent, compelling stories that feel real and true. Think about the customer and what matters to them in the moment."
+    },
+    {
+      "id": "cinematic_vs_flat",
+      "positive_word": "cinematic",
+      "opposite_word": "flat",
+      "guideline_quote": "The bulk of imagery is vibrant, cinematic lifestyle photography, reflecting real life rather than only transactions and swipes."
+    },
+    {
+      "id": "humanity_vs_technology",
+      "positive_word": "humanity",
+      "opposite_word": "technology",
+      "guideline_quote": "Use device imagery as sparingly as possible in the spirit of humanity and simplicity."
+    }
+  ],
+  "settings": {
+    "context": "This is for a story about hobbies at home. Does it fit the brand's look?",
+    "model": "qwen3-vl-32b"
+  },
+  "image": {
+    "name": "Do_natural_light.png",
+    "sha256": "1ecc0e86d4a72ff711c698d84a14b53d9467aad788feb59f8679dc12e69322a7"
+  },
+  "metadata": {
+    "format": "PNG",
+    "width": 896,
+    "height": 683,
+    "mode": "RGB",
+    "icc_profile": "none",
+    "exif_tag_count": 0,
+    "exif_tags": "none",
+    "png_text_chunks": "none",
+    "alpha_channel": false
+  },
+  "preprocessing": {
+    "orientation_applied": true,
+    "oriented_size": [
+      896,
+      683
+    ],
+    "model_size": [
+      896,
+      683
+    ],
+    "alpha_fraction_below_opaque": 0.0,
+    "alpha_background": "white",
+    "color_management": "assumed_srgb_no_profile"
+  },
+  "model_metadata": {
+    "format": "PNG",
+    "original_width": 896,
+    "original_height": 683,
+    "mode": "RGB"
+  },
+  "measurements": {
+    "measurement_pack_version": "scout-pixels-1-proto",
+    "preprocessing": {
+      "orientation_applied": true,
+      "oriented_size": [
+        896,
+        683
+      ],
+      "model_size": [
+        896,
+        683
+      ],
+      "alpha_fraction_below_opaque": 0.0,
+      "alpha_background": "white",
+      "color_management": "assumed_srgb_no_profile",
+      "analysis_size": [
+        512,
+        390
+      ],
+      "analysis_max_side_px": 512,
+      "resize": "downsample_only_lanczos_no_upscale",
+      "size_comparable": true,
+      "size_note": "analysis size reached"
+    },
+    "measurements": {
+      "lightness_mean": {
+        "value": 73.70514,
+        "unit": "CIELAB L* (0..100)",
+        "definition": "Arithmetic mean perceptual lightness of the analyzed whole raster, D65 sRGB.",
+        "limitation": "Bright objects/backgrounds raise this; does not identify natural lighting or mood."
+      },
+      "lightness_median": {
+        "value": 79.427973,
+        "unit": "CIELAB L* (0..100)",
+        "definition": "Median perceptual lightness over all analyzed pixels.",
+        "limitation": "Not an exposure recommendation."
+      },
+      "near_black_fraction": {
+        "value": 0.00343,
+        "unit": "fraction (0..1)",
+        "definition": "Share of analyzed pixels with CIELAB L* <= 5.",
+        "limitation": "Near-black pixels are not proof of crushed camera shadows; black objects count."
+      },
+      "near_white_fraction": {
+        "value": 0.19659,
+        "unit": "fraction (0..1)",
+        "definition": "Share of analyzed pixels with CIELAB L* >= 95.",
+        "limitation": "Near-white pixels are not proof of blown highlights; white objects and alpha background count."
+      },
+      "contrast_p95_minus_p05": {
+        "value": 64.859743,
+        "unit": "L* units",
+        "definition": "95th minus 5th percentile whole-raster lightness.",
+        "limitation": "Scene content and cropping change this; not harsh-light detection."
+      },
+      "contrast_rms_lightness": {
+        "value": 22.161558,
+        "unit": "L* standard deviation",
+        "definition": "Standard deviation of whole-raster lightness around its mean.",
+        "limitation": "Content dependent; not a quality score."
+      },
+      "sharpness_laplacian_variance": {
+        "value": 582.037239,
+        "unit": "squared 8-bit-equivalent L* response",
+        "definition": "Variance of 3x3-neighborhood discrete Laplacian on L* scaled to 0..255 at the reported analysis size.",
+        "limitation": "Texture, noise and resolution raise it; no universal blur threshold; no semantic subject localization."
+      },
+      "sharpness_tenengrad": {
+        "value": 12836.98394,
+        "unit": "squared Sobel response",
+        "definition": "Mean squared 3x3 Sobel gradient magnitude on L* scaled to 0..255.",
+        "limitation": "Alternative edge-strength measure; texture/noise/size confounded, not focus confidence."
+      },
+      "noise_haar_mad_rgb": {
+        "value": 0.002907,
+        "unit": "sRGB channel scale (0..1)",
+        "definition": "Median absolute deviation of 2x2 diagonal Haar differences divided by 2 and Gaussian MAD constant.",
+        "limitation": "Texture, sharpening, compression and resizing bias this; not measured sensor noise."
+      },
+      "colorfulness_rg_yb": {
+        "value": 55.450121,
+        "unit": "opponent-channel index (8-bit RGB)",
+        "definition": "Opponent-channel spread plus 0.3 times opponent-channel mean magnitude.",
+        "limitation": "Not color harmony, brand fit, or perceived oversaturation."
+      },
+      "saturation_mean": {
+        "value": 0.207397,
+        "unit": "HSV saturation (0..1)",
+        "definition": "Mean HSV saturation in encoded sRGB.",
+        "limitation": "Dark colors can have high saturation; not a brand limit."
+      },
+      "chroma_mean": {
+        "value": 12.472499,
+        "unit": "CIELAB C*ab units",
+        "definition": "Mean sqrt(a*^2+b*^2) over analyzed pixels.",
+        "limitation": "Chroma varies with color and lightness, not a quality score."
+      },
+      "chroma_p95": {
+        "value": 47.251057,
+        "unit": "CIELAB C*ab units",
+        "definition": "95th percentile CIELAB chroma.",
+        "limitation": "Not a guideline threshold."
+      },
+      "chroma_above_50_fraction": {
+        "value": 0.010702,
+        "unit": "fraction (0..1)",
+        "definition": "Share of pixels with CIELAB chroma > 50.",
+        "limitation": "50 is an experimental descriptive cutoff, not a Capital One requirement."
+      },
+      "color_cast_mean_a": {
+        "value": 4.200291,
+        "unit": "CIELAB a* units",
+        "definition": "Whole-raster average a* opponent coordinate.",
+        "limitation": "Scene color composition dominates; not a white-balance error estimate."
+      },
+      "color_cast_mean_b": {
+        "value": 6.861578,
+        "unit": "CIELAB b* units",
+        "definition": "Whole-raster average b* opponent coordinate.",
+        "limitation": "Scene color composition dominates; not a white-balance error estimate."
+      },
+      "near_neutral_pixel_fraction": {
+        "value": 0.432687,
+        "unit": "fraction (0..1)",
+        "definition": "Share with chroma < 12 and 20 < L* < 95.",
+        "limitation": "Heuristic neutral candidates may be colored surfaces; cannot establish illumination."
+      },
+      "hue_occupied_bins": {
+        "value": 3.0,
+        "unit": "count of 30-degree hue bins (0..12)",
+        "definition": "Number of 12 hue bins carrying >= 3% of saturated nonblack pixels.",
+        "limitation": "Binning/threshold dependent; no harmony or clash judgment."
+      },
+      "hue_circular_spread": {
+        "value": 0.367215,
+        "unit": "circular variance (0..1)",
+        "definition": "1 minus length of mean hue unit vector for saturation > .15 and value > .1.",
+        "limitation": "Opposite complementary hues can have high spread; not disharmony."
+      },
+      "edge_density": {
+        "value": 0.087941,
+        "unit": "fraction (0..1)",
+        "definition": "Share marked by Canny edges at thresholds 100/200 on analyzed 8-bit-equivalent L*.",
+        "limitation": "Fine detail/text/noise inflate it; blur reduces it; does not count objects or semantic clutter."
+      },
+      "edge_component_count": {
+        "value": 132.0,
+        "unit": "count",
+        "definition": "Count of connected Canny-edge components with at least 8 pixels.",
+        "limitation": "Experimental segment proxy only; not semantic segments and highly scale dependent."
+      },
+      "saliency_center_x": {
+        "value": 0.454937,
+        "unit": "normalized x (0 left..1 right)",
+        "definition": "Center of mass of spectral-residual saliency.",
+        "limitation": "Low-level contrast proxy; not human gaze, subject center, or correct balance."
+      },
+      "saliency_center_y": {
+        "value": 0.620406,
+        "unit": "normalized y (0 top..1 bottom)",
+        "definition": "Center of mass of spectral-residual saliency.",
+        "limitation": "Not a subject detector."
+      },
+      "saliency_center_distance": {
+        "value": 0.181814,
+        "unit": "normalized distance (0 center..1 corner)",
+        "definition": "Distance of saliency mass center from frame center.",
+        "limitation": "Centered does not mean well composed; symmetric clutter also centers."
+      },
+      "saliency_top10_mass_fraction": {
+        "value": 0.32763,
+        "unit": "fraction (0..1)",
+        "definition": "Share of spectral-residual saliency mass in its highest-valued 10% of pixels.",
+        "limitation": "Heuristic focal concentration; texture/background often dominate."
+      },
+      "near_horizontal_line_tilt": {
+        "value": 0.0,
+        "unit": "degrees (-30..30; positive downward-right)",
+        "definition": "Length-weighted median orientation of detected long lines within 30 degrees of horizontal.",
+        "limitation": "Null when no qualifying line; lines may be furniture/text, not the horizon or camera roll."
+      }
+    },
+    "local_sharpness": {
+      "definition": "4x4 grid of Laplacian variances; rows top-to-bottom; columns left-to-right. Texture/noise confounded; no subject assignment.",
+      "tiles": [
+        {
+          "row": 0,
+          "column": 0,
+          "laplacian_variance": 8.003213
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "laplacian_variance": 84.471644
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "laplacian_variance": 110.199783
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "laplacian_variance": 8.529909
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "laplacian_variance": 151.47003
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "laplacian_variance": 603.886056
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "laplacian_variance": 849.988932
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "laplacian_variance": 167.370272
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "laplacian_variance": 588.083102
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "laplacian_variance": 1000.353169
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "laplacian_variance": 1547.951243
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "laplacian_variance": 292.752113
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "laplacian_variance": 2167.479408
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "laplacian_variance": 706.892427
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "laplacian_variance": 449.555375
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "laplacian_variance": 565.194861
+        }
+      ]
+    },
+    "dominant_palette": {
+      "definition": "Six median-cut RGB representatives and pixel shares at <=128px. Quantization bins, not semantic object colors.",
+      "colors": [
+        {
+          "srgb_hex": "#dadbdb",
+          "fraction": 0.275112
+        },
+        {
+          "srgb_hex": "#7c6250",
+          "fraction": 0.225367
+        },
+        {
+          "srgb_hex": "#fcfdfd",
+          "fraction": 0.166614
+        },
+        {
+          "srgb_hex": "#c7a07f",
+          "fraction": 0.140466
+        },
+        {
+          "srgb_hex": "#989a9b",
+          "fraction": 0.116151
+        },
+        {
+          "srgb_hex": "#e9e9e6",
+          "fraction": 0.076291
+        }
+      ],
+      "brand_distance_status": "not_computed_no_authoritative_palette"
+    }
+  },
+  "answers": {
+    "authentic_storytelling": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The image tells a clear, authentic story of an older person engaged in a hobby, showing focus and personal passion in a real-life setting.",
+      "confidence": 0.9848,
+      "score_probabilities": {
+        "100": 0.9848,
+        "75": 0.0147,
+        "cannot_assess": 0.0002,
+        "50": 0.0,
+        "0": 0.0,
+        "not_applicable": 0.0,
+        "25": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "lifestyle_imagery": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The image captures a genuine lifestyle moment with minimal device focus; the person is engaged in crafting, not reacting to the laptop.",
+      "confidence": 0.9526,
+      "score_probabilities": {
+        "100": 0.9526,
+        "75": 0.0474,
+        "50": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "portraiture_character": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The person’s expression and posture convey deep concentration and personal engagement, clearly capturing their character and focus on the hobby.",
+      "confidence": 0.9985,
+      "score_probabilities": {
+        "100": 0.9985,
+        "75": 0.0015,
+        "50": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "cannot_assess": 0.0,
+        "not_applicable": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "still_life_realistic_styling": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The model ships and tools are arranged naturally on the table, showing realistic, imperfect styling that reflects a real hobbyist’s workspace.",
+      "confidence": 0.9894,
+      "score_probabilities": {
+        "100": 0.9894,
+        "75": 0.0105,
+        "50": 0.0001,
+        "0": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "environments_texture_storytelling": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The arched window and bright interior add texture and context, enhancing the story of a peaceful, dedicated hobby space.",
+      "confidence": 0.9987,
+      "score_probabilities": {
+        "100": 0.9987,
+        "75": 0.0013,
+        "50": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "products_lifestyle_or_isolated": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The laptop is present in a lifestyle context, but its role is secondary to the hobby; it is not the focus, though it is visible.",
+      "confidence": 0.7746,
+      "score_probabilities": {
+        "75": 0.7746,
+        "100": 0.2254,
+        "50": 0.0,
+        "25": 0.0,
+        "0": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "texture_mood_complement": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The wooden window and model ships add texture and a calm, focused mood, complementing the color palette of blues and neutrals.",
+      "confidence": 0.6355,
+      "score_probabilities": {
+        "75": 0.6355,
+        "100": 0.3621,
+        "50": 0.0016,
+        "cannot_assess": 0.0005,
+        "25": 0.0001,
+        "not_applicable": 0.0,
+        "0": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "natural_lighting": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The scene is brightly lit with natural light from the large window, creating even illumination with minimal shadows.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "no_unnatural_lighting": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "There is no harsh or artificial lighting; the lighting is soft and natural, enhancing the authenticity of the scene.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "grid_framing": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The composition is balanced, with the person centered and the window framing the background, mostly aligned with a 2x grid.",
+      "confidence": 0.9897,
+      "score_probabilities": {
+        "75": 0.9897,
+        "100": 0.0096,
+        "50": 0.0007,
+        "25": 0.0,
+        "0": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "clear_focal_point": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The person and their hands working on the model ship are clearly the focal point, emphasized by lighting and positioning.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "cannot_assess": 0.0,
+        "not_applicable": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "eye_level_perspective": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The perspective is eye-level, creating a direct, personal connection with the subject and enhancing clarity.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "50": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "no_distorted_wide_angle": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The wide-angle view is undistorted, with a clear focal point on the person and their activity.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "no_distorted_aerial": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The image is not an aerial shot; it is taken at eye level, avoiding any strong or distracting angles.",
+      "confidence": 0.8395,
+      "score_probabilities": {
+        "100": 0.8395,
+        "not_applicable": 0.1602,
+        "cannot_assess": 0.0002,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "crisp_detail_focus": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "All elements, including the person’s hands, tools, and model ship, are in sharp focus and clearly readable.",
+      "confidence": 0.9987,
+      "score_probabilities": {
+        "100": 0.9987,
+        "75": 0.0013,
+        "0": 0.0,
+        "50": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "no_shallow_depth": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "There is no shallow depth of field; the entire scene is in focus, allowing all details to be seen clearly.",
+      "confidence": 0.9977,
+      "score_probabilities": {
+        "100": 0.9977,
+        "75": 0.0023,
+        "0": 0.0,
+        "50": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "setting_open_and_simple": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The setting is open and uncluttered, with a clean white table and clear view of the activity, enhancing understanding.",
+      "confidence": 0.9999,
+      "score_probabilities": {
+        "100": 0.9999,
+        "75": 0.0001,
+        "50": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "no_unnecessary_clutter": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The environment is bright and airy, with only essential tools and models, avoiding any unnecessary clutter.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "simple_thoughtful_details": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The details—tools, model ships, headphones—are simple and directly related to the hobby, enhancing the story without distraction.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "personal_identity_visible": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The person’s clothing, glasses, and focused expression, along with the model ships, reflect a clear personal identity and passion.",
+      "confidence": 0.9976,
+      "score_probabilities": {
+        "100": 0.9976,
+        "75": 0.0024,
+        "50": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "cannot_assess": 0.0,
+        "not_applicable": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "shapes_optional_natural": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The arched window and rectangular laptop are naturally integrated shapes, not forced or stylized, fitting the scene organically.",
+      "confidence": 0.9916,
+      "score_probabilities": {
+        "100": 0.9916,
+        "75": 0.0083,
+        "not_applicable": 0.0001,
+        "cannot_assess": 0.0,
+        "50": 0.0,
+        "25": 0.0,
+        "0": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "color_palette_compliance": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The image uses a neutral and blue palette, consistent with brand tones, though the exact shades may not be strictly defined.",
+      "confidence": 0.9901,
+      "score_probabilities": {
+        "75": 0.9901,
+        "100": 0.0099,
+        "50": 0.0,
+        "25": 0.0,
+        "0": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "color_harmony_and_contrast": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The colors are harmonious, with soft blues, whites, and wood tones creating a balanced, pleasing visual composition.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "color_rhythm_across_campaign": {
+      "status": "done",
+      "answer": "75",
+      "score": 75,
+      "evidence": "The color scheme is consistent and could fit a campaign, though without other images, rhythm cannot be fully assessed.",
+      "confidence": 0.9941,
+      "score_probabilities": {
+        "75": 0.9941,
+        "cannot_assess": 0.0041,
+        "100": 0.0014,
+        "50": 0.0001,
+        "not_applicable": 0.0,
+        "25": 0.0,
+        "0": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "natural_color_editing": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "The colors appear natural and unforced, with no over-saturation or artificial enhancement, preserving the scene’s authenticity.",
+      "confidence": 0.9997,
+      "score_probabilities": {
+        "100": 0.9997,
+        "75": 0.0003,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "detail_preserved_after_editing": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "All textures, such as wood grain and fabric, remain visible and clear, indicating no loss of detail from color editing.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "clean_mask_edges": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "There are no visible mask lines or remnants of old colors; all edges, including the laptop and headphones, are clean and natural.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "not_applicable": 0.0,
+        "cannot_assess": 0.0,
+        "75": 0.0,
+        "0": 0.0,
+        "25": 0.0,
+        "50": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "no_illustration_overlay": {
+      "status": "done",
+      "answer": "100",
+      "score": 100,
+      "evidence": "There is no illustration overlaid on the photo; it is a pure photograph with no digital art elements.",
+      "confidence": 1.0,
+      "score_probabilities": {
+        "100": 1.0,
+        "0": 0.0,
+        "75": 0.0,
+        "25": 0.0,
+        "not_applicable": 0.0,
+        "50": 0.0,
+        "cannot_assess": 0.0
+      },
+      "latency_s": 45.42
+    },
+    "live_events_exceptions": {
+      "status": "done",
+      "answer": "not_applicable",
+      "score": null,
+      "evidence": "The image is not from a live event; it depicts a personal, indoor hobby activity, not a spontaneous or staged event.",
+      "confidence": 0.9948,
+      "score_probabilities": {
+        "not_applicable": 0.9948,
+        "0": 0.0052,
+        "100": 0.0,
+        "cannot_assess": 0.0,
+        "75": 0.0,
+        "50": 0.0,
+        "25": 0.0
+      },
+      "latency_s": 45.42
+    }
+  },
+  "photo_summary": {
+    "status": "done",
+    "data": {
+      "content_description": "The image shows a person seated at a white table, focused on assembling or repairing a detailed model ship. They are wearing a blue and white checkered shirt, glasses, and light blue over-ear headphones. In front of them is a laptop with a blue base, and various tools like tweezers and small pliers are laid out on the table. A completed model ship is visible to the left, and the background features a large arched wooden window with multiple panes, letting in bright natural light.",
+      "vibe_and_mood": "The scene conveys a calm, focused, and creative atmosphere. The soft, natural lighting and the person’s concentrated expression suggest a peaceful and dedicated engagement with a hands-on hobby. The setting feels organized and inviting, emphasizing personal enjoyment and craftsmanship.",
+      "sentiment": {
+        "label": "positive",
+        "analysis": "The overall tone is positive, reflecting satisfaction and engagement in a creative activity. The person appears absorbed and content, surrounded by tools and finished work, which suggests pride and enjoyment in their hobby."
+      },
+      "mood_words": [
+        "calm",
+        "focused",
+        "creative",
+        "peaceful",
+        "engaged"
+      ],
+      "response_to_user": "You asked whether this works for a story about hobbies at home. The image strongly fits that theme, showing a person deeply engaged in a detailed craft project in a bright, home-like setting. The presence of tools, a finished model, and a laptop suggests a blend of traditional and modern hobby practices, which could align well with a brand focused on home-based creativity and personal fulfillment."
+    },
+    "latency_s": 12.89
+  },
+  "mood": {
+    "status": "done",
+    "axes": {
+      "authentic_vs_artificial": "present",
+      "natural_vs_forced": "present",
+      "realistic_vs_staged": "present",
+      "simple_vs_complex": "present",
+      "bright_vs_dark": "present",
+      "coherent_vs_scattered": "present",
+      "cinematic_vs_flat": "present",
+      "humanity_vs_technology": "present"
+    },
+    "latency_s": 45.42
+  },
+  "timing": {
+    "total_s": 45.49
+  },
+  "summary": {
+    "score_counts": {
+      "100": 23,
+      "75": 5,
+      "not_applicable": 1
+    }
+  }
+}

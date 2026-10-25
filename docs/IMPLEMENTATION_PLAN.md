@@ -10,6 +10,12 @@
 
 This plan defines sequencing. It does not override the product specification.
 
+The prototype in `prototype/` is the reference for the guideline-to-answer-card and
+photo-analysis flow. The capability checklist in `prototype/README.md` is the
+parity target: each item must be present in `backend/` and `frontend/` by the
+end of phases 2 and 3, and the prototype's behavior is the starting point for
+their tests.
+
 ## Phase 0: Repository foundation
 
 ### Deliverables
@@ -63,8 +69,15 @@ This plan defines sequencing. It does not override the product specification.
 - `Save and use` activation.
 - Version history and rollback.
 - Optimistic concurrent-edit protection.
-- Initial versioned guideline parser, prompt template, output schema, and
-  decision-policy interface.
+- Answer card: the versioned meta-schema, the compile prompt, background
+  generation (minutes long, so a job and not a request), code validation and
+  the fixed photo summary block, old-format conversion on read.
+- Card review editor: criteria with weight, must pass, definition and five score
+  descriptions, mood words, readable preview, raw JSON, Markdown preview.
+- Save guideline and card together; refuse without a valid card or on a hash
+  mismatch.
+- Initial versioned guideline parser, prompt template, and output schema. The
+  decision-policy interface stays a placeholder until the policy is decided.
 
 ### Acceptance criteria
 
@@ -72,6 +85,9 @@ This plan defines sequencing. It does not override the product specification.
 - Refreshing the editor discards temporary test state.
 - Historical guideline content cannot be modified.
 - Concurrent stale activation fails without lost work.
+- A version cannot be saved without a valid card generated from exactly its
+  text, and a card never regenerates silently.
+- The temporary test runs the reviewed card, not a separate provisional contract.
 - Rollback records an activation event.
 
 ## Phase 3: Live analysis vertical slice
@@ -85,18 +101,27 @@ This plan defines sequencing. It does not override the product specification.
 - Qwen adapter using the OpenAI Python SDK, with a deterministic test stub.
 - Whitelisted metadata extraction and the versioned measurement pack
   (`VISUAL_ANALYSIS.md`), tested on fixture images.
-- Subject-grounding call feeding measurement pass B.
+- One shared image preparation step feeding both the model derivative and the
+  measurements; measurements stored with the run, not sent to the model.
+- The card call (all criteria and mood words in one request) and the photo
+  summary call, with the optional user context passed to both.
+- Score-token probabilities read in the adapter (storing them is an open
+  question).
 - Structured-output validation and two repair attempts.
-- Output sanitization and cross-checks against the measurements.
-- Backend decision-policy execution.
-- Result page, provenance view, status polling, and original download.
+- Output sanitization.
+- Result page (summary and response first, then criterion scores, weights and
+  mood words), provenance view, status polling, and original download.
+- Decision-policy execution is deferred until a policy is decided.
 - Manual retry and exact-result reuse.
 
 ### Acceptance criteria
 
 - Browser disconnects do not lose submitted work.
 - Invalid model output cannot become a successful analysis.
-- A model judgment that contradicts a measurement produces `needs_review`.
+- The user's context reaches every model call, is stored with the run, and
+  never changes the card or the guideline version.
+- Answers outside the allowed set, missing criteria and duplicate ids are
+  rejected.
 - Free-text image metadata never reaches a prompt.
 - Result reuse requires every specified version match.
 - Duplicate submissions retain independent history.
@@ -171,8 +196,10 @@ This plan defines sequencing. It does not override the product specification.
 - Email notifications.
 - Development-side evaluation suite and datasets (`VISUAL_ANALYSIS.md` lists
   the planned datasets and tests).
-- Perspective assessment, a specialist subject-detector cross-check, and
-  AI-provenance (C2PA) reading.
+- Perspective assessment, a subject-grounding step or specialist subject
+  detector, measurement-based cross-checks, and AI-provenance (C2PA) reading.
+- The decision policy and verdict, which wait for human-labeled calibration data
+  (`research/answer-card-research.md`).
 - Model training or fine-tuning.
 - Corporate single sign-on.
 - External service credentials and integration documentation.
