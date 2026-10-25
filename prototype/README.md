@@ -85,7 +85,7 @@ cd prototype
 
 Open <http://127.0.0.1:8000>.
 
-## Demo path
+## Walkthrough
 
 1. Tab 1: load "Sample 1", "Sample 2" or "Sample 3" (or upload a `.md`), then "Generate answer card" (2 to 4
    minutes on the shared server) or "Use ready-made card" as the fallback. Change a criterion, then "Save guideline".
@@ -109,7 +109,7 @@ Open <http://127.0.0.1:8000>.
 | `analyze.py` | Fill a card for a photo with one call, plus the photo summary call |
 | `qwen.py` | OpenAI SDK client for the vLLM endpoint, payload-free errors, score-token probabilities |
 | `imageprep.py` | One shared prep step (EXIF orientation, ICC to sRGB, alpha on white, 1024 px JPEG for the model) |
-| `measure.py` | Plain-code measurements adapted from the validated scout module; computed and stored, not shown or sent |
+| `measure.py` | Plain-code measurements adapted from the validated measurement module (pack `scout-pixels-1`); computed and stored, not shown or sent |
 | `store.py` | JSON files under `data/` (gitignored): immutable guideline versions, results |
 | `static/index.html` | The whole UI (vanilla JS, no build step) |
 | `samples/` | Sample guidelines, sample photos, Unsplash example list, ready-made cards, bundled results |
