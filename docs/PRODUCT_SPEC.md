@@ -7,25 +7,42 @@
 - **Product scope:** One company and one brand deployment.
 - **Language:** English only.
 
-This document defines required behavior. The guideline grammar,
-characteristics, judgment policy, and detailed model-output schema remain
-evolving contracts. The team will version them and refine them during
-implementation.
+This document defines required behavior. The guideline grammar, the decision
+policy that would turn scores into a verdict, and the detailed model-output
+schema remain evolving contracts. The team will version them and refine them
+during implementation. Open questions are listed in
+`research/answer-card-research.md`; they are not decisions.
+
+## Reference prototype
+
+`prototype/` is the prototype built for this product. It runs the whole
+guideline-to-answer-card and photo-analysis flow end to end against the real
+model, and it is the reference for the application: every capability listed in
+`prototype/README.md` must exist in the application (`backend/` and
+`frontend/`). Where this document and the prototype differ, this document wins
+and the difference is recorded as a decision or an open question.
 
 ## Product summary
 
 The Brand Image Alignment Platform accepts photographs and evaluates them
-against the active brand guideline. It stores the image and structured
-analysis, displays the result in shared history, routes uncertain cases to a
-shared human-review queue, and provides a shared chat for follow-up questions.
+against the active brand guideline. Each guideline version carries an answer
+card, a list of criteria generated from the guideline text and reviewed by an
+admin; every photo is scored on every criterion. The platform stores the image
+and structured analysis, displays the result in shared history, can route
+uncertain cases to a shared human-review queue once a decision policy exists,
+and provides a shared chat for follow-up questions.
 
 The platform advises and records. It does not publish images, approve external
 campaigns, or trigger downstream actions.
 
 ## Goals
 
-- Give users a consistent, explainable assessment of brand alignment.
+- Give users a consistent, explainable assessment of brand alignment: a score
+  and a reason for each criterion of the guideline, and a short description of
+  the photo.
 - Minimize harmful false approvals by routing uncertainty to human review.
+  Experiments show the model approves most photos that break a rule, so scores
+  are advice and triage until calibration data exists.
 - Support interactive single-image work and durable bulk processing.
 - Preserve complete provenance for guideline, model, prompt, schema, and human
   decisions.
@@ -42,9 +59,10 @@ campaigns, or trigger downstream actions.
 - Publishing images or integrating with a content-publishing workflow.
 - Corporate single sign-on or external machine clients in the MVP.
 - Private chats, coordinate annotations, videos, PDFs, GIFs, or HEIC files.
-- Judgments that need more than one image or outside context: campaign-level
-  color rhythm, image sourcing and licensing, the live-event exception, and
-  representation of customers.
+- Judgments that need more than one image: campaign-level color rhythm and
+  representation of customers. Image sourcing and licensing cannot be seen in
+  pixels. The live-event exception and similar circumstances are handled through
+  the context a user gives with an image.
 - Inferring protected traits such as race, gender, or age from faces.
 - Email or Slack notifications in the MVP.
 - Webhooks, ZIP uploads, or bulk verdict overrides.
@@ -54,7 +72,13 @@ campaigns, or trigger downstream actions.
 | Term | Meaning |
 | --- | --- |
 | Guideline | Versioned Markdown instructions that define brand expectations. |
-| Characteristic | One brand quality that the model judges for an image. |
+| Answer card | The reviewed list of criteria, mood words and fixed photo summary generated from one guideline version and saved with it. |
+| Criterion | One brand quality scored for an image: one entry of the answer card. Earlier drafts called it a characteristic. |
+| Score | A criterion's answer: 100, 75, 50, 25 or 0 percent (100 is the desired condition), or "Can't assess" or "N/A", which are never scores. |
+| Weight | How much a criterion counts: high, medium or low. Replaces the earlier word importance. |
+| Must pass | A separate flag on a criterion that is a hard requirement. |
+| Photo summary | The fixed, unscored description of every photo: content, vibe and mood, sentiment, mood words. |
+| Context | Instructions and information a user gives with a submission. |
 | Analysis run | One attempt to analyze one submission with pinned versions. |
 | Computed verdict | Backend-derived `aligned`, `not_aligned`, or `needs_review`. |
 | Current verdict | Latest valid human decision, or computed verdict if none exists. |
@@ -125,10 +149,23 @@ An admin has all user capabilities and can:
 - Every activation and rollback is audited.
 - Guideline changes never reprocess existing submissions automatically.
 - Every analysis displays the guideline version it used.
+- Every guideline version carries an answer card. An admin generates it from
+  the Markdown (it takes minutes and shows progress), reviews and edits it, and
+  saves it together with the guideline. Saving fails when there is no card, the
+  card is invalid, or it was generated from different guideline text. Editing
+  the text after generating makes the card stale and it must be generated again.
+- The admin can edit each criterion's name, weight, must-pass flag, definition
+  and the five score descriptions, add or remove criteria, and edit the mood
+  words. The fixed photo summary cannot be removed or edited.
+- A guideline can state weights, must-pass flags, rule IDs and score
+  descriptions to make the card more predictable; plain prose also works and
+  needs more review.
+- A card is never regenerated silently. A guideline version cannot be used
+  without its approved card.
 
 The final Markdown grammar is not fixed. It must eventually express the
-characteristics, model instructions, and backend decision policy without
-requiring database schema changes for every characteristic change.
+criteria, model instructions, and backend decision policy without requiring
+database schema changes for every criterion change.
 
 ## Live analysis
 
@@ -168,41 +205,49 @@ A partial or invalid analysis never becomes a successful result.
 
 - A user can give instructions and context with a submission: in live mode for
   that one image, in batch mode for every image in the batch.
-- The analysis receives them as clearly delimited user-provided context and
-  may return a short response to the user. They guide what the analysis looks
-  at; they never change the guideline version, characteristic definitions,
-  output schema, or verdict policy.
-- The text is stored with the analysis provenance and shown with the result.
+- The analysis receives them as clearly delimited user-provided context in every
+  model call and returns a short response to the user, addressing what they
+  asked. They guide what the analysis looks at and can explain circumstances such
+  as a live event; they never change the guideline version, the answer card,
+  criterion definitions, output schema, or verdict policy, and they do not replace
+  what is visible.
+- The text is optional, at most 2,000 characters, stored with the analysis
+  provenance, and shown with the result.
 
 ## Analysis result
 
 Every successful analysis includes:
 
-- A short overall summary.
+- The photo summary: what is in the picture, its vibe and mood, a sentiment label
+  with a short analysis, and mood words. It is descriptive and never a gate.
 - A short response to the user when instructions or context were given.
-- Versioned characteristic results.
-- An explanation for each result.
-- Textual evidence that refers to people, objects, locations, or whole-image
-  qualities by description.
-- The key measured values behind each judgment, such as luminance or color
-  distance, shown next to the claims they support.
-- A descriptive mood section (`VISUAL_ANALYSIS.md`).
-- Uncertainty categories and reasons, not a user-facing probability.
-- A backend-computed verdict.
+- One answer for each criterion of the pinned answer card: a score (100, 75, 50,
+  25 or 0 percent) or "Can't assess" or "N/A", the criterion's weight and
+  must-pass flag, and one evidence sentence that refers to people, objects,
+  locations, or whole-image qualities by description. The UI may show one small
+  uncalibrated confidence number per answer.
+- Mood words: for each word pair of the guideline, present, absent or unclear.
+- The photo's file facts (format, size, whether it has camera data or a color
+  profile), shown plainly, with "none" when absent.
+- No overall verdict until a decision policy is decided. Results show scores and
+  weights only.
 - Complete provenance described in `AI_INTEGRATION.md`.
 
-The MVP does not require bounding boxes or coordinate annotations. The system
-uses a subject box internally for measurement but never displays or annotates it.
+Measurements computed in code are stored with the run. Whether to show them is an
+open question. The MVP does not require bounding boxes or coordinate annotations.
 
-The exact characteristic fields and decision rules are evolving. The stable
-outer envelope and version discriminator must allow old and new results to be
-read together.
+The exact criteria come from each guideline's card and the decision rules are
+evolving. The stable outer envelope and version discriminator must allow old and
+new results to be read together.
 
 ## Human review
 
+This section applies once a decision policy produces verdicts. Until then there is
+no `needs_review` queue.
+
 - Live and bulk results with current verdict `needs_review` enter one shared
   review tab.
-- Filters include date, uploader, batch, guideline version, and characteristic.
+- Filters include date, uploader, batch, guideline version, and criterion.
 - Any user, including the uploader, may resolve an unclaimed item.
 - There is no assignment workflow in the MVP.
 - Resolution requires `aligned` or `not_aligned` plus a non-empty comment.
@@ -257,7 +302,7 @@ read together.
   and shared chat.
 - History uses server-side pagination.
 - Filters include filename, current verdict, processing status, uploader, date
-  range, batch, guideline version, and failed characteristic.
+  range, batch, guideline version, and failed criterion.
 - Users can download original images.
 - Users cannot edit image metadata; admins may edit supported display metadata.
 - All timestamps are stored in UTC and rendered in the user's local timezone.
