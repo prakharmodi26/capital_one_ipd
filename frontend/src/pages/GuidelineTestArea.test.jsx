@@ -1,0 +1,118 @@
+import { useState } from "react";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, it, vi } from "vitest";
+import { runGuidelineTest, sendTestMessage } from "../api/guidelineTests";
+import { GuidelineTestArea } from "./GuidelineTestArea";
+
+vi.mock("../api/guidelineTests", () => ({ runGuidelineTest: vi.fn(), sendTestMessage: vi.fn() }));
+
+const preview = {
+  context: "signed-test-context",
+  analysis: {
+    result: { summary: "A naturally lit scene.", characteristics: [
+      { name: "Lighting", status: "pass", explanation: "Soft light.", evidence: ["Light on the table"], uncertainty_reason: null },
+    ] },
+    provenance: { schema_version: "test-v0", returned_model: "fake-qwen" },
+  },
+};
+const image = () => new File(["fake-image"], "scene.png", { type: "image/png" });
+
+function Harness() {
+  const [open, setOpen] = useState(true);
+  const [draft, setDraft] = useState("Prefer natural light.");
+  return <>
+    <button onClick={() => setOpen(true)}>Open test</button>
+    <button onClick={() => setDraft("Prefer warm colors.")}>Edit draft</button>
+    {open && <GuidelineTestArea markdown={draft} onClose={() => setOpen(false)} />}
+  </>;
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  runGuidelineTest.mockResolvedValue(preview);
+  sendTestMessage.mockResolvedValue({ answer: "The table shows soft, natural light." });
+});
+
+async function run(user) {
+  await user.upload(screen.getByLabelText(/Test image/), image());
+  await user.click(screen.getByRole("button", { name: "Run test analysis" }));
+  await screen.findByRole("heading", { name: "Temporary analysis result" });
+}
+
+it("tests the unsaved candidate, chats with pinned context, and discards everything on close", async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  await run(user);
+  expect(runGuidelineTest.mock.calls[0][0]).toBe("Prefer natural light.");
+  expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
+  expect(screen.getByText(/Provisional preview/)).toHaveTextContent("Needs review");
+  await user.click(screen.getByRole("button", { name: "Edit draft" }));
+  expect(screen.getByText(/The draft has changed/)).toBeInTheDocument();
+  for (const question of ["Why this lighting?", "What could improve?"]) {
+    await user.type(screen.getByRole("textbox", { name: "Question about the test" }), question);
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await screen.findByText(question);
+  }
+  expect(sendTestMessage.mock.calls[1][0]).toBe(preview.context);
+  expect(sendTestMessage.mock.calls[1][2]).toHaveLength(3);
+  expect(within(screen.getByRole("list", { name: "Temporary test conversation" })).getAllByRole("listitem")).toHaveLength(4);
+  await user.click(screen.getByRole("button", { name: "Close test" }));
+  await user.click(screen.getByRole("button", { name: "Open test" }));
+  expect(screen.queryByText("A naturally lit scene.")).not.toBeInTheDocument();
+  expect(screen.queryByText("Why this lighting?")).not.toBeInTheDocument();
+  expect(screen.getByLabelText(/Test image/).files).toHaveLength(0);
+  expect(screen.getByRole("button", { name: "Run test analysis" })).toBeDisabled();
+});
+
+it("aborts an in-flight request on close and ignores late results on reopening", async () => {
+  let finish;
+  runGuidelineTest.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  const user = userEvent.setup();
+  render(<Harness />);
+  await user.upload(screen.getByLabelText(/Test image/), image());
+  await user.click(screen.getByRole("button", { name: "Run test analysis" }));
+  const signal = runGuidelineTest.mock.calls[0][2];
+  await user.click(screen.getByRole("button", { name: "Close test" }));
+  expect(signal.aborted).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Open test" }));
+  await act(async () => finish(preview));
+  expect(screen.queryByRole("heading", { name: "Temporary analysis result" })).not.toBeInTheDocument();
+});
+
+it("unmounting the editor discards the preview and chat", async () => {
+  const user = userEvent.setup();
+  const mounted = render(<Harness />);
+  await run(user);
+  mounted.unmount();
+  render(<Harness />);
+  expect(screen.queryByText("A naturally lit scene.")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Run test analysis" })).toBeDisabled();
+});
+
+it("discards the area when the browser hides the page, including back-cache navigation", async () => {
+  const user = userEvent.setup();
+  render(<Harness />);
+  await run(user);
+  act(() => window.dispatchEvent(new Event("pagehide")));
+  expect(screen.queryByText("A naturally lit scene.")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Open test" }));
+  expect(screen.getByRole("button", { name: "Run test analysis" })).toBeDisabled();
+});
+
+it("shows a safe model error, permits retry, and retains a failed chat question", async () => {
+  runGuidelineTest.mockRejectedValueOnce({ status: 502 });
+  const user = userEvent.setup();
+  render(<Harness />);
+  await user.upload(screen.getByLabelText(/Test image/), image());
+  await user.click(screen.getByRole("button", { name: "Run test analysis" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't complete the test");
+  await user.click(screen.getByRole("button", { name: "Run test analysis" }));
+  await screen.findByText("A naturally lit scene.");
+  sendTestMessage.mockRejectedValueOnce({ status: 400, code: "MODEL_INPUT_TOO_LONG", message: "Shorten the guideline." });
+  await user.type(screen.getByRole("textbox", { name: "Question about the test" }), "Why?");
+  await user.click(screen.getByRole("button", { name: "Send message" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Shorten the guideline.");
+  expect(screen.getByRole("textbox", { name: "Question about the test" })).toHaveValue("Why?");
+  expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
+});

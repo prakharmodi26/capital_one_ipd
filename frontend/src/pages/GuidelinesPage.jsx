@@ -4,6 +4,7 @@ import { fetchActiveGuideline, fetchGuidelineVersions, saveGuidelineVersion } fr
 import { hasRole, useAuth } from "../auth/context";
 import { downloadMarkdown, readMarkdownFile } from "../markdownFile";
 import { ROLES } from "../navigation";
+import { GuidelineTestArea } from "./GuidelineTestArea";
 
 export function GuidelinesPage() {
   const { user } = useAuth();
@@ -89,6 +90,8 @@ function GuidelineEditor({ active, onSaved }) {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const fileInput = useRef(null);
+  const testButton = useRef(null);
+  const [testing, setTesting] = useState(false);
 
   const unchanged = draft === baseMarkdown;
   const empty = draft.trim() === "";
@@ -121,6 +124,7 @@ function GuidelineEditor({ active, onSaved }) {
   function handleDiscard() {
     setDraft(baseMarkdown);
     setNotice(null);
+    setTesting(false);
   }
 
   function handleExport() {
@@ -157,6 +161,7 @@ function GuidelineEditor({ active, onSaved }) {
         <span>Guideline (Markdown)</span>
         <textarea
           className="markdown-editor"
+          name="guideline-markdown"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           spellCheck="false"
@@ -177,6 +182,8 @@ function GuidelineEditor({ active, onSaved }) {
 
       <div className="panel-actions">
         <span className="muted small">{unchanged ? "No changes yet." : "Unsaved changes. They are lost if you leave this page."}</span>
+        <button type="button" ref={testButton} className="button button-ghost" disabled={empty || saving}
+          aria-expanded={testing} onClick={() => setTesting(true)}>Test guideline</button>
         <button type="button" className="button button-ghost" disabled={unchanged || saving} onClick={handleDiscard}>
           Discard changes
         </button>
@@ -184,6 +191,10 @@ function GuidelineEditor({ active, onSaved }) {
           {saving ? "Saving…" : "Save and use"}
         </button>
       </div>
+      {testing && <GuidelineTestArea markdown={draft} onClose={() => {
+        setTesting(false);
+        testButton.current?.focus();
+      }} />}
     </div>
   );
 }

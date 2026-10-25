@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from modules.guidelines import services
 from modules.guidelines.serializers import GuidelineSaveSerializer, GuidelineVersionSerializer
-from shared.api.auth import IsAdminRole
+from shared.api.auth import IsAdminRole, IsAdminRoleForUnsafeMethods
 
 
 class ActiveGuidelineView(APIView):
@@ -18,12 +18,10 @@ class ActiveGuidelineView(APIView):
 
 class GuidelineVersionListCreateView(ListAPIView):
     serializer_class = GuidelineVersionSerializer
+    permission_classes = [IsAdminRoleForUnsafeMethods]
 
     def get_queryset(self):
         return services.versions()
-
-    def get_permissions(self):
-        return [IsAdminRole()] if self.request.method == "POST" else super().get_permissions()
 
     @extend_schema(request=GuidelineSaveSerializer, responses={201: GuidelineVersionSerializer})
     def post(self, request):

@@ -9,6 +9,8 @@ dependencies = [
     "django>=5.2,<5.3",
     "djangorestframework>=3.16",
     "drf-spectacular>=0.30.0",
+    "openai>=2,<3",
+    "pillow>=11,<13",
     "psycopg[binary]>=3.3.6",
     "pydantic-settings>=2.15.0",
 ]
@@ -38,4 +40,6 @@ dev = [
 [tool.pytest_env]
 # DB settings come from backend/.env locally and from the environment in CI.
 DJANGO_SECRET_KEY = "test-secret-key-not-for-production"
+# Settings derived from DEBUG (such as Secure cookies) must match production.
+DEBUG = "false"
 REDIS_URL = "redis://localhost:6379/0"

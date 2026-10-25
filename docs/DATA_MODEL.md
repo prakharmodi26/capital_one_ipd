@@ -206,6 +206,11 @@ specification.
 
 ## Stable versus evolving data
 
+Temporary guideline tests are not entities in this model. Their candidate,
+image, result, provenance and chat exist only in request/editor memory. Signed
+chat context is returned to the editor, never stored in PostgreSQL, Redis,
+object storage or the server session. Closing or refreshing discards it.
+
 ### Stable relational fields
 
 - Identity and ownership.
