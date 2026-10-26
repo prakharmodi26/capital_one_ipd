@@ -30,7 +30,8 @@ const json = (status, body) =>
     headers: { "Content-Type": "application/json" },
   });
 
-const error = (status, code, message) => json(status, { error: { code, message, request_id: "test", field_errors: [] } });
+const error = (status, code, message, field_errors = []) => json(status, { error: { code, message, request_id: "test", field_errors } });
+const fieldError = (field, message) => error(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ field, message }]);
 
 
 export const GUIDELINE_V1 = {
@@ -51,6 +52,8 @@ export const GUIDELINE_V1 = {
 export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUIDELINE_V1] } = {}) {
   let current = signedInAs ? USERS[signedInAs] : null;
   let guidelines = guidelineVersions;
+  let accounts = Object.values(USERS).map((u) => ({ ...u }));
+  const userPath = /^\/users\/([^/?]+)(\/password-reset)?$/;
 
   const fetchMock = vi.fn(async (url, init = {}) => {
     const method = init.method ?? "GET";
@@ -103,6 +106,52 @@ export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUI
       };
       guidelines = [saved, ...guidelines.map((g) => ({ ...g, is_active: false }))];
       return json(201, { data: saved });
+    }
+    if (path.startsWith("/users") && !current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+    if (/^\/users(\?|$)/.test(path) && method === "GET") {
+      return json(200, { data: accounts, pagination: { page: 1, page_size: 100, total_items: accounts.length, total_pages: 1 } });
+    }
+    if (path.startsWith("/users") && current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
+    if (path === "/users" && method === "POST") {
+      const { email, username, password, role = "user" } = JSON.parse(init.body);
+      if (accounts.some((u) => u.email.toLowerCase() === email.toLowerCase())) return fieldError("email", "A user with this email already exists.");
+      if (accounts.some((u) => u.username === username)) return fieldError("username", "This username is taken.");
+      if (!password || password.length < 10) return fieldError("password", "Ensure this field has at least 10 characters.");
+      const created = {
+        id: `00000000-0000-4000-8000-${String(accounts.length + 1).padStart(12, "0")}`,
+        email: email.toLowerCase(),
+        username,
+        role,
+        status: "active",
+        created_at: "2026-01-04T00:00:00Z",
+        deactivated_at: null,
+      };
+      accounts = [...accounts, created];
+      return json(201, { data: created });
+    }
+    const match = path.match(userPath);
+    if (match) {
+      const target = accounts.find((u) => u.id === match[1]);
+      if (!target) return error(404, "NOT_FOUND", "Not found.");
+      if (match[2] && method === "POST") {
+        const { password } = JSON.parse(init.body);
+        if (!password || password.length < 10) return fieldError("password", "Ensure this field has at least 10 characters.");
+        return new Response(null, { status: 204 });
+      }
+      if (!match[2] && method === "PATCH") {
+        const changes = JSON.parse(init.body);
+        const updated = {
+          ...target,
+          ...changes,
+          deactivated_at: (changes.status ?? target.status) === "deactivated" ? "2026-01-05T00:00:00Z" : null,
+        };
+        const after = accounts.map((u) => (u.id === target.id ? updated : u));
+        if (!after.some((u) => u.role === "admin" && u.status === "active")) {
+          return error(409, "LAST_ADMIN", "The last active admin cannot be demoted or deactivated.");
+        }
+        accounts = after;
+        return json(200, { data: updated });
+      }
     }
     return error(404, "NOT_FOUND", "Not found.");
   });

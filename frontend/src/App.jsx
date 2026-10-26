@@ -9,6 +9,7 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { RequestAccessPage } from "./pages/RequestAccessPage";
 import { AccessRequestsPage } from "./pages/AccessRequestsPage";
+import { UsersPage } from "./pages/UsersPage";
 
 // Which component renders each nav path. Placeholders get replaced as the
 // backlog items for each view land.
@@ -19,8 +20,8 @@ const PAGES = {
   "/history": <PlaceholderPage title="History" description="Every submitted image, its status, and its verdict." />,
   "/review": <PlaceholderPage title="Review queue" description="Results the system was unsure about, waiting for a human decision." />,
   "/guidelines": <GuidelinesPage />,
-  "/admin/users": <PlaceholderPage title="Users" description="Create accounts, change roles, deactivate users, and reset passwords." />,
-    "/admin/access-requests": <AccessRequestsPage />,
+  "/admin/users": <UsersPage />,
+  "/admin/access-requests": <AccessRequestsPage />,
 };
 
 function routeFor(item) {
