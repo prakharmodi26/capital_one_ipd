@@ -26,11 +26,32 @@ class ModelReply:
 
 
 class VisionAdapter(Protocol):
-    def complete(self, messages: list[dict], schema: dict) -> ModelReply: ...
+    def complete(
+        self,
+        messages: list[dict],
+        schema: dict,
+        *,
+        name: str = "test_v0",
+        max_tokens: int = 2048,
+        timeout: float | None = None,
+    ) -> ModelReply: ...
 
 
 class QwenAdapter:
-    def complete(self, messages: list[dict], schema: dict) -> ModelReply:
+    def complete(
+        self,
+        messages: list[dict],
+        schema: dict,
+        *,
+        name: str = "test_v0",
+        max_tokens: int = 2048,
+        timeout: float | None = None,
+    ) -> ModelReply:
+        """One guided-JSON call. `timeout` defaults to QWEN_TIMEOUT_SECONDS.
+
+        Background jobs such as answer-card generation pass a longer timeout and a
+        larger `max_tokens`. Request-time callers keep the defaults.
+        """
         if not (
             settings.QWEN_BASE_URL
             and settings.QWEN_API_KEY.get_secret_value()
@@ -42,7 +63,7 @@ class QwenAdapter:
             with OpenAI(
                 base_url=settings.QWEN_BASE_URL,
                 api_key=settings.QWEN_API_KEY.get_secret_value(),
-                timeout=settings.QWEN_TIMEOUT_SECONDS,
+                timeout=timeout or settings.QWEN_TIMEOUT_SECONDS,
                 max_retries=0,
             ) as client:
                 reply = client.chat.completions.create(
@@ -50,10 +71,10 @@ class QwenAdapter:
                     messages=messages,
                     response_format={
                         "type": "json_schema",
-                        "json_schema": {"name": "test_v0", "schema": schema},
+                        "json_schema": {"name": name, "schema": schema},
                     },
                     temperature=0,
-                    max_tokens=2048,
+                    max_tokens=max_tokens,
                 )
         except APIError as exc:
             status_code = exc.status_code if isinstance(exc, APIStatusError) else None
