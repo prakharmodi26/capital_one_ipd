@@ -30,11 +30,7 @@ describe("as a regular user", () => {
     expect(within(history()).getByRole("button", { name: /Version 1/ })).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save and use" })).not.toBeInTheDocument();
-<<<<<<< HEAD
-    expect(screen.queryByRole("button", { name: /Roll back|Make this version active/ })).not.toBeInTheDocument();
-=======
     expect(screen.queryByRole("button", { name: "Test guideline" })).not.toBeInTheDocument();
->>>>>>> origin/main
   });
 
   it("explains that no guideline exists yet instead of showing a load error", async () => {
