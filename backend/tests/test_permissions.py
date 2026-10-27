@@ -51,6 +51,8 @@ PERMISSIONS = {
     ("GET", "review-queue"): USER,
     ("GET", "analysis-runs/<uuid:run_id>"): USER,
     ("GET", "analysis-runs/<uuid:run_id>/status"): USER,
+    ("POST", "guidelines/answer-cards"): ADMIN,
+    ("GET", "guidelines/answer-cards/<uuid:generation_id>"): ADMIN,
 }
 
 HTTP_METHODS = ("get", "post", "put", "patch", "delete")
