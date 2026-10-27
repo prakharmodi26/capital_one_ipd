@@ -11,3 +11,6 @@ coverage/
 .idea/
 .idea/
 .idea/
+
+# Throwaway demo prototype data (guideline versions, analysis results)
+prototype/data/

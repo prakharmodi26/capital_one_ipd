@@ -13,9 +13,11 @@ The application treats Qwen3-VL, served through a provided on-premises vLLM
 deployment, as an external HTTP API. Model hosting, GPU scheduling, and model
 deployment are outside this system.
 
-Workers also run a code-only measurement stage (Pillow, NumPy, OpenCV,
-scikit-image) around a subject-grounding call, and pass the results to the
-analysis call. `VISUAL_ANALYSIS.md` defines this stage. It adds no service.
+Workers also prepare each image and run a code-only measurement stage (Pillow,
+NumPy, OpenCV, scikit-image) whose results are stored with the analysis.
+`VISUAL_ANALYSIS.md` defines this stage. It adds no service. Each guideline
+version carries an answer card that an admin generates and reviews; the card
+tells the analysis which criteria to score (`AI_INTEGRATION.md`).
 
 ## System context
 
@@ -30,6 +32,7 @@ flowchart LR
     Worker --> Redis
     Worker --> Objects
     Worker -->|Qwen adapter and OpenAI Python SDK| Model[Provided vLLM and Qwen3-VL API]
+    API -.->|Temporary guideline tests only| Model
 ```
 
 ## Repository shape
@@ -76,6 +79,8 @@ ownership boundaries.
 - Reads and writes PostgreSQL through the Django ORM.
 - Reads and writes image objects through an isolated storage adapter.
 - Enqueues Celery work after durable records exist.
+- Calls the Qwen adapter synchronously only for admin temporary guideline
+  tests, which persist nothing (ADR 0008).
 - Exposes a versioned `/api/v1` browser contract and generated OpenAPI schema.
 
 ### Celery workers
@@ -83,11 +88,11 @@ ownership boundaries.
 - Claim live, bulk, chat, export, and maintenance jobs through Redis.
 - Fetch and preprocess image inputs, extract whitelisted metadata, and compute
   the measurement pack (`VISUAL_ANALYSIS.md`).
-- Call the Qwen adapter for subject grounding and for analysis.
+- Call the Qwen adapter for the card call and the summary call.
 - Validate versioned model output with Pydantic and perform up to two repair
   attempts.
-- Sanitize output and cross-check it against the measurements.
-- Compute verdicts using the pinned decision policy.
+- Sanitize output.
+- Compute verdicts using the pinned decision policy once one exists (none yet).
 - Write immutable results and failure attempts transactionally through the
   Django ORM.
 - Generate exports, thumbnails, summaries, and deletion maintenance work.
@@ -132,10 +137,15 @@ Runs are enqueued after the creating transaction commits. A periodic task
 
 One Python adapter owns model endpoint configuration, authentication, timeouts,
 request mapping, response mapping, and streaming support. It serves three request
-types: subject grounding, analysis, and chat. The adapter uses the
+types: card compilation, card analysis and photo summary, and chat. The adapter uses the
 OpenAI Python SDK with the provided Qwen3-VL endpoint's OpenAI-compatible base
 URL and credentials. It does not call OpenAI-hosted models. Domain services do
 not depend on SDK-specific response objects.
+
+Celery workers make every analysis and chat model call for product records.
+The one exception is the admin temporary guideline test: the API calls the
+adapter in the request, with one attempt and a timeout of at most 120 seconds,
+and stores nothing (ADR 0008).
 
 ## Core data flow
 
@@ -156,13 +166,10 @@ sequenceDiagram
     A-->>B: Return submission and run IDs
     W->>Q: Claim job
     W->>S: Read image
-    W->>W: Extract metadata and run measurement pass A
-    W->>M: Ground the subject through the adapter
-    M-->>W: Return subject box and label
-    W->>W: Run measurement pass B
-    W->>M: Analyze with measurements and metadata
-    M-->>W: Return structured response
-    W->>W: Validate, cross-check, and compute verdict
+    W->>W: Prepare image, read metadata, compute measurements
+    W->>M: Answer the card and write the summary (two calls)
+    M-->>W: Return structured responses
+    W->>W: Validate and sanitize
     W->>D: Commit result and audit state
     B->>A: Poll current run status
     A-->>B: Return completed analysis
@@ -181,13 +188,14 @@ Live and bulk submissions use one pipeline:
 4. Reuse an eligible immutable result or enqueue inference.
 5. Extract whitelisted metadata from the original.
 6. Normalize the image and strip derivative EXIF data.
-7. Call Qwen for subject grounding while computing measurement pass A, then run
-   pass B with the subject box.
-8. Render the pinned guideline and prompt template with the measurements.
-9. Call Qwen for analysis and validate the versioned response.
+7. Compute the measurement pack on the prepared image (stored, not sent to the
+   model).
+8. Render the pinned answer card, the prompt templates and the user's context.
+9. Call Qwen to answer the card and, in parallel, to write the photo summary;
+   validate the versioned responses.
 10. Retry invalid output up to two times.
-11. Sanitize the output and cross-check it against the measurements.
-12. Apply the pinned backend decision policy.
+11. Sanitize the output.
+12. Apply the pinned backend decision policy, when one exists.
 13. Commit the successful run or immutable failure attempt.
 
 Live jobs receive higher queue priority than bulk jobs. Running work is never

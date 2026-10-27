@@ -32,7 +32,7 @@ export function readCookie(name) {
  * Pass `silentUnauthorized: true` for calls where a 401 is an expected answer
  * (session probe, login) so it does not broadcast a "signed out" event.
  */
-export async function apiFetch(path, { method = "GET", body, silentUnauthorized = false, headers = {} } = {}) {
+export async function apiFetch(path, { method = "GET", body, silentUnauthorized = false, headers = {}, signal } = {}) {
   const upper = method.toUpperCase();
   const finalHeaders = { Accept: "application/json", ...headers };
 
@@ -51,6 +51,7 @@ export async function apiFetch(path, { method = "GET", body, silentUnauthorized 
     headers: finalHeaders,
     body: payload,
     credentials: "include",
+    signal,
   });
 
   if (response.status === 204) return null;

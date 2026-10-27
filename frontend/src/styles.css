@@ -597,6 +597,42 @@ ul {
   white-space: pre-wrap;
 }
 
+.temporary-test {
+  display: grid;
+  gap: 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+  min-width: 0;
+}
+
+.temporary-test p { margin: 0.5rem 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.temporary-test h3, .temporary-test h4 { margin: 0.5rem 0; }
+.temporary-test .button { width: auto; }
+.temporary-test input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.test-characteristics { padding-left: 1.25rem; display: grid; gap: 0.75rem; }
+.test-conversation {
+  list-style: none;
+  padding: 0;
+  max-height: 24rem;
+  overflow: auto;
+  display: grid;
+  gap: 0.75rem;
+}
+.test-message { padding: 0.75rem 1rem; border-radius: 8px; background: var(--surface-muted); }
+.test-message.user { background: var(--accent-soft); }
+.test-chat-form { display: grid; gap: 0.75rem; justify-items: start; }
+.test-chat-form .field { width: 100%; }
+
 /* Small screens: sidebar becomes a slide-in drawer. */
 @media (max-width: 860px) {
   .shell {
