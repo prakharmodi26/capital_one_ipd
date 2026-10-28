@@ -27,6 +27,8 @@ PERMISSIONS = {
     ("POST", "auth/login"): PUBLIC,
     ("POST", "auth/logout"): USER,
     ("GET", "auth/session"): USER,
+    ("GET", "me"): USER,
+    ("PATCH", "me"): USER,
     ("GET", "users"): USER,
     ("POST", "users"): ADMIN,
     ("PATCH", "users/<uuid:user_id>"): ADMIN,

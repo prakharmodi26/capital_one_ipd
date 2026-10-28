@@ -32,6 +32,18 @@ def create_user(*, email, username, password, role):
     return User.objects.create_user(email=email, username=username, password=password, role=role)
 
 
+def update_profile(user, *, name=None, team=None, preferences=None):
+    """Change the profile fields a person may edit on themselves. None means leave as is."""
+    fields = []
+    for field, value in (("name", name), ("team", team), ("preferences", preferences)):
+        if value is not None:
+            setattr(user, field, value)
+            fields.append(field)
+    if fields:
+        user.save(update_fields=fields)
+    return user
+
+
 @transaction.atomic
 def update_user(user_id, *, role=None, status=None):
     """Change a user's role and/or status. Deactivating ends all their sessions."""

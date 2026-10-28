@@ -15,6 +15,8 @@ from modules.accounts.serializers import (
     AccessRequestCreateSerializer,
     AccessRequestSerializer,
     LoginSerializer,
+    MeSerializer,
+    MeUpdateSerializer,
     PasswordResetSerializer,
     SessionSerializer,
     UserCreateSerializer,
@@ -70,6 +72,21 @@ class SessionView(APIView):
     @extend_schema(responses=SessionSerializer)
     def get(self, request):
         return Response(SessionSerializer({"user": request.user}).data)
+
+
+class MeView(APIView):
+    """Read or edit your own profile. Any signed-in user; nobody else's."""
+
+    @extend_schema(responses=MeSerializer)
+    def get(self, request):
+        return Response(MeSerializer(request.user).data)
+
+    @extend_schema(request=MeUpdateSerializer, responses=MeSerializer)
+    def patch(self, request):
+        data = MeUpdateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = services.update_profile(request.user, **data.validated_data)
+        return Response(MeSerializer(user).data)
 
 
 class UserListCreateView(ListAPIView):

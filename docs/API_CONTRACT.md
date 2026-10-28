@@ -169,6 +169,12 @@ and fails when a route has none.
 - `PATCH /users/{id}` for role/status changes.
 - `POST /users/{id}/password-reset`
 
+### Your own profile: any signed-in user
+
+- `GET /me`
+- `PATCH /me` changes `name`, `team` and/or `preferences` (a JSON object that
+  replaces the old one). Role, status, email and username cannot be changed here.
+
 ### Guideline administration
 
 - `GET /guidelines/active`
