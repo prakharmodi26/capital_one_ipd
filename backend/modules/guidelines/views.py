@@ -13,7 +13,6 @@ from modules.guidelines.serializers import (
     GuidelineSaveSerializer,
     GuidelineVersionSerializer,
 )
-
 from shared.api.auth import IsAdminRole, IsAdminRoleForUnsafeMethods
 
 
