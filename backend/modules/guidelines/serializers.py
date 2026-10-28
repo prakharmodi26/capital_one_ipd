@@ -19,6 +19,8 @@ class GuidelineSaveSerializer(serializers.Serializer):
 
 class GuidelineActivateSerializer(serializers.Serializer):
     expected_sequence = serializers.IntegerField(min_value=0, required=False)
+
+
 class AnswerCardStartSerializer(serializers.Serializer):
     # Same limit as the compiler: the prompt plus the card must fit the model context.
     markdown = serializers.CharField(trim_whitespace=False, max_length=60_000)
