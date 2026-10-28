@@ -37,6 +37,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     username = models.CharField(max_length=64, unique=True)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.USER)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
+    name = models.CharField(max_length=150, blank=True, default="")
+    team = models.CharField(max_length=100, blank=True, default="")
+    preferences = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(default=timezone.now, editable=False)
     deactivated_at = models.DateTimeField(null=True, blank=True)
 
