@@ -41,7 +41,9 @@ instead of overwriting a newer decision.
 - Never put session secrets in `localStorage` or `sessionStorage`.
 - Rotate the session on authentication and material privilege change.
 - Revoke all sessions when an account is deactivated or an admin performs a
-  security-sensitive password reset.
+  security-sensitive password reset. When a person changes their own password
+  (which needs their current one), end their other sessions and rotate the
+  current one.
 - Add CSRF protection to state-changing cookie-authenticated requests.
 - Apply sign-in rate limiting and safe generic credential errors.
 - Sign in with email and password. Nobody can make their own account. An admin

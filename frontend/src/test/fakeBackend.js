@@ -107,6 +107,20 @@ export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUI
       guidelines = [saved, ...guidelines.map((g) => ({ ...g, is_active: false }))];
       return json(201, { data: saved });
     }
+    const activate = path.match(/^\/guidelines\/versions\/([^/]+)\/activate$/);
+    if (activate && method === "POST") {
+      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+      if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
+      const target = guidelines.find((g) => g.id === activate[1]);
+      if (!target) return error(404, "NOT_FOUND", "Not found.");
+      const { expected_sequence } = JSON.parse(init.body ?? "{}");
+      const active = guidelines.find((g) => g.is_active);
+      if (expected_sequence !== undefined && expected_sequence !== active?.sequence) {
+        return error(409, "GUIDELINE_CONFLICT", "The guideline changed after you opened it.");
+      }
+      guidelines = guidelines.map((g) => ({ ...g, is_active: g.id === target.id }));
+      return json(200, { data: { ...target, is_active: true } });
+    }
     if (path.startsWith("/users") && !current) return error(401, "UNAUTHENTICATED", "Sign in required.");
     if (/^\/users(\?|$)/.test(path) && method === "GET") {
       return json(200, { data: accounts, pagination: { page: 1, page_size: 100, total_items: accounts.length, total_pages: 1 } });

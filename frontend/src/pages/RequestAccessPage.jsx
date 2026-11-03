@@ -9,6 +9,7 @@ const EMPTY_FORM = { email: "", username: "", password: "", reason: "" };
 export function RequestAccessPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -20,6 +21,7 @@ export function RequestAccessPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError(null);
+    setFieldErrors({});
     setSubmitting(true);
     try {
       await submitAccessRequest({
@@ -30,7 +32,9 @@ export function RequestAccessPage() {
       });
       setSent(true);
     } catch (err) {
-      setError(requestErrorMessage(err));
+      const { byField, general } = splitErrors(err);
+      setFieldErrors(byField);
+      setError(general);
       setSubmitting(false);
     }
   }
@@ -65,19 +69,23 @@ export function RequestAccessPage() {
           <label className="field">
             <span>Email</span>
             <input type="email" autoComplete="email" value={form.email} onChange={update("email")} required autoFocus />
+            <FieldError message={fieldErrors.email} />
           </label>
           <label className="field">
             <span>Username</span>
             <input autoComplete="username" maxLength={64} value={form.username} onChange={update("username")} required />
+            <FieldError message={fieldErrors.username} />
           </label>
           <label className="field">
             <span>Password</span>
             <input type="password" autoComplete="new-password" value={form.password} onChange={update("password")} required />
             <small className="muted field-hint">At least 10 characters. The admin never sees it.</small>
+            <FieldError message={fieldErrors.password} />
           </label>
           <label className="field">
             <span>Why do you need access?</span>
             <textarea className="reason-input" rows={3} maxLength={500} value={form.reason} onChange={update("reason")} required />
+            <FieldError message={fieldErrors.reason} />
           </label>
 
           {error && (
@@ -98,10 +106,34 @@ export function RequestAccessPage() {
   );
 }
 
-function requestErrorMessage(error) {
-  // The server explains exactly what's wrong per field, e.g. "This username is taken."
-  if (error instanceof ApiError && error.fieldErrors.length > 0) {
-    return error.fieldErrors.map((e) => e.message).join(" ");
+function FieldError({ message }) {
+  if (!message) return null;
+  return (
+    <small className="field-error" role="alert">
+      {message}
+    </small>
+  );
+}
+
+const FORM_FIELDS = Object.keys(EMPTY_FORM);
+
+// The server explains exactly what's wrong per field, e.g. "This username is taken."
+// Errors for a form field show under that field; anything else goes in the general message.
+function splitErrors(error) {
+  const byField = {};
+  const other = [];
+  if (error instanceof ApiError) {
+    for (const { field, message } of error.fieldErrors) {
+      if (FORM_FIELDS.includes(field)) {
+        byField[field] = byField[field] ? `${byField[field]} ${message}` : message;
+      } else {
+        other.push(message);
+      }
+    }
   }
-  return "We couldn't send your request. Try again in a moment.";
+  const hasDetails = Object.keys(byField).length > 0 || other.length > 0;
+  const general = hasDetails
+    ? other.join(" ") || null
+    : "We couldn't send your request. Try again in a moment.";
+  return { byField, general };
 }

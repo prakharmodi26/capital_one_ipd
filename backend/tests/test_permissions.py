@@ -27,6 +27,9 @@ PERMISSIONS = {
     ("POST", "auth/login"): PUBLIC,
     ("POST", "auth/logout"): USER,
     ("GET", "auth/session"): USER,
+    ("GET", "me"): USER,
+    ("PATCH", "me"): USER,
+    ("POST", "me/password"): USER,
     ("GET", "users"): USER,
     ("POST", "users"): ADMIN,
     ("PATCH", "users/<uuid:user_id>"): ADMIN,
@@ -51,6 +54,8 @@ PERMISSIONS = {
     ("GET", "review-queue"): USER,
     ("GET", "analysis-runs/<uuid:run_id>"): USER,
     ("GET", "analysis-runs/<uuid:run_id>/status"): USER,
+    ("POST", "guidelines/answer-cards"): ADMIN,
+    ("GET", "guidelines/answer-cards/<uuid:generation_id>"): ADMIN,
 }
 
 HTTP_METHODS = ("get", "post", "put", "patch", "delete")

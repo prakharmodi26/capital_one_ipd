@@ -108,6 +108,50 @@ def test_stale_save_and_missing_activation_leave_state_unchanged(admin):
     assert admin.delete(f"{API}/versions/{first['id']}").status_code == 405
 
 
+def test_stale_save_is_rejected_then_rollback_restores_earlier_version(admin, actor):
+    first = save(admin, "# First", 0).json()["data"]
+    # A second editor opened the guideline at the same state as `admin`.
+    other = sign_in(actor.email)
+    second = save(admin, "# Second", 1).json()["data"]
+
+    stale = save(other, "# Stale edit", 1)
+    assert stale.status_code == 409
+    assert stale.json()["error"]["code"] == "GUIDELINE_CONFLICT"
+    assert GuidelineVersion.objects.count() == 2
+    assert admin.get(f"{API}/active").json()["data"] == second
+
+    rollback = admin.post(
+        f"{API}/versions/{first['id']}/activate",
+        {"expected_sequence": 2},
+        content_type="application/json",
+    )
+    assert rollback.status_code == 200 and rollback.json()["data"] == first
+    assert admin.get(f"{API}/active").json()["data"] == first
+    assert GuidelineVersion.objects.get(pk=second["id"]).markdown == "# Second"
+    last = GuidelineActivation.objects.order_by("created_at").last()
+    assert last.action == GuidelineActivation.Action.ROLLBACK
+    assert str(last.previous_version_id) == second["id"]
+
+    # Re-activating a newer version afterwards is a plain activation, not a rollback.
+    admin.post(f"{API}/versions/{second['id']}/activate")
+    last = GuidelineActivation.objects.order_by("created_at").last()
+    assert last.action == GuidelineActivation.Action.ACTIVATE
+
+
+def test_stale_rollback_is_rejected_and_changes_nothing(admin):
+    first = save(admin, "# First", 0).json()["data"]
+    second = save(admin, "# Second", 1).json()["data"]
+    response = admin.post(
+        f"{API}/versions/{first['id']}/activate",
+        {"expected_sequence": 1},
+        content_type="application/json",
+    )
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "GUIDELINE_CONFLICT"
+    assert admin.get(f"{API}/active").json()["data"] == second
+    assert GuidelineActivation.objects.count() == 2
+
+
 @pytest.mark.parametrize("markdown", ["", "  \n "])
 def test_blank_markdown_is_rejected(admin, markdown):
     assert save(admin, markdown, 0).status_code == 400

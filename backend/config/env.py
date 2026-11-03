@@ -39,6 +39,8 @@ class Env(BaseSettings):
     qwen_api_key: SecretStr = SecretStr("")
     qwen_model: str = ""
     qwen_timeout_seconds: float = Field(120, gt=0, le=120)
+    # Answer-card generation runs in a worker, not a request, and takes minutes.
+    qwen_compile_timeout_seconds: float = Field(600, gt=0, le=1800)
 
 
 def load_env() -> Env:

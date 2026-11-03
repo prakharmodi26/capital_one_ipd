@@ -243,6 +243,11 @@ ul {
   font-weight: 400;
 }
 
+.field-error {
+  font-weight: 400;
+  color: var(--danger);
+}
+
 .form-error {
   margin: 0;
   padding: 0.6rem 0.75rem;

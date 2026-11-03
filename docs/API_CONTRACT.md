@@ -169,6 +169,18 @@ and fails when a route has none.
 - `PATCH /users/{id}` for role/status changes.
 - `POST /users/{id}/password-reset`
 
+### Your own profile: any signed-in user
+
+- `GET /me`
+- `PATCH /me` changes `name`, `team` and/or `preferences` (a JSON object that
+  replaces the old one). Role, status, email and username cannot be changed here.
+- `POST /me/password` changes your own password. Send
+  `{current_password, new_password}`. Returns 204.
+  - A wrong current password gives a 400 error on `current_password`.
+  - The new password follows the same rules as making a user, and it must be
+    different from the current one.
+  - You stay signed in on a new session id. Your other sessions are signed out.
+
 ### Guideline administration
 
 - `GET /guidelines/active`
@@ -208,12 +220,14 @@ The first save creates the singleton pointer atomically. Later saves and
 activations lock that row, so only one version is active after each committed
 write.
 
-`POST /guidelines/versions/{id}/activate` needs no body and returns `200` with
-the activated version. It changes only the active pointer and appends a
+`POST /guidelines/versions/{id}/activate` returns `200` with the activated
+version. The body is optional; `expected_sequence` (the active version the
+caller last saw) makes a stale activation return `409` `GUIDELINE_CONFLICT`
+without changing anything. Activating a version older than the current one is
+recorded as a `rollback` activation; otherwise it is recorded as `activate`. It changes only the active pointer and appends a
 `GuidelineActivation` recording the previous version and actor. Saved content,
 hashes, and creation metadata remain unchanged. Unknown IDs return `404`.
-General administrative audit events and additional rollback concurrency
-protection are separate backlog items.
+General administrative audit events are a separate backlog item.
 
 #### Answer card generation
 
