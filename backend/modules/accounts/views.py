@@ -17,6 +17,7 @@ from modules.accounts.serializers import (
     LoginSerializer,
     MeSerializer,
     MeUpdateSerializer,
+    PasswordChangeSerializer,
     PasswordResetSerializer,
     SessionSerializer,
     UserCreateSerializer,
@@ -87,6 +88,17 @@ class MeView(APIView):
         data.is_valid(raise_exception=True)
         user = services.update_profile(request.user, **data.validated_data)
         return Response(MeSerializer(user).data)
+
+
+class MePasswordView(APIView):
+    """Change your own password. Any signed-in user."""
+
+    @extend_schema(request=PasswordChangeSerializer, responses={204: None})
+    def post(self, request):
+        data = PasswordChangeSerializer(data=request.data, context={"user": request.user})
+        data.is_valid(raise_exception=True)
+        services.change_password(request._request, new_password=data.validated_data["new_password"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class UserListCreateView(ListAPIView):

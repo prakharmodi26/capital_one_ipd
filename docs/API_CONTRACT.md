@@ -174,6 +174,12 @@ and fails when a route has none.
 - `GET /me`
 - `PATCH /me` changes `name`, `team` and/or `preferences` (a JSON object that
   replaces the old one). Role, status, email and username cannot be changed here.
+- `POST /me/password` changes your own password. Send
+  `{current_password, new_password}`. Returns 204.
+  - A wrong current password gives a 400 error on `current_password`.
+  - The new password follows the same rules as making a user, and it must be
+    different from the current one.
+  - You stay signed in on a new session id. Your other sessions are signed out.
 
 ### Guideline administration
 

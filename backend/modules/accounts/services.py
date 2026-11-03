@@ -3,7 +3,7 @@
 Views stay thin and call these functions, so the rules live in one place.
 """
 
-from django.contrib.auth import SESSION_KEY, login
+from django.contrib.auth import SESSION_KEY, login, update_session_auth_hash
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.sessions.models import Session
@@ -78,6 +78,20 @@ def reset_password(user_id, *, password):
     user.set_password(password)
     user.save(update_fields=["password"])
     end_sessions(user)
+    return user
+
+
+@transaction.atomic
+def change_password(request, *, new_password):
+    """Set the signed-in person's new password.
+
+    Their other sessions are signed out. This one stays signed in on a new session id.
+    """
+    user = User.objects.select_for_update().get(pk=request.user.pk)
+    user.set_password(new_password)
+    user.save(update_fields=["password"])
+    end_sessions(user)
+    update_session_auth_hash(request, user)  # new session id, tied to the new password
     return user
 
 
