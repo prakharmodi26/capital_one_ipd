@@ -2,14 +2,16 @@
 
 from hashlib import sha256
 
+from django.conf import settings
 from django.db import connection, transaction
 from django.db.models import Exists, OuterRef
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from modules.accounts.models import User
+from modules.guidelines import cards
 from modules.guidelines.models import ActiveGuideline, GuidelineActivation, GuidelineVersion
-from shared.api.exceptions import Conflict
+from shared.api.exceptions import Conflict, InvalidAnswerCard
 
 CONTRACT_VERSION = "1"
 
@@ -56,8 +58,25 @@ def _activate(version, pointer, actor, action=GuidelineActivation.Action.ACTIVAT
     return versions().get(pk=version.pk)
 
 
+def checked_card(answer_card, markdown):
+    """Return the card in its current shape, or raise 422 naming every problem.
+
+    The card must satisfy the meta-schema, keep the locked photo summary, have unique
+    ids, and carry the hash of exactly this Markdown (so it was generated from it).
+    """
+    if answer_card is None:
+        if settings.GUIDELINE_REQUIRE_ANSWER_CARD:
+            raise InvalidAnswerCard({"answer_card": "Generate an answer card before saving."})
+        return None
+    card = cards.normalize_card(answer_card)
+    problems = cards.validate_card(card, markdown)
+    if problems:
+        raise InvalidAnswerCard({"answer_card": problems[:20]})
+    return card
+
+
 @transaction.atomic
-def save_version(*, markdown, expected_sequence, actor):
+def save_version(*, markdown, expected_sequence, actor, answer_card=None):
     pointer = _locked_active()
     _require_admin(actor)
     current_sequence = pointer.guideline_version.sequence if pointer else 0
@@ -65,12 +84,14 @@ def save_version(*, markdown, expected_sequence, actor):
         raise Conflict("GUIDELINE_CONFLICT", "The guideline changed after you opened it.")
     if not isinstance(markdown, str) or not markdown.strip():
         raise ValidationError({"markdown": "This field may not be blank."})
+    card = checked_card(answer_card, markdown)
     latest_sequence = GuidelineVersion.objects.values_list("sequence", flat=True).first() or 0
     version = GuidelineVersion.objects.create(
         sequence=latest_sequence + 1,
         markdown=markdown,
         content_hash=sha256(markdown.encode("utf-8")).hexdigest(),
         contract_version=CONTRACT_VERSION,
+        answer_card=card,
         created_by=actor,
     )
     return _activate(version, pointer, actor)
@@ -96,3 +117,13 @@ def activate_version(version_id, *, actor, expected_sequence=None):
         else GuidelineActivation.Action.ACTIVATE
     )
     return _activate(version, pointer, actor, action)
+
+
+def version_with_card_for(markdown):
+    """Newest saved version whose card was generated from exactly this text, or None."""
+    wanted = cards.guideline_hash(markdown)
+    candidates = GuidelineVersion.objects.exclude(answer_card=None).order_by("-sequence")
+    for version in candidates[:50]:
+        if version.answer_card.get("guideline_hash") == wanted:
+            return version
+    return None

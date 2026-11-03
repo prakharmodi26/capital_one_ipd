@@ -14,6 +14,8 @@ from shared.vision import QwenAdapter
 class TestInput(serializers.Serializer):
     markdown = serializers.CharField(max_length=100_000)
     file = serializers.FileField()
+    # Optional JSON text: the card to test with. Without it, a saved card for this text is used.
+    answer_card = serializers.JSONField(required=False, binary=True)
 
 
 class ChatInput(serializers.Serializer):
@@ -58,12 +60,15 @@ class TemporaryTestView(APIView):
         serializer = TestInput(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        card, source = temporary_tests.resolve_card(data["markdown"], data.get("answer_card"))
         return Response(
             temporary_tests.analyze(
                 actor=request.user.id,
                 markdown=data["markdown"],
                 upload=data["file"],
                 adapter=QwenAdapter(),
+                card=card,
+                card_source=source,
             ),
             headers={"Cache-Control": "no-store"},
         )

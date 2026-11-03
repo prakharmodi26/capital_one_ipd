@@ -27,6 +27,12 @@ class ModelBudgetError(exceptions.APIException):
     )
 
 
+class InvalidAnswerCard(exceptions.ValidationError):
+    """422: the answer card is missing, breaks the card contract, or belongs to other text."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+
+
 class Conflict(exceptions.APIException):
     """409 with a domain-specific error code, e.g. Conflict("GUIDELINE_CONFLICT", "...")."""
 
@@ -44,6 +50,7 @@ class InvalidCredentials(exceptions.AuthenticationFailed):
 
 
 _CODES = {
+    InvalidAnswerCard: "INVALID_ANSWER_CARD",
     ModelServiceError: "MODEL_UNAVAILABLE",
     ModelBudgetError: "MODEL_INPUT_TOO_LONG",
     InvalidCredentials: "INVALID_CREDENTIALS",

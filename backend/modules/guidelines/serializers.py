@@ -1,4 +1,8 @@
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+
+from modules.guidelines import cards
 
 
 class GuidelineVersionSerializer(serializers.Serializer):
@@ -10,11 +14,19 @@ class GuidelineVersionSerializer(serializers.Serializer):
     created_by = serializers.CharField(source="created_by.username")
     created_at = serializers.DateTimeField()
     is_active = serializers.BooleanField()
+    answer_card = serializers.SerializerMethodField()
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_answer_card(self, version):
+        # Older card formats are converted on read; versions saved before cards return null.
+        return cards.normalize_card(version.answer_card) if version.answer_card else None
 
 
 class GuidelineSaveSerializer(serializers.Serializer):
     markdown = serializers.CharField(trim_whitespace=False)
     expected_sequence = serializers.IntegerField(min_value=0)
+    # The card the admin reviewed (from POST /guidelines/answer-cards, maybe edited).
+    answer_card = serializers.JSONField(required=False, allow_null=True)
 
 
 class GuidelineActivateSerializer(serializers.Serializer):

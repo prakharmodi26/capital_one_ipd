@@ -30,7 +30,7 @@ SECRET_KEY = env.django_secret_key.get_secret_value()
 DEBUG = env.debug
 
 ALLOWED_HOSTS = [h.strip() for h in env.allowed_hosts.split(",") if h.strip()]
-
+GUIDELINE_REQUIRE_ANSWER_CARD = env.guideline_require_answer_card
 QWEN_BASE_URL = env.qwen_base_url
 QWEN_API_KEY = env.qwen_api_key
 QWEN_MODEL = env.qwen_model
