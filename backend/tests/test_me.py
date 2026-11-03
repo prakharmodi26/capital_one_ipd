@@ -95,3 +95,53 @@ def test_invalid_profile_is_rejected_with_field_errors(body):
 
     assert response.status_code == 400
     assert response.json()["error"]["field_errors"][0]["field"] in body
+
+
+def test_new_account_starts_with_an_empty_profile():
+    client = _sign_in()
+
+    me = client.get(URL).json()["data"]
+
+    assert (me["name"], me["team"], me["preferences"]) == ("", "", {})
+
+
+def test_preferences_are_replaced_not_merged():
+    client = _sign_in()
+    _patch(client, {"preferences": {"theme": "dark", "density": "compact"}})
+
+    _patch(client, {"preferences": {"theme": "light"}})
+
+    assert client.get(URL).json()["data"]["preferences"] == {"theme": "light"}
+
+
+def test_name_and_team_can_be_cleared():
+    client = _sign_in()
+    _patch(client, {"name": "Ada", "team": "Brand"})
+
+    response = _patch(client, {"name": "", "team": ""})
+
+    assert response.status_code == 200
+    me = client.get(URL).json()["data"]
+    assert (me["name"], me["team"]) == ("", "")
+
+
+def test_profile_change_needs_a_csrf_token():
+    User.objects.create_user("me@example.com", "me", "a-long-test-password")
+    client = Client(enforce_csrf_checks=True)
+    token = client.get("/api/v1/auth/session").cookies["csrftoken"].value
+    client.post(
+        "/api/v1/auth/login",
+        {"email": "me@example.com", "password": "a-long-test-password"},
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=token,
+    )
+
+    without = client.patch(URL, json.dumps({"name": "X"}), content_type="application/json")
+    token = client.cookies["csrftoken"].value  # login hands out a new token
+    with_token = client.patch(
+        URL, json.dumps({"name": "X"}), content_type="application/json", HTTP_X_CSRFTOKEN=token
+    )
+
+    assert without.status_code == 403
+    assert with_token.status_code == 200
+    assert User.objects.get(email="me@example.com").name == "X"

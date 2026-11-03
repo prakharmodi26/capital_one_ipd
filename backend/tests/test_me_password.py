@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from django.contrib.sessions.models import Session
 from django.test import Client
 
 from modules.accounts.models import User
@@ -102,3 +103,91 @@ def test_only_changes_your_own_password():
 
     other.refresh_from_db()
     assert other.check_password(OLD)
+
+
+def test_missing_fields_are_rejected():
+    client = _sign_in()
+
+    response = client.post(URL, json.dumps({}), content_type="application/json")
+
+    assert response.status_code == 400
+    fields = {e["field"] for e in response.json()["error"]["field_errors"]}
+    assert fields == {"current_password", "new_password"}
+
+
+def test_new_password_too_close_to_the_email_is_rejected():
+    client = _sign_in("alejandro.castillo@example.com")
+
+    response = _change(client, new="alejandro.castillo")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["field_errors"][0]["field"] == "new_password"
+
+
+def test_spaces_in_the_new_password_are_kept():
+    client = _sign_in()
+
+    _change(client, new="  spaced passphrase  ")
+
+    user = User.objects.get(email=EMAIL)
+    assert user.check_password("  spaced passphrase  ")
+    assert not user.check_password("spaced passphrase")
+
+
+def test_new_password_is_stored_hashed():
+    client = _sign_in()
+
+    _change(client)
+
+    stored = User.objects.get(email=EMAIL).password
+    assert NEW not in stored
+    assert stored.startswith("argon2")
+
+
+def test_password_change_needs_a_csrf_token():
+    User.objects.create_user(EMAIL, "me", OLD)
+    client = Client(enforce_csrf_checks=True)
+    token = client.get("/api/v1/auth/session").cookies["csrftoken"].value
+    client.post(
+        "/api/v1/auth/login",
+        {"email": EMAIL, "password": OLD},
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=token,
+    )
+
+    response = _change(client)
+
+    assert response.status_code == 403
+    assert User.objects.get(email=EMAIL).check_password(OLD)
+
+
+def test_signed_out_session_cannot_change_the_password_back():
+    client = _sign_in()
+    other, _ = _login()
+
+    _change(client)
+
+    assert _change(other, current=NEW, new="yet-another-passphrase").status_code == 401
+    assert User.objects.get(email=EMAIL).check_password(NEW)
+
+
+def test_other_peoples_sessions_are_not_touched():
+    client = _sign_in()
+    User.objects.create_user("other@example.com", "other", OLD)
+    other_person, _ = _login("other@example.com")
+
+    _change(client)
+
+    assert other_person.get("/api/v1/me").status_code == 200
+
+
+def test_only_one_session_is_left_after_the_change():
+    client = _sign_in()
+    _login()
+    _login()
+
+    _change(client)
+
+    mine = [s for s in Session.objects.all() if s.get_decoded().get("_auth_user_id")]
+    assert len(mine) == 1
+    assert mine[0].session_key == client.cookies["sessionid"].value
