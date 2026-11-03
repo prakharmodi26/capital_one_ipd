@@ -1,5 +1,7 @@
 """Sign-in rate limits. conftest.py sets 3 failures per email+IP and 6 per IP per window."""
 
+import types
+
 import pytest
 from django.core.cache import cache
 from django.test import Client
@@ -16,6 +18,12 @@ PASSWORD = "correct-horse-battery-9"
 def accounts():
     User.objects.create_user("a@example.com", "alice", PASSWORD)
     User.objects.create_user("b@example.com", "bob", PASSWORD)
+
+
+@pytest.fixture
+def frozen_clock(monkeypatch):
+    """Freeze the throttle's clock so the "available in N seconds" suffix is stable."""
+    monkeypatch.setattr(login_throttle, "time", types.SimpleNamespace(time=lambda: 1_000_000.0))
 
 
 def attempt(client, email="a@example.com", password="wrong-password-1", ip="10.0.0.1"):
@@ -46,7 +54,7 @@ def test_correct_password_is_refused_while_limited():
     assert "sessionid" not in client.cookies
 
 
-def test_message_does_not_reveal_whether_the_account_exists():
+def test_message_does_not_reveal_whether_the_account_exists(frozen_clock):
     client = Client()
     for _ in range(3):
         attempt(client, email="nobody@example.com")
@@ -99,7 +107,7 @@ def test_failures_over_the_ip_limit_still_count_against_the_account():
     assert "sessionid" not in client.cookies
 
 
-def test_wrong_password_over_the_ip_limit_looks_the_same_for_any_email():
+def test_wrong_password_over_the_ip_limit_looks_the_same_for_any_email(frozen_clock):
     client = Client()
     emails = ["a@example.com", "b@example.com", "c@example.com"]
     for email in emails + emails:
