@@ -19,12 +19,23 @@ class ModelServiceError(exceptions.APIException):
     default_detail = "The model could not complete this test. Please try again."
 
 
+class StorageServiceError(exceptions.APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "File storage is unavailable. Please try again."
+
+
 class ModelBudgetError(exceptions.APIException):
     status_code = status.HTTP_400_BAD_REQUEST
     default_detail = (
         "This test is too long for the model. Shorten the guideline, "
         "or run a new test to start a shorter chat."
     )
+
+
+class InvalidAnswerCard(exceptions.ValidationError):
+    """422: the answer card is missing, breaks the card contract, or belongs to other text."""
+
+    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
 
 
 class Conflict(exceptions.APIException):
@@ -44,7 +55,9 @@ class InvalidCredentials(exceptions.AuthenticationFailed):
 
 
 _CODES = {
+    InvalidAnswerCard: "INVALID_ANSWER_CARD",
     ModelServiceError: "MODEL_UNAVAILABLE",
+    StorageServiceError: "STORAGE_UNAVAILABLE",
     ModelBudgetError: "MODEL_INPUT_TOO_LONG",
     InvalidCredentials: "INVALID_CREDENTIALS",
     PayloadTooLarge: "PAYLOAD_TOO_LARGE",

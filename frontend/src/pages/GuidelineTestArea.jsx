@@ -95,19 +95,10 @@ export function GuidelineTestArea({ markdown, onClose }) {
         <>
           <div className="test-result">
             <h3>Temporary analysis result</h3>
-            <p className="form-notice">Provisional preview · Needs review. The final answer card and decision policy are still being developed.</p>
-            <p>{test.analysis.result.summary}</p>
-            <ul className="test-characteristics">
-              {test.analysis.result.characteristics.map((item, index) => (
-                <li key={index}>
-                  <h4>{item.name} <span className="badge">{item.status}</span></h4>
-                  <p>{item.explanation}</p>
-                  <ul>{item.evidence.map((evidence, i) => <li key={i}>{evidence}</li>)}</ul>
-                  {item.uncertainty_reason && <p className="muted">Uncertainty: {item.uncertainty_reason}</p>}
-                </li>
-              ))}
-            </ul>
-            <p className="muted small">Unsaved candidate · {test.analysis.provenance.schema_version} · {test.analysis.provenance.returned_model}</p>
+            {test.analysis.result.mode === "answer_card"
+              ? <CardResult result={test.analysis.result} />
+              : <ProvisionalResult result={test.analysis.result} />}
+            <p className="muted small">{test.analysis.provenance.guideline ?? "Unsaved candidate"} · {test.analysis.provenance.schema_version} · {test.analysis.provenance.returned_model}</p>
             {markdown !== test.markdown && <p className="form-notice">The draft has changed. Run another test to use your latest edits. This chat uses the tested candidate.</p>}
           </div>
           <div>
@@ -134,11 +125,57 @@ export function GuidelineTestArea({ markdown, onClose }) {
   );
 }
 
+function ProvisionalResult({ result }) {
+  return <>
+    <p className="form-notice">Provisional preview · Needs review. This guideline has no saved answer card yet, so the old test format is used.</p>
+    <p>{result.summary}</p>
+    <ul className="test-characteristics">
+      {result.characteristics.map((item, index) => (
+        <li key={index}>
+          <h4>{item.name} <span className="badge">{item.status}</span></h4>
+          <p>{item.explanation}</p>
+          <ul>{item.evidence.map((evidence, i) => <li key={i}>{evidence}</li>)}</ul>
+          {item.uncertainty_reason && <p className="muted">Uncertainty: {item.uncertainty_reason}</p>}
+        </li>
+      ))}
+    </ul>
+  </>;
+}
+
+const ANSWER_LABELS = { cannot_assess: "Can't assess", not_applicable: "N/A" };
+
+/** One row per answer-card criterion: score, confidence, weight, evidence. No overall verdict. */
+function CardResult({ result }) {
+  const summary = result.photo_summary;
+  return <>
+    <p className="form-notice">Suggestion only. Each guideline is scored on its own, where 100 matches the guideline. Confidence is how sure the model was and is not calibrated yet.</p>
+    {summary && <div className="test-summary">
+      <p>{summary.content_description}</p>
+      <p className="muted">{summary.vibe_and_mood}</p>
+    </div>}
+    <ul className="test-characteristics" aria-label="Guideline scores">
+      {result.answers.map((answer) => (
+        <li key={answer.id}>
+          <h4>
+            {answer.name}{" "}
+            <span className="badge">{ANSWER_LABELS[answer.answer] ?? `${answer.answer} / 100`}</span>
+            {answer.confidence != null && <span className="muted small"> · confidence {Math.round(answer.confidence * 100)}%</span>}
+          </h4>
+          <p className="muted small">{answer.weight} weight{answer.must_pass ? " · must pass" : ""}</p>
+          <p>{answer.evidence}</p>
+        </li>
+      ))}
+    </ul>
+    {result.mood.length > 0 && <p className="muted small">Mood: {result.mood.map((m) => `${m.positive_word} (${m.answer})`).join(", ")}</p>}
+  </>;
+}
+
 function testError(error) {
   if (error.status === 413) return "Choose an image of at most 20 MB.";
   if (error.status === 415) return "Choose a valid JPEG or PNG image.";
   if (error.status === 403) return "Only admins can test guidelines. Reload to check your access.";
   if (error.code === "MODEL_INPUT_TOO_LONG") return error.message;
+  if (error.code === "INVALID_ANSWER_CARD") return "The answer card does not match this guideline. Generate it again.";
   if (error.status === 400) return "The test input was invalid. Check the image and guideline, or run a new test.";
   return "We couldn't complete the test. Please try again.";
 }

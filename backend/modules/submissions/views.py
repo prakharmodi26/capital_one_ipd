@@ -1,17 +1,19 @@
 import io
-from uuid import uuid4
 
 from django.http import FileResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.exceptions import NotFound, UnsupportedMediaType
+from rest_framework.exceptions import NotFound
 from rest_framework.generics import ListAPIView
+from rest_framework.negotiation import DefaultContentNegotiation
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from modules.analysis.serializers import AnalysisRunSerializer
+from modules.submissions import services
+from modules.submissions.models import Submission
 from modules.submissions.serializers import (
     HistoryFilterSerializer,
     SubmissionAcceptedSerializer,
@@ -19,10 +21,7 @@ from modules.submissions.serializers import (
     SubmissionSerializer,
 )
 from shared import stubs
-from shared.api.exceptions import PayloadTooLarge
-
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024
-ALLOWED_TYPES = {"image/jpeg", "image/png"}
+from shared.storage import StoredObjectMissing
 
 
 def find_submission(submission_id):
@@ -45,12 +44,10 @@ class SubmissionListCreateView(ListAPIView):
     def post(self, request):
         data = SubmissionCreateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        upload = data.validated_data["file"]
-        if upload.content_type not in ALLOWED_TYPES:
-            raise UnsupportedMediaType(upload.content_type)
-        if upload.size > MAX_UPLOAD_BYTES:
-            raise PayloadTooLarge()
-        accepted = {"submission_id": uuid4(), "run_id": uuid4(), "status": "queued"}
+        submission, run = services.create_live_submission(
+            upload=data.validated_data["file"], actor=request.user
+        )
+        accepted = {"submission_id": submission.pk, "run_id": run.pk, "status": run.status}
         return Response(
             SubmissionAcceptedSerializer(accepted).data, status=status.HTTP_202_ACCEPTED
         )
@@ -70,11 +67,45 @@ class SubmissionRunsView(ListAPIView):
         return [r for r in stubs.RUNS if r["submission_id"] == sub["id"]]
 
 
+class AnyAcceptNegotiation(DefaultContentNegotiation):
+    """The download answers with the image itself, whatever the client asked for.
+
+    DRF would otherwise refuse `Accept: image/jpeg` with 406 before the view runs,
+    because its renderers only produce JSON. Errors are still sent as JSON.
+    """
+
+    def select_renderer(self, request, renderers, format_suffix=None):
+        return renderers[0], renderers[0].media_type
+
+
 class SubmissionDownloadView(APIView):
-    @extend_schema(responses={(200, "image/png"): OpenApiTypes.BINARY})
+    content_negotiation_class = AnyAcceptNegotiation
+
+    @extend_schema(
+        responses={
+            (200, "image/jpeg"): OpenApiTypes.BINARY,
+            (200, "image/png"): OpenApiTypes.BINARY,
+        }
+    )
     def get(self, request, submission_id):
-        find_submission(submission_id)
-        return FileResponse(io.BytesIO(stubs.PNG_BYTES), content_type="image/png")
+        submission = (
+            Submission.objects.select_related("image_blob").filter(pk=submission_id).first()
+        )
+        if submission is None:
+            # Stub data stays readable until the read endpoints use the database (4.12).
+            find_submission(submission_id)
+            return FileResponse(io.BytesIO(stubs.PNG_BYTES), content_type="image/png")
+        try:
+            stream = services.open_original(submission)
+        except StoredObjectMissing:
+            raise NotFound() from None
+        # Streamed through Django: the browser never sees the bucket or the key.
+        return FileResponse(
+            stream,
+            content_type=submission.image_blob.mime_type,
+            as_attachment=True,
+            filename=submission.original_filename,
+        )
 
 
 class HistoryView(ListAPIView):

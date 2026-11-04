@@ -1,7 +1,7 @@
 """Provider-neutral model boundary. Credentials and SDK objects stay here."""
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from django.conf import settings
@@ -23,6 +23,9 @@ class ModelReply:
     content: str
     requested_model: str
     returned_model: str
+    # With logprobs=True: one {"token", "logprob", "top": [{"token", "logprob"}]} per
+    # output token. Used to read how sure the model was of a score (card analysis).
+    logprob_tokens: list[dict] | None = field(default=None, compare=False)
 
 
 class VisionAdapter(Protocol):
@@ -34,6 +37,7 @@ class VisionAdapter(Protocol):
         name: str = "test_v0",
         max_tokens: int = 2048,
         timeout: float | None = None,
+        logprobs: bool = False,
     ) -> ModelReply: ...
 
 
@@ -46,6 +50,7 @@ class QwenAdapter:
         name: str = "test_v0",
         max_tokens: int = 2048,
         timeout: float | None = None,
+        logprobs: bool = False,
     ) -> ModelReply:
         """One guided-JSON call. `timeout` defaults to QWEN_TIMEOUT_SECONDS.
 
@@ -75,6 +80,7 @@ class QwenAdapter:
                     },
                     temperature=0,
                     max_tokens=max_tokens,
+                    **({"logprobs": True, "top_logprobs": 20} if logprobs else {}),
                 )
         except APIError as exc:
             status_code = exc.status_code if isinstance(exc, APIStatusError) else None
@@ -98,4 +104,24 @@ class QwenAdapter:
                 extra={"model_failure": "incomplete_reply", "finish_reason": finish_reason},
             )
             raise (ModelBudgetExceeded if finish_reason == "length" else ModelUnavailable) from None
-        return ModelReply(reply.choices[0].message.content or "", settings.QWEN_MODEL, reply.model)
+        choice = reply.choices[0]
+        return ModelReply(
+            choice.message.content or "",
+            settings.QWEN_MODEL,
+            reply.model,
+            _logprob_tokens(choice) if logprobs else None,
+        )
+
+
+def _logprob_tokens(choice) -> list[dict] | None:
+    content = getattr(choice.logprobs, "content", None) if choice.logprobs else None
+    if not content:
+        return None
+    return [
+        {
+            "token": t.token,
+            "logprob": t.logprob,
+            "top": [{"token": a.token, "logprob": a.logprob} for a in (t.top_logprobs or [])],
+        }
+        for t in content
+    ]

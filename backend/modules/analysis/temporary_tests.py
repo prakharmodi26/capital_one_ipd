@@ -13,8 +13,16 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import ValidationError as SchemaError
 from rest_framework.exceptions import UnsupportedMediaType, ValidationError
 
+from modules.analysis import card_analysis
 from modules.analysis import provisional_test_contract as contract
-from shared.api.exceptions import ModelBudgetError, ModelServiceError, PayloadTooLarge
+from modules.guidelines import cards
+from modules.guidelines import services as guidelines
+from shared.api.exceptions import (
+    InvalidAnswerCard,
+    ModelBudgetError,
+    ModelServiceError,
+    PayloadTooLarge,
+)
 from shared.vision import ModelBudgetExceeded, ModelUnavailable, VisionAdapter
 
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
@@ -102,8 +110,75 @@ def context_messages(markdown, image_url, instruction):
     ]
 
 
-def analyze(*, actor, markdown, upload, adapter: VisionAdapter):
+def resolve_card(markdown, answer_card):
+    """The card to test with, and where it came from. (None, None) means no card yet.
+
+    A card sent with the request wins. Otherwise the newest saved version whose card
+    was generated from exactly this text is used. The view calls this, because it
+    reads the database (reads only, nothing is written).
+    """
+    if answer_card is not None:
+        card = cards.normalize_card(answer_card)
+        problems = cards.validate_card(card, markdown)
+        if problems:
+            raise InvalidAnswerCard({"answer_card": problems[:20]})
+        return card, "Unsaved candidate"
+    version = guidelines.version_with_card_for(markdown)
+    if version is None:
+        return None, None
+    return cards.normalize_card(version.answer_card), f"Version {version.sequence}"
+
+
+def card_preview(card, source, image_url, adapter):
+    try:
+        answers, mood, reply = card_analysis.answer_card(card, image_url, adapter)
+    except ModelBudgetExceeded:
+        raise ModelBudgetError() from None
+    except ModelUnavailable:
+        raise ModelServiceError() from None
+    except card_analysis.AnswerFailed as exc:
+        logger.warning("Model call failed", extra={"model_failure": "invalid_card_answer"})
+        raise ModelServiceError() from exc
+    try:
+        summary = card_analysis.summarize_photo(image_url, adapter)
+    except (ModelBudgetExceeded, ModelUnavailable, card_analysis.AnswerFailed):
+        summary = None  # the criteria still stand without the summary
+    return {
+        "result": {
+            "mode": "answer_card",
+            "photo_summary": summary,
+            "answers": answers,
+            "mood": mood,
+        },
+        # Each criterion is scored on its own. No overall verdict (ADR 0010).
+        "computed_verdict": None,
+        "provenance": {
+            "guideline": source,
+            "guideline_hash": card["guideline_hash"],
+            "prompt_version": card_analysis.PROMPT_VERSION,
+            "schema_version": card["card_version"],
+            "policy_version": None,
+            "requested_model": reply.requested_model,
+            "returned_model": reply.returned_model,
+        },
+    }
+
+
+def analyze(*, actor, markdown, upload, adapter: VisionAdapter, card=None, card_source=None):
     image_url, image_hash = normalize_image(upload)
+    if card is not None:
+        analysis = card_preview(card, card_source, image_url, adapter)
+        context = signing.dumps(
+            {
+                "actor": str(actor),
+                "image_hash": image_hash,
+                "markdown": markdown,
+                "analysis": analysis,
+            },
+            salt=SALT,
+        )
+        return {"analysis": analysis, "context": context}
+    # No card for this text yet: the provisional test-v0 preview.
     messages = context_messages(markdown, image_url, contract.ANALYZE)
     result, reply = complete(adapter, messages, contract.TestAnalysis)
     analysis = {

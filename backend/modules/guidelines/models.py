@@ -12,6 +12,9 @@ class GuidelineVersion(AppendOnlyModel):
     sequence = models.PositiveIntegerField(unique=True)
     markdown = models.TextField()
     parsed_definition = models.JSONField(null=True, blank=True)
+    # The reviewed answer card saved with this text (modules/guidelines/cards.py).
+    # Null for versions saved before cards existed.
+    answer_card = models.JSONField(null=True, blank=True)
     content_hash = models.CharField(max_length=64)
     contract_version = models.CharField(max_length=32)
     created_by = models.ForeignKey(

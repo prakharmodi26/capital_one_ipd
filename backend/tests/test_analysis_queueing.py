@@ -103,3 +103,14 @@ def test_reconcile_requeues_only_stale_queued_runs_on_their_own_queue(
     sent = {(c.kwargs["args"][0], c.kwargs["queue"]) for c in send.call_args_list}
     assert sent == {(str(stale_live.pk), "live"), (str(stale_bulk.pk), "bulk")}
     assert str(fresh.pk) not in {s[0] for s in sent}
+
+
+def test_a_broker_outage_does_not_fail_the_request(make_run, django_capture_on_commit_callbacks):
+    from kombu.exceptions import OperationalError
+
+    run = make_run(Submission.Source.LIVE)
+    with patch.object(run_analysis, "apply_async", side_effect=OperationalError("refused")):
+        with django_capture_on_commit_callbacks(execute=True):
+            enqueue_run(run)  # must not raise
+    run.refresh_from_db()
+    assert run.status == AnalysisRun.Status.QUEUED  # the sweep resends it later

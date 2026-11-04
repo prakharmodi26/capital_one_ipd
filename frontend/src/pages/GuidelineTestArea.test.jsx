@@ -116,3 +116,37 @@ it("shows a safe model error, permits retry, and retains a failed chat question"
   expect(screen.getByRole("textbox", { name: "Question about the test" })).toHaveValue("Why?");
   expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
 });
+
+it("shows each answer-card criterion with its score and confidence, and no overall verdict", async () => {
+  runGuidelineTest.mockResolvedValue({
+    context: "signed-card-context",
+    analysis: {
+      result: {
+        mode: "answer_card",
+        photo_summary: { content_description: "A person reads by a window.", vibe_and_mood: "Calm and bright." },
+        answers: [
+          { id: "light", name: "Bright natural light", weight: "high", must_pass: true, answer: "75", score: 75, confidence: 0.82, evidence: "Daylight from the left." },
+          { id: "people", name: "Relaxed people", weight: "medium", must_pass: false, answer: "not_applicable", score: null, confidence: null, evidence: "No people." },
+        ],
+        mood: [{ id: "bright_vs_dark", positive_word: "bright", opposite_word: "dark", answer: "present" }],
+      },
+      computed_verdict: null,
+      provenance: { guideline: "Version 3", schema_version: "card-meta-2", returned_model: "fake-qwen" },
+    },
+  });
+  const user = userEvent.setup();
+  render(<Harness />);
+  await run(user);
+  const rows = within(screen.getByRole("list", { name: "Guideline scores" })).getAllByRole("listitem");
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toHaveTextContent("Bright natural light");
+  expect(rows[0]).toHaveTextContent("75 / 100");
+  expect(rows[0]).toHaveTextContent("confidence 82%");
+  expect(rows[0]).toHaveTextContent("high weight · must pass");
+  expect(rows[1]).toHaveTextContent("N/A");
+  expect(rows[1]).not.toHaveTextContent("confidence");
+  expect(screen.getByText("A person reads by a window.")).toBeInTheDocument();
+  expect(screen.getByText(/Suggestion only/)).toBeInTheDocument();
+  expect(screen.queryByText(/Provisional preview/)).not.toBeInTheDocument();
+  expect(screen.getByText(/Version 3 · card-meta-2/)).toBeInTheDocument();
+});
