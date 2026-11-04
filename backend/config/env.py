@@ -34,7 +34,19 @@ class Env(BaseSettings):
 
     # How long a sign-in lasts before the user must sign in again (seconds).
     session_lifetime_seconds: int = 8 * 60 * 60
+
+    # Object storage (MinIO locally). The root user, password and bucket are the same
+    # values infra/docker/compose.yaml uses to start MinIO and create the bucket.
+    storage_backend: Literal["s3", "memory"] = "s3"
+    storage_endpoint_url: str = "http://localhost:9000"
+    storage_region: str = "us-east-1"
+    minio_root_user: str = "minioadmin"
+    minio_root_password: SecretStr = SecretStr("")
+    minio_bucket: str = "brand-images"
+
+    # Off until the editor sends a card with every save (backlog 3.3 and 5.8).
     guideline_require_answer_card: bool = False
+
     qwen_base_url: str = ""
     qwen_api_key: SecretStr = SecretStr("")
     qwen_model: str = ""

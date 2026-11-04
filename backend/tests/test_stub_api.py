@@ -123,10 +123,6 @@ def test_every_read_endpoint_requires_a_session(path):
 # --- submissions and runs ----------------------------------------------
 
 
-def png():
-    return SimpleUploadedFile("p.png", b"\x89PNG\r\n\x1a\n" + b"0" * 32, content_type="image/png")
-
-
 def test_submission_list_shows_mixed_states(user):
     body = user.get(f"{API}/submissions").json()
     statuses = {s["status"] for s in body["data"]}
@@ -142,11 +138,7 @@ def test_submission_detail_and_runs(user):
     assert user.get(f"{API}/submissions/{stubs.MISSING_ID}").status_code == 404
 
 
-def test_upload_returns_202_with_independent_ids(user):
-    response = user.post(f"{API}/submissions", {"file": png()})
-    data = response.json()["data"]
-    assert response.status_code == 202
-    assert data["submission_id"] != data["run_id"] and data["status"] == "queued"
+# Successful uploads are real now (stored in object storage); see tests/test_uploads.py.
 
 
 def test_upload_rejects_non_image_with_415(user):

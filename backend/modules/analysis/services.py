@@ -1,13 +1,17 @@
+import logging
 from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from kombu.exceptions import OperationalError as BrokerUnavailable
 
 from config.celery import BULK_QUEUE, LIVE_QUEUE
 from modules.analysis.models import AnalysisRun
 from modules.analysis.tasks import run_analysis
 from modules.submissions.models import Submission
+
+logger = logging.getLogger(__name__)
 
 
 def queue_for(run: AnalysisRun) -> str:
@@ -23,7 +27,21 @@ def enqueue_run(run: AnalysisRun) -> None:
     """
     queue = queue_for(run)
     run_id = str(run.pk)
-    transaction.on_commit(lambda: run_analysis.apply_async(args=[run_id], queue=queue))
+    transaction.on_commit(lambda: _send(run_id, queue))
+
+
+def _send(run_id: str, queue: str) -> None:
+    """Send the queue message. A broker outage must not fail a request that already saved.
+
+    The run stays `queued` in Postgres, and `requeue_stale_runs` sends it again later.
+    """
+    try:
+        run_analysis.apply_async(args=[run_id], queue=queue)
+    except BrokerUnavailable:
+        logger.warning(
+            "Queue message not sent; the reconcile sweep will resend it",
+            extra={"run_id": run_id, "queue": queue},
+        )
 
 
 def requeue_stale_runs(*, limit: int = 500) -> int:
