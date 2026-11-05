@@ -182,6 +182,28 @@ export function installFakeBackend({
       guidelines = guidelines.map((g) => ({ ...g, is_active: g.id === target.id }));
       return json(200, { data: { ...target, is_active: true } });
     }
+    if (path === "/guidelines/tests" && method === "POST") {
+      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+      if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
+      const card = JSON.parse(init.body.get("answer_card"));
+      if (card.guideline_hash !== guidelineHash(init.body.get("markdown"))) {
+        return error(422, "INVALID_ANSWER_CARD", "The request was invalid.", [{ field: "answer_card", message: "guideline_hash mismatch" }]);
+      }
+      // Scores every criterion of the card it was sent, so tests can see which card was used.
+      return json(200, { data: {
+        context: "signed-test-context",
+        analysis: {
+          result: {
+            mode: "answer_card",
+            photo_summary: { content_description: "A test photo.", vibe_and_mood: "Calm." },
+            answers: card.fields.map((f) => ({ id: f.id, name: f.name, weight: f.weight, must_pass: f.must_pass, answer: "75", score: 75, confidence: null, evidence: "Seen in the photo." })),
+            mood: [],
+          },
+          computed_verdict: null,
+          provenance: { guideline: "Unsaved candidate", schema_version: card.card_version, returned_model: "fake-qwen" },
+        },
+      } });
+    }
     if (path.startsWith("/guidelines/answer-cards")) {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
       if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");

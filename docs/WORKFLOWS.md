@@ -37,8 +37,10 @@ stateDiagram-v2
    raw JSON is shown read-only. Removing a criterion or mood word, and
    generating a new card over an edited one, ask for confirmation. Any edit of
    the guideline text makes the card stale: it must be generated again.
-5. Test requests use the candidate, an uploaded image and a temporary chat without
-   writing ordinary analysis, submission, or chat records.
+5. Test requests use the candidate and its card as shown in the editor, including
+   unsaved card edits, an uploaded image and a temporary chat without writing
+   ordinary analysis, submission, or chat records. Testing is unavailable until
+   the card matches the text and is complete, the same condition as saving.
 6. `Save and use` validates the candidate and its card. It fails without a card,
    with a card that breaks the meta-schema, or with a card generated from
    different text (hash mismatch). It compares the optimistic version.

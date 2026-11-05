@@ -131,13 +131,15 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
   const unchanged = draft === baseMarkdown && (card?.card ?? null) === baseCard;
   const empty = draft.trim() === "";
   const problems = card ? cardProblems(card.card) : [];
+  // Saving and testing both need a card that belongs to this exact text and is filled in.
   const blockedBecause = !card
-    ? "Generate an answer card before saving."
+    ? "Generate an answer card before saving or testing."
     : !sameGuidelineText(card.source, draft)
-      ? "The guideline changed after the card was generated. Generate a new card before saving."
+      ? "The guideline changed after the card was generated. Generate a new card before saving or testing."
       : problems.length > 0
-        ? "Finish the answer card before saving."
+        ? "Finish the answer card before saving or testing."
         : null;
+  const testCard = blockedBecause === null ? card.card : null;
 
   // Lets the page warn before something replaces the editor's text (e.g. a rollback).
   useEffect(() => {
@@ -273,9 +275,9 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
 
       <div className="panel-actions">
         <span className="muted small">
-          {unchanged ? "No changes yet." : (blockedBecause ?? "Unsaved changes. They are lost if you leave this page.")}
+          {blockedBecause ?? (unchanged ? "No changes yet." : "Unsaved changes. They are lost if you leave this page.")}
         </span>
-        <button type="button" ref={testButton} className="button button-ghost" disabled={empty || saving}
+        <button type="button" ref={testButton} className="button button-ghost" disabled={empty || saving || !testCard}
           aria-expanded={testing} onClick={() => setTesting(true)}>Test guideline</button>
         <button type="button" className="button button-ghost" disabled={unchanged || saving} onClick={handleDiscard}>
           Discard changes
@@ -284,7 +286,7 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
           {saving ? "Saving…" : "Save and use"}
         </button>
       </div>
-      {testing && <GuidelineTestArea markdown={draft} onClose={() => {
+      {testing && <GuidelineTestArea markdown={draft} card={testCard} onClose={() => {
         setTesting(false);
         testButton.current?.focus();
       }} />}

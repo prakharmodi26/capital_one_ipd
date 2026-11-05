@@ -3,6 +3,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { runGuidelineTest, sendTestMessage } from "../api/guidelineTests";
+import { makeCard } from "../test/fakeBackend";
 import { GuidelineTestArea } from "./GuidelineTestArea";
 
 vi.mock("../api/guidelineTests", () => ({ runGuidelineTest: vi.fn(), sendTestMessage: vi.fn() }));
@@ -18,13 +19,17 @@ const preview = {
 };
 const image = () => new File(["fake-image"], "scene.png", { type: "image/png" });
 
-function Harness() {
+const CARD = makeCard("Prefer natural light.");
+
+function Harness({ initialCard = CARD }) {
   const [open, setOpen] = useState(true);
   const [draft, setDraft] = useState("Prefer natural light.");
+  const [card, setCard] = useState(initialCard);
   return <>
     <button onClick={() => setOpen(true)}>Open test</button>
     <button onClick={() => setDraft("Prefer warm colors.")}>Edit draft</button>
-    {open && <GuidelineTestArea markdown={draft} onClose={() => setOpen(false)} />}
+    <button onClick={() => setCard({ ...CARD, fields: CARD.fields.slice(1) })}>Edit card</button>
+    {open && <GuidelineTestArea markdown={draft} card={card} onClose={() => setOpen(false)} />}
   </>;
 }
 
@@ -45,10 +50,11 @@ it("tests the unsaved candidate, chats with pinned context, and discards everyth
   render(<Harness />);
   await run(user);
   expect(runGuidelineTest.mock.calls[0][0]).toBe("Prefer natural light.");
+  expect(runGuidelineTest.mock.calls[0][1]).toBe(CARD);
   expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
   expect(screen.getByText(/Provisional preview/)).toHaveTextContent("Needs review");
   await user.click(screen.getByRole("button", { name: "Edit draft" }));
-  expect(screen.getByText(/The draft has changed/)).toBeInTheDocument();
+  expect(screen.getByText(/The draft or its answer card has changed/)).toBeInTheDocument();
   for (const question of ["Why this lighting?", "What could improve?"]) {
     await user.type(screen.getByRole("textbox", { name: "Question about the test" }), question);
     await user.click(screen.getByRole("button", { name: "Send message" }));
@@ -72,7 +78,7 @@ it("aborts an in-flight request on close and ignores late results on reopening",
   render(<Harness />);
   await user.upload(screen.getByLabelText(/Test image/), image());
   await user.click(screen.getByRole("button", { name: "Run test analysis" }));
-  const signal = runGuidelineTest.mock.calls[0][2];
+  const signal = runGuidelineTest.mock.calls[0][3];
   await user.click(screen.getByRole("button", { name: "Close test" }));
   expect(signal.aborted).toBe(true);
   await user.click(screen.getByRole("button", { name: "Open test" }));
@@ -149,4 +155,18 @@ it("shows each answer-card criterion with its score and confidence, and no overa
   expect(screen.getByText(/Suggestion only/)).toBeInTheDocument();
   expect(screen.queryByText(/Provisional preview/)).not.toBeInTheDocument();
   expect(screen.getByText(/Version 3 · card-meta-2/)).toBeInTheDocument();
+});
+it("runs only with an answer card, and says when the tested card has changed", async () => {
+  const user = userEvent.setup();
+  const { unmount } = render(<Harness initialCard={null} />);
+  await user.upload(screen.getByLabelText(/Test image/), image());
+  expect(screen.getByRole("button", { name: "Run test analysis" })).toBeDisabled();
+  expect(screen.getByText(/Tests use the answer card/)).toBeInTheDocument();
+  unmount();
+
+  render(<Harness />);
+  await run(user);
+  expect(screen.queryByText(/has changed/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Edit card" }));
+  expect(screen.getByText(/The draft or its answer card has changed/)).toBeInTheDocument();
 });

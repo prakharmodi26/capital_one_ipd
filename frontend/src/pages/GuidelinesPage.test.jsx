@@ -35,7 +35,7 @@ function lastSave(fetchMock) {
   return JSON.parse(call[1].body);
 }
 
-const SAVE_DISABLED_STALE = "The guideline changed after the card was generated. Generate a new card before saving.";
+const SAVE_DISABLED_STALE = "The guideline changed after the card was generated. Generate a new card before saving or testing.";
 
 // Generation finishes in milliseconds in tests instead of minutes.
 beforeEach(() => {
@@ -106,7 +106,7 @@ describe("as an admin", () => {
     expect(screen.getByText("No versions saved yet.")).toBeInTheDocument();
 
     await user.type(editor, "# First rules");
-    expect(screen.getByText("Generate an answer card before saving.")).toBeInTheDocument();
+    expect(screen.getByText("Generate an answer card before saving or testing.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
     await generateCard(user);
     await user.click(screen.getByRole("button", { name: "Save and use" }));
@@ -413,6 +413,48 @@ describe("answer card", () => {
     await user.click(screen.getByRole("button", { name: "Generate a new card" }));
     expect(screen.queryByRole("alertdialog", { name: "Replace answer card" })).not.toBeInTheDocument();
     await waitFor(() => expect(generations()).toBe(2));
+  });
+
+  it("tests with the card in the editor, including unsaved edits", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const name = await within(await screen.findByRole("table", { name: "Criteria" })).findByLabelText("Criterion 1 name");
+    await user.clear(name);
+    await user.type(name, "Soft daylight");
+    await user.click(screen.getByRole("button", { name: "Test guideline" }));
+    await user.upload(screen.getByLabelText(/Test image/), new File(["fake-image"], "scene.png", { type: "image/png" }));
+    await user.click(screen.getByRole("button", { name: "Run test analysis" }));
+
+    const scores = await screen.findByRole("list", { name: "Guideline scores" });
+    expect(scores).toHaveTextContent("Soft daylight");
+    expect(scores).not.toHaveTextContent("Bright natural light");
+  });
+
+  it("disables Test guideline until the card is up to date and finished", async () => {
+    installFakeBackend({ signedInAs: "admin", guidelineVersions: [noCard] });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    const test = screen.getByRole("button", { name: "Test guideline" });
+    expect(test).toBeDisabled();
+    expect(screen.getByText("Generate an answer card before saving or testing.")).toBeInTheDocument();
+
+    await generateCard(user);
+    expect(test).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Add criterion" }));
+    expect(test).toBeDisabled();
+    expect(screen.getByText("Finish the answer card before saving or testing.")).toBeInTheDocument();
+    await user.click(within(criteria()).getByRole("button", { name: "Remove criterion 3" }));
+    await user.click(within(criteria()).getByRole("button", { name: "Confirm remove criterion 3" }));
+    expect(test).toBeEnabled();
+
+    await user.type(editor, "Avoid harsh shadows.");
+    expect(test).toBeDisabled();
+    expect(screen.getByText(SAVE_DISABLED_STALE)).toBeInTheDocument();
   });
 
   it("shows the card as read-only JSON that follows the form", async () => {

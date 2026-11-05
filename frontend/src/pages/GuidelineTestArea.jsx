@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { runGuidelineTest, sendTestMessage } from "../api/guidelineTests";
 
-export function GuidelineTestArea({ markdown, onClose }) {
+/**
+ * Try the unsaved guideline on one photo. `card` is the editor's answer card, or null while it
+ * is missing, out of date or unfinished; tests only run with a card, so they score exactly what
+ * would be saved.
+ */
+export function GuidelineTestArea({ markdown, card, onClose }) {
   const [file, setFile] = useState(null);
   const [test, setTest] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -35,8 +40,8 @@ export function GuidelineTestArea({ markdown, onClose }) {
     const controller = new AbortController();
     request.current = controller;
     try {
-      const result = await runGuidelineTest(markdown, file, controller.signal);
-      if (!controller.signal.aborted) setTest({ ...result, markdown, file });
+      const result = await runGuidelineTest(markdown, card, file, controller.signal);
+      if (!controller.signal.aborted) setTest({ ...result, markdown, card, file });
     } catch (err) {
       if (!controller.signal.aborted) setError(testError(err));
     } finally {
@@ -85,10 +90,11 @@ export function GuidelineTestArea({ markdown, onClose }) {
       </label>
       <div>
         <button type="button" className="button button-primary" onClick={analyze}
-          disabled={pending || !file || file.size > 20 * 1024 * 1024 || !markdown.trim()}>
+          disabled={pending || !file || file.size > 20 * 1024 * 1024 || !markdown.trim() || !card}>
           {pending && !test ? "Analyzing…" : "Run test analysis"}
         </button>
       </div>
+      {!card && <p className="form-notice">Tests use the answer card. Generate an up-to-date card and finish it to run a test.</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {pending && <p className="muted" role="status">{test ? "Preparing reply…" : "Analyzing the candidate guideline…"}</p>}
       {test && (
@@ -99,7 +105,7 @@ export function GuidelineTestArea({ markdown, onClose }) {
               ? <CardResult result={test.analysis.result} />
               : <ProvisionalResult result={test.analysis.result} />}
             <p className="muted small">{test.analysis.provenance.guideline ?? "Unsaved candidate"} · {test.analysis.provenance.schema_version} · {test.analysis.provenance.returned_model}</p>
-            {markdown !== test.markdown && <p className="form-notice">The draft has changed. Run another test to use your latest edits. This chat uses the tested candidate.</p>}
+            {(markdown !== test.markdown || card !== test.card) && <p className="form-notice">The draft or its answer card has changed. Run another test to use your latest edits. This chat uses the tested candidate.</p>}
           </div>
           <div>
             <h3>Temporary test chat</h3>
