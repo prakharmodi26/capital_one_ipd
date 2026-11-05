@@ -109,8 +109,17 @@ def test_callers_that_check_the_reply_themselves_get_it_back_unfiltered(monkeypa
 def test_a_missing_request_id_reads_as_empty(monkeypatch):
     reply = reply_with()
     reply._request_id = None
+    reply.id = None
     install(monkeypatch, create=lambda **kw: reply)
     assert QwenAdapter().complete([], {}).request_id == ""
+
+
+def test_without_a_request_id_header_the_completion_id_names_the_call(monkeypatch):
+    reply = reply_with()  # vLLM sends no x-request-id header; its body carries the id
+    reply._request_id = None
+    reply.id = "chatcmpl-abc123"
+    install(monkeypatch, create=lambda **kw: reply)
+    assert QwenAdapter().complete([], {}).request_id == "chatcmpl-abc123"
 
 
 def test_logprobs_are_only_requested_when_asked_for(monkeypatch):

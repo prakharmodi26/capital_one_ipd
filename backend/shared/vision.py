@@ -125,8 +125,7 @@ class QwenAdapter:
             raise failure from None
         choice = reply.choices[0] if reply.choices else None
         finish_reason = choice.finish_reason if choice else None
-        request_id = getattr(reply, "_request_id", None)
-        request_id = request_id if isinstance(request_id, str) else ""
+        request_id = _request_id(reply)
         if finish_reason != "stop" and require_stop:
             logger.warning(
                 "Model call failed",
@@ -188,6 +187,15 @@ def _classify(exc: APIError) -> ModelUnavailable | ModelBudgetExceeded:
             return ModelBudgetExceeded()
         return ModelUnavailable("http", exc.status_code, request_id)
     return ModelUnavailable("other", request_id=request_id)
+
+
+def _request_id(reply) -> str:
+    """The server's id for this call: the response header when the SDK saw one (OpenAI),
+    otherwise the completion id in the body (vLLM)."""
+    for candidate in (getattr(reply, "_request_id", None), getattr(reply, "id", None)):
+        if isinstance(candidate, str) and candidate:
+            return candidate
+    return ""
 
 
 def _logprob_tokens(choice) -> list[dict] | None:
