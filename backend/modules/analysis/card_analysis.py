@@ -12,15 +12,20 @@ the score token. It is raw and uncalibrated: show it, do not decide with it.
 import json
 import logging
 import math
+import re
+import unicodedata
+from dataclasses import dataclass
 
+from django.conf import settings
 from jsonschema import Draft202012Validator
 
 from modules.guidelines import cards
-from shared.vision import VisionAdapter
+from shared.vision import ModelReply, VisionAdapter
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "card-answer-1"
+# Bump when any prompt below, or a call's token budget, changes.
+PROMPT_VERSION = "card-answer-2"
 
 SYSTEM = (
     "You describe what is visible in one photograph and answer one question about it at a "
@@ -51,12 +56,30 @@ SUMMARY_PROMPT = (
     "wear, never by age, gender, ethnicity, relationships or other protected traits."
 )
 
+# Added to the summary prompt only when the uploader gave context or instructions.
+RESPONSE_PROMPT = (
+    " Finally write response_to_user: a short reply (1 to 4 sentences) addressed to the person "
+    "who uploaded the photo, answering their context, instructions or questions as far as the "
+    "image allows, for example 'You asked whether this works for a live event: ...'. If they "
+    "gave only background, acknowledge how it affects what you see. Answer only from what is "
+    "visible in the photo, and say so plainly when the image cannot answer something. Never "
+    "say whether the photo passes, fails or complies with any guideline or brand rule."
+)
+
 MAX_CONTEXT_CHARS = 2000
 EVIDENCE = {"type": "string", "maxLength": 600}
+CARD_BASE_TOKENS = 500
+CARD_TOKENS_PER_CRITERION = 200
+SUMMARY_TOKENS = 700
+SUMMARY_WITH_RESPONSE_TOKENS = 950
 
 
 class AnswerFailed(Exception):
     """The model reply did not match the schema. Safe to log, never shown to users."""
+
+
+class AnswerCutOff(AnswerFailed):
+    """The reply stopped at the output limit, so it is incomplete."""
 
 
 def score_schema(field_ids: list[str]) -> dict:
@@ -93,9 +116,14 @@ def criterion_block(field: dict) -> str:
     )
 
 
-def context_text(user_context: str) -> str:
+def clean_context(user_context: str | None) -> str:
+    """The uploader's text as the model sees it: delimiter look-alikes removed, trimmed, capped."""
     text = (user_context or "").replace("<<<", "").replace(">>>", "").strip()
-    text = text[:MAX_CONTEXT_CHARS]
+    return text[:MAX_CONTEXT_CHARS]
+
+
+def context_text(user_context: str) -> str:
+    text = clean_context(user_context)
     if not text:
         return ""
     return (
@@ -113,11 +141,47 @@ def _content(prompt: str, image_url: str) -> list[dict]:
     ]
 
 
-def _parse(content: str, schema: dict) -> dict:
+def _no_duplicate_keys(pairs):
+    keys = [key for key, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ValueError("duplicate key")
+    return dict(pairs)
+
+
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+
+
+def clean_text(value: str) -> str:
+    """Model-written text: normalized, control characters removed, spaces collapsed."""
+    text = _CONTROL.sub("", unicodedata.normalize("NFC", value))
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _sanitize(value):
+    if isinstance(value, str):
+        return clean_text(value)
+    if isinstance(value, list):
+        return [_sanitize(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _sanitize(item) for key, item in value.items()}
+    return value
+
+
+def _parse(reply: ModelReply, schema: dict) -> dict:
+    """Check one reply: a normal stop, JSON with no repeated key, and the full schema.
+
+    Strings are sanitized before the schema runs, so a reply that is only blanks or control
+    characters fails the checks instead of saving an empty answer.
+    """
+    if reply.finish_reason == "length":
+        raise AnswerCutOff("model output was cut off")
+    if reply.finish_reason != "stop":
+        raise AnswerFailed("model output did not stop normally")
     try:
-        data = json.loads(content)
-    except json.JSONDecodeError:
+        data = json.loads(reply.content, object_pairs_hook=_no_duplicate_keys)
+    except ValueError:  # includes json.JSONDecodeError and a repeated key
         raise AnswerFailed("model output was not valid JSON") from None
+    data = _sanitize(data)
     errors = list(Draft202012Validator(schema).iter_errors(data))
     if errors:
         raise AnswerFailed(f"model output broke the schema ({len(errors)} errors)")
@@ -184,23 +248,50 @@ def score_probabilities(tokens, key_marker, candidates) -> dict | None:
     return {"answer": chosen, "probability": round(prob, 4), "distribution": distribution}
 
 
-def answer_card(card: dict, image_url: str, adapter: VisionAdapter, *, user_context=""):
-    """One call answers every criterion and the mood words.
+@dataclass(frozen=True)
+class CallRequest:
+    """Everything one guided-JSON model call needs, built from the card and the photo."""
 
-    Returns (answers, mood, reply). `answers` keeps the card's order; each item has the
-    criterion's id, name, weight and must_pass, then answer, score (None for
-    cannot_assess / not_applicable), confidence (0 to 1 or None) and evidence.
-    """
-    fields = card["fields"]
-    schema = {
+    messages: list[dict]
+    schema: dict
+    name: str
+    max_tokens: int
+    logprobs: bool = False
+
+    def send(self, adapter: VisionAdapter, **options) -> ModelReply:
+        return adapter.complete(
+            self.messages,
+            self.schema,
+            name=self.name,
+            max_tokens=self.max_tokens,
+            logprobs=self.logprobs,
+            **options,
+        )
+
+
+def card_budget(criteria: int) -> int:
+    """Output tokens for the card call, capped by the model's output limit setting."""
+    return min(
+        settings.VISION_MODEL_MAX_OUTPUT_TOKENS,
+        CARD_BASE_TOKENS + CARD_TOKENS_PER_CRITERION * criteria,
+    )
+
+
+def card_schema(card: dict) -> dict:
+    return {
         "type": "object",
         "properties": {
-            "fields": score_schema([f["id"] for f in fields]),
+            "fields": score_schema([f["id"] for f in card["fields"]]),
             "mood": mood_schema(card["mood_axes"]),
         },
         "required": ["fields", "mood"],
         "additionalProperties": False,
     }
+
+
+def card_request(card: dict, image_url: str, *, user_context="") -> CallRequest:
+    """The call that answers every criterion and the mood words."""
+    fields = card["fields"]
     blocks = "\n\n".join(f"[{f['id']}]\n{criterion_block(f)}" for f in fields)
     mood = "\n".join(
         f"- {a['id']}: {a['positive_word']} (present) vs {a['opposite_word']}"
@@ -210,19 +301,29 @@ def answer_card(card: dict, image_url: str, adapter: VisionAdapter, *, user_cont
         f"{context_text(user_context)}Answer every criterion below. {SCORE_RULES}\n\n{blocks}"
         f"\n\nMood words: answer present, absent or cannot_tell for each.\n{mood}"
     )
-    reply = adapter.complete(
-        [
+    return CallRequest(
+        messages=[
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": _content(prompt, image_url)},
         ],
-        schema,
+        schema=card_schema(card),
         name="full_card",
-        max_tokens=500 + 200 * len(fields),
-        logprobs=True,
+        max_tokens=card_budget(len(fields)),
+        logprobs=settings.VISION_MODEL_REQUEST_LOGPROBS,
     )
-    data = _parse(reply.content, schema)
+
+
+def read_card_reply(card: dict, reply: ModelReply) -> tuple[list[dict], list[dict]]:
+    """Check the card call's reply and turn it into (answers, mood). Raises AnswerFailed.
+
+    `answers` keeps the card's order; each item has the criterion's id, name, weight and
+    must_pass (read from the card, never from the model), then answer, score (None for
+    cannot_assess / not_applicable), confidence (0 to 1 or None), the probability of every
+    score and the evidence.
+    """
+    data = _parse(reply, card_schema(card))
     answers = []
-    for f in fields:
+    for f in card["fields"]:
         parsed = data["fields"][f["id"]]
         probs = score_probabilities(reply.logprob_tokens, f'"{f["id"]}"', cards.SCORE5_ANSWERS)
         # Trust the alignment only when it found the same answer the JSON holds.
@@ -250,22 +351,40 @@ def answer_card(card: dict, image_url: str, adapter: VisionAdapter, *, user_cont
         }
         for a in card["mood_axes"]
     ]
-    return answers, mood_answers, reply
+    return answers, mood_answers
+
+
+def summary_request(image_url: str, *, user_context="") -> CallRequest:
+    """The call that writes the photo summary, plus `response_to_user` when context was given."""
+    with_response = bool(clean_context(user_context))
+    prompt = SUMMARY_PROMPT + (RESPONSE_PROMPT if with_response else "")
+    return CallRequest(
+        messages=[
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": _content(context_text(user_context) + prompt, image_url)},
+        ],
+        schema=cards.summary_schema(with_response),
+        name="photo_summary",
+        max_tokens=SUMMARY_WITH_RESPONSE_TOKENS if with_response else SUMMARY_TOKENS,
+    )
+
+
+def read_summary_reply(request: CallRequest, reply: ModelReply) -> dict:
+    """Check the summary call's reply against the schema it was asked for."""
+    return _parse(reply, request.schema)
+
+
+def answer_card(card: dict, image_url: str, adapter: VisionAdapter, *, user_context=""):
+    """One call answers every criterion and the mood words (guideline test, no retries).
+
+    Returns (answers, mood, reply).
+    """
+    reply = card_request(card, image_url, user_context=user_context).send(adapter)
+    answers, mood = read_card_reply(card, reply)
+    return answers, mood, reply
 
 
 def summarize_photo(image_url: str, adapter: VisionAdapter, *, user_context="") -> dict:
     """The fixed photo summary block, filled by its own call."""
-    schema = cards.summary_schema(False)
-    reply = adapter.complete(
-        [
-            {"role": "system", "content": SYSTEM},
-            {
-                "role": "user",
-                "content": _content(context_text(user_context) + SUMMARY_PROMPT, image_url),
-            },
-        ],
-        schema,
-        name="photo_summary",
-        max_tokens=700,
-    )
-    return _parse(reply.content, schema)
+    request = summary_request(image_url, user_context=user_context)
+    return read_summary_reply(request, request.send(adapter))

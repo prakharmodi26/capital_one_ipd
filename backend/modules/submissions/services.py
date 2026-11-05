@@ -4,11 +4,15 @@ import logging
 from pathlib import Path
 
 from django.db import transaction
+from rest_framework.exceptions import UnsupportedMediaType
 
+from modules.analysis.card_analysis import MAX_CONTEXT_CHARS
 from modules.analysis.models import AnalysisRun
 from modules.analysis.services import enqueue_run
 from modules.guidelines.models import ActiveGuideline
+from modules.submissions import derivatives
 from modules.submissions.models import ImageBlob, Submission
+from shared import image_prep
 from shared.api.exceptions import Conflict, StorageServiceError
 from shared.images import read_validated_image
 from shared.storage import StorageUnavailable, StoredObjectMissing, get_storage
@@ -42,18 +46,27 @@ def store_original(image) -> ImageBlob:
     )
 
 
-def create_live_submission(*, upload, actor) -> tuple[Submission, AnalysisRun]:
+def create_live_submission(*, upload, actor, context="") -> tuple[Submission, AnalysisRun]:
     """Validate, store, then create the submission and a queued run in one transaction.
 
-    The run is pinned to the guideline that is active right now. Storage happens
-    before the transaction: if the database write fails afterwards, the stored
-    object is reused by the next upload of the same bytes.
+    The run is pinned to the guideline that is active right now, and keeps the uploader's
+    optional context. Storage happens before the transaction: if the database write fails
+    afterwards, the stored objects are reused by the next upload of the same bytes.
     """
+    if len(context) > MAX_CONTEXT_CHARS:
+        raise ValueError("context is too long")  # the serializer refuses this first
     image = read_validated_image(upload)
     pointer = ActiveGuideline.objects.select_related("guideline_version").filter(pk=1).first()
     if pointer is None:
         raise Conflict("NO_ACTIVE_GUIDELINE", "Save a brand guideline before uploading photos.")
+    if not pointer.guideline_version.answer_card:
+        raise Conflict(
+            "NO_ANSWER_CARD",
+            "The active guideline has no answer card. Save it again with a card before "
+            "uploading photos.",
+        )
     blob = store_original(image)
+    ensure_derivatives(blob, image.data)
     with transaction.atomic():
         submission = Submission.objects.create(
             source=Submission.Source.LIVE,
@@ -62,7 +75,9 @@ def create_live_submission(*, upload, actor) -> tuple[Submission, AnalysisRun]:
             uploaded_by=actor,
         )
         run = AnalysisRun.objects.create(
-            submission=submission, guideline_version=pointer.guideline_version
+            submission=submission,
+            guideline_version=pointer.guideline_version,
+            context=context,
         )
         enqueue_run(run)  # sent after commit, so the worker always finds the row
     logger.info(
@@ -70,6 +85,22 @@ def create_live_submission(*, upload, actor) -> tuple[Submission, AnalysisRun]:
         extra={"submission_id": str(submission.pk), "run_id": str(run.pk)},
     )
     return submission, run
+
+
+def ensure_derivatives(blob: ImageBlob, original: bytes) -> None:
+    """Make the model copy and the thumbnail at upload, unless this image already has them."""
+    if (
+        derivatives.model_copy_name() in blob.derived_keys
+        and derivatives.thumbnail_name() in blob.derived_keys
+    ):
+        return
+    try:
+        prepared = image_prep.prepare(original)
+        derivatives.store_derivatives(blob, prepared)
+    except image_prep.ImageRejected:
+        raise UnsupportedMediaType("image/*", "Choose a valid JPEG or PNG image.") from None
+    except StorageUnavailable:
+        raise StorageServiceError() from None
 
 
 def open_original(submission: Submission):

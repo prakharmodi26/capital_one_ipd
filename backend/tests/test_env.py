@@ -31,3 +31,87 @@ def test_invalid_value_is_never_echoed(monkeypatch, capsys):
     err = capsys.readouterr().err
     assert "POSTGRES_PORT" in err
     assert "super-secret-value" not in err
+
+
+def test_the_model_and_pipeline_settings_default_to_todays_values():
+    env = load_env()
+    assert (env.vision_model_base_url, env.vision_model_name) == ("", "")
+    assert (
+        env.vision_model_timeout_seconds == 120 and env.vision_model_compile_timeout_seconds == 600
+    )
+    assert env.vision_model_worker_timeout_seconds == 180
+    assert env.vision_model_max_output_tokens == 8192
+    assert env.vision_model_request_logprobs is True
+    assert env.vision_model_image_max_side == 1024 and env.vision_model_image_jpeg_quality == 92
+    assert env.analysis_max_tries == 3 and env.analysis_retry_waits_seconds == "10,30"
+    assert env.analysis_retry_jitter_seconds == 3
+    assert env.analysis_claim_margin_seconds == 90 and env.analysis_unclaimed_resend_seconds == 300
+    assert env.analysis_scheduler_tick_seconds == 2
+    assert env.model_down_failure_threshold == 5 and env.model_probe_interval_seconds == 10
+
+
+def test_the_model_settings_are_read_from_vision_model_variables(monkeypatch):
+    monkeypatch.setenv("VISION_MODEL_BASE_URL", "https://model.invalid/v1")
+    monkeypatch.setenv("VISION_MODEL_API_KEY", "key")
+    monkeypatch.setenv("VISION_MODEL_NAME", "some-model")
+    env = load_env()
+    assert env.vision_model_base_url == "https://model.invalid/v1"
+    assert env.vision_model_api_key.get_secret_value() == "key"
+    assert env.vision_model_name == "some-model"
+
+
+def test_the_old_qwen_variables_are_ignored(monkeypatch):
+    monkeypatch.setenv("QWEN_BASE_URL", "https://old.invalid/v1")
+    monkeypatch.setenv("QWEN_MODEL", "old")
+    env = load_env()
+    assert env.vision_model_base_url == "" and env.vision_model_name == ""
+
+
+def test_the_answer_card_switch_no_longer_exists(monkeypatch):
+    monkeypatch.setenv("GUIDELINE_REQUIRE_ANSWER_CARD", "false")
+    assert not hasattr(load_env(), "guideline_require_answer_card")
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("VISION_MODEL_TIMEOUT_SECONDS", "121"),  # the guideline test stays within 120 s
+        ("VISION_MODEL_WORKER_TIMEOUT_SECONDS", "0"),
+        ("VISION_MODEL_MAX_OUTPUT_TOKENS", "10"),
+        ("VISION_MODEL_IMAGE_MAX_SIDE", "100"),
+        ("VISION_MODEL_IMAGE_JPEG_QUALITY", "101"),
+        ("VISION_MODEL_REQUEST_LOGPROBS", "maybe"),
+        ("ANALYSIS_MAX_TRIES", "0"),
+        ("ANALYSIS_RETRY_WAITS_SECONDS", "ten,thirty"),
+        ("ANALYSIS_RETRY_WAITS_SECONDS", "10,-5"),
+        ("ANALYSIS_RETRY_WAITS_SECONDS", ""),
+        ("ANALYSIS_RETRY_JITTER_SECONDS", "-1"),
+        ("ANALYSIS_SCHEDULER_TICK_SECONDS", "0"),
+        ("MODEL_DOWN_FAILURE_THRESHOLD", "0"),
+        ("MODEL_PROBE_INTERVAL_SECONDS", "0"),
+    ],
+)
+def test_bad_pipeline_values_stop_startup_and_name_the_variable(monkeypatch, capsys, name, value):
+    monkeypatch.setenv(name, value)
+    with pytest.raises(SystemExit):
+        load_env()
+    err = capsys.readouterr().err
+    assert name in err
+
+
+def test_the_worker_timeout_is_separate_from_the_guideline_test_timeout(monkeypatch):
+    monkeypatch.setenv("VISION_MODEL_TIMEOUT_SECONDS", "60")
+    monkeypatch.setenv("VISION_MODEL_WORKER_TIMEOUT_SECONDS", "300")
+    env = load_env()
+    assert (env.vision_model_timeout_seconds, env.vision_model_worker_timeout_seconds) == (60, 300)
+
+
+def test_the_claim_outlives_a_model_call_and_the_broker_outlives_the_claim(settings):
+    assert settings.ANALYSIS_CLAIM_TTL_SECONDS == (
+        int(settings.VISION_MODEL_WORKER_TIMEOUT_SECONDS) + settings.ANALYSIS_CLAIM_MARGIN_SECONDS
+    )
+    visibility = settings.CELERY_BROKER_TRANSPORT_OPTIONS["visibility_timeout"]
+    assert visibility > settings.ANALYSIS_CLAIM_TTL_SECONDS
+    assert visibility > settings.VISION_MODEL_COMPILE_TIMEOUT_SECONDS
+    assert settings.ANALYSIS_RETRY_WAITS_SECONDS == [10.0, 30.0]
+    assert not hasattr(settings, "CELERY_BEAT_SCHEDULE")

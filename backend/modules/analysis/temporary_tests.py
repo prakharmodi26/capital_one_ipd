@@ -1,6 +1,5 @@
 """Stateless previews: no ORM, storage, queue, cache or session writes."""
 
-import base64
 import hashlib
 import io
 import json
@@ -9,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 from django.core import signing
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 from pydantic import ValidationError as SchemaError
 from rest_framework.exceptions import UnsupportedMediaType, ValidationError
 
@@ -17,6 +16,7 @@ from modules.analysis import card_analysis
 from modules.analysis import provisional_test_contract as contract
 from modules.guidelines import cards
 from modules.guidelines import services as guidelines
+from shared import image_prep
 from shared.api.exceptions import (
     Conflict,
     InvalidAnswerCard,
@@ -59,28 +59,19 @@ def normalize_image(upload) -> tuple[str, str]:
             if image.width < 1 or image.height < 1:
                 raise ValueError
             image.verify()
-        with Image.open(io.BytesIO(raw)) as image:
-            image.load()
-            oriented = ImageOps.exif_transpose(image)
-            if oriented.mode.startswith("I"):
-                oriented = oriented.point(lambda v: v / 256).convert("L")
-            rgba = oriented.convert("RGBA")
-            rgba.thumbnail((2048, 2048))
-            normalized = Image.new("RGB", rgba.size, "white")
-            normalized.paste(rgba, mask=rgba)
-            output = io.BytesIO()
-            normalized.save(output, format="JPEG")
+        # The same preparation the analysis worker uses, so both see the same pixels.
+        url = image_prep.prepare(raw).data_url()
     except (
         UnidentifiedImageError,
         OSError,
         ValueError,
         SyntaxError,
         Image.DecompressionBombError,
+        image_prep.ImageRejected,
     ):
         raise UnsupportedMediaType(
             upload.content_type, "Choose a valid JPEG or PNG image."
         ) from None
-    url = "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii")
     return url, hashlib.sha256(raw).hexdigest()
 
 

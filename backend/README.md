@@ -36,13 +36,31 @@ The official `minio/minio` and `minio/mc` images were removed from Docker Hub in
 
 Live and bulk analysis share one pipeline on two queues (`live` and `bulk`, the
 batch queue). Run a dedicated live worker so a quick job never waits behind a
-batch:
+batch, and the scheduling process that sends retries, recovers crashed workers and
+watches the model:
 
 ```bash
 uv run celery -A config worker -Q live -n live@%h --concurrency 2
-uv run celery -A config worker -Q bulk,live -n bulk@%h --concurrency 4
-uv run celery -A config beat    # periodic sweep that re-sends lost queued runs
+uv run celery -A config worker -Q bulk,live -n bulk@%h --concurrency 6
+uv run python manage.py run_scheduler
 ```
+
+The concurrency numbers are the defaults for the current model server (at most 16
+model calls at once, 2 + 6 photos with two calls each). Change them to match
+another model. Postgres holds every run and decides; Redis only carries run ids.
+
+- **Workers** claim a run atomically, read the photo, make the two model calls
+  (card and summary) in parallel, check both replies and save the result. Only the
+  claim holder can save.
+- **`run_scheduler`** ticks every `ANALYSIS_SCHEDULER_TICK_SECONDS`. It sends new
+  runs the API could not send, retries whose wait is over and runs sent but never
+  claimed, and it recovers a run whose worker died (its claim expired). It keeps
+  the model's health: after `MODEL_DOWN_FAILURE_THRESHOLD` outage-type failures in
+  a row it stops sending batch photos and probes the model until it answers. It is
+  safe to run twice, and the API still sends new live uploads itself, so live work
+  continues without it. It replaces Celery beat. Use `--once` for a single tick.
+- Every model-dependent value and limit is a setting. See `VISION_MODEL_*`,
+  `ANALYSIS_*` and `MODEL_*` in `backend/.env.example`.
 
 On Windows, Celery's default pool does not work. Add `--pool=solo` (one task at
 a time per worker process) for local development.

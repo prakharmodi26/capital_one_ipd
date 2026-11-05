@@ -36,12 +36,30 @@ STORAGE_REGION = env.storage_region
 STORAGE_ACCESS_KEY = env.minio_root_user
 STORAGE_SECRET_KEY = env.minio_root_password
 STORAGE_BUCKET = env.minio_bucket
-GUIDELINE_REQUIRE_ANSWER_CARD = env.guideline_require_answer_card
-QWEN_BASE_URL = env.qwen_base_url
-QWEN_API_KEY = env.qwen_api_key
-QWEN_MODEL = env.qwen_model
-QWEN_TIMEOUT_SECONDS = env.qwen_timeout_seconds
-QWEN_COMPILE_TIMEOUT_SECONDS = env.qwen_compile_timeout_seconds
+VISION_MODEL_BASE_URL = env.vision_model_base_url
+VISION_MODEL_API_KEY = env.vision_model_api_key
+VISION_MODEL_NAME = env.vision_model_name
+VISION_MODEL_TIMEOUT_SECONDS = env.vision_model_timeout_seconds
+VISION_MODEL_COMPILE_TIMEOUT_SECONDS = env.vision_model_compile_timeout_seconds
+VISION_MODEL_WORKER_TIMEOUT_SECONDS = env.vision_model_worker_timeout_seconds
+VISION_MODEL_MAX_OUTPUT_TOKENS = env.vision_model_max_output_tokens
+VISION_MODEL_REQUEST_LOGPROBS = env.vision_model_request_logprobs
+VISION_MODEL_IMAGE_MAX_SIDE = env.vision_model_image_max_side
+VISION_MODEL_IMAGE_JPEG_QUALITY = env.vision_model_image_jpeg_quality
+
+ANALYSIS_MAX_TRIES = env.analysis_max_tries
+ANALYSIS_RETRY_WAITS_SECONDS = [float(w) for w in env.analysis_retry_waits_seconds.split(",")]
+ANALYSIS_RETRY_JITTER_SECONDS = env.analysis_retry_jitter_seconds
+ANALYSIS_CLAIM_MARGIN_SECONDS = env.analysis_claim_margin_seconds
+ANALYSIS_UNCLAIMED_RESEND_SECONDS = env.analysis_unclaimed_resend_seconds
+ANALYSIS_SCHEDULER_TICK_SECONDS = env.analysis_scheduler_tick_seconds
+MODEL_DOWN_FAILURE_THRESHOLD = env.model_down_failure_threshold
+MODEL_PROBE_INTERVAL_SECONDS = env.model_probe_interval_seconds
+# A worker holds a run for at most one model call plus preparation and slack. After that
+# the scheduler treats the worker as crashed and recovers the run.
+ANALYSIS_CLAIM_TTL_SECONDS = (
+    int(VISION_MODEL_WORKER_TIMEOUT_SECONDS) + ANALYSIS_CLAIM_MARGIN_SECONDS
+)
 
 
 # Application definition
@@ -210,17 +228,15 @@ CELERY_TASK_TRACK_STARTED = False
 CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
-CELERY_BEAT_SCHEDULE = {
-    "reconcile-queued-runs": {
-        "task": "analysis.reconcile_queued_runs",
-        "schedule": 60.0,
-        "options": {"queue": "bulk"},
-    },
+# The broker hands an unacknowledged message to another worker after this long. It must
+# stay above the longest task (a claimed run, or an answer-card compile) so a message is
+# never redelivered while its worker is still busy. The scheduling process, not the broker,
+# recovers a crashed worker's run.
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    "visibility_timeout": int(
+        max(ANALYSIS_CLAIM_TTL_SECONDS, VISION_MODEL_COMPILE_TIMEOUT_SECONDS) + 300
+    )
 }
-
-# A run still `queued` this long after creation is assumed lost from the broker
-# and sent again. Keep it above the normal wait of a large bulk backlog.
-ANALYSIS_RECONCILE_AFTER_SECONDS = 900
 
 # Shared by every API process, so sign-in failure counts add up across them.
 # Transient only: losing it resets the counters, nothing durable lives here.
