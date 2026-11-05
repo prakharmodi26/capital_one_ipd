@@ -54,8 +54,11 @@ def test_a_valid_run_succeeds_and_saves_everything():
     assert run.started_at and run.finished_at
     assert run.claim_token is None and run.partial_results is None
     result = run.result
-    assert result["schema_version"] == pipeline.RESULT_SCHEMA_VERSION
-    assert result["guideline_hash"] == cards.guideline_hash("# Photos\n- Use daylight.")
+    assert result["result_version"] == "result-1" == run.output_schema_version
+    assert set(result) == {"result_version", "photo_summary", "answers", "mood", "file_facts"}
+    assert run.guideline_version.answer_card["guideline_hash"] == cards.guideline_hash(
+        "# Photos\n- Use daylight."
+    )
     assert [a["id"] for a in result["answers"]] == FIELD_IDS
     assert [m["id"] for m in result["mood"]] == MOOD_IDS
     first = result["answers"][0]
@@ -64,8 +67,23 @@ def test_a_valid_run_succeeds_and_saves_everything():
     assert first["score_probabilities"]["75"] == pytest.approx(0.8, abs=0.001)
     assert first["weight"] == SAMPLE_CARD["fields"][0]["weight"]  # read from the card
     assert result["photo_summary"]["content_description"]
-    assert "response_to_user" not in result["photo_summary"]
-    assert result["context"] == ""
+    assert result["photo_summary"]["response_to_user"] is None  # no context, no reply
+    assert run.context == ""
+    assert result["file_facts"] == {
+        "format": "PNG",
+        "width": 64,
+        "height": 48,
+        "megapixels": 0.0,
+        "size_bytes": run.submission.image_blob.size_bytes,
+        "orientation": None,
+        "color_space": None,
+        "has_camera_data": False,
+        "focal_length_35mm": None,
+        "f_number": None,
+        "exposure_time_seconds": None,
+        "iso": None,
+        "flash": None,
+    }
     assert run.prompt_template_version == card_analysis.PROMPT_VERSION
     assert len(run.rendered_prompt_hash) == 64
     assert run.model_requested == "fake-model" and run.model_returned == "fake-model-returned"
@@ -124,7 +142,7 @@ def test_context_reaches_both_calls_and_the_summary_answers_it():
     assert summary_call["max_tokens"] == 950
     run = fresh(run)
     assert run.result["photo_summary"]["response_to_user"] == RESPONSE
-    assert run.result["context"] == context
+    assert run.context == context
 
 
 def test_without_context_the_summary_call_has_no_response_field():
@@ -659,3 +677,12 @@ def test_a_live_photo_still_tries_while_the_model_is_down():
         health.record_try(answered=False, outage_failed=True)
     assert pipeline.process(run.pk, model) == "succeeded"
     assert not health.is_down()  # the answer shows the model is back
+
+
+def test_file_facts_turn_the_flash_code_into_a_name_and_keep_absent_facts_null():
+    base = {"format": "JPEG", "width": 10, "height": 5, "megapixels": 0.0}
+    quiet = pipeline.file_facts({**base, "flash_code": 16.0, "iso": 400.0}, 99)
+    assert quiet["flash"] == "did_not_fire" and quiet["iso"] == 400
+    assert pipeline.file_facts({**base, "flash_code": 1.0}, 99)["flash"] == "fired"
+    assert pipeline.file_facts(base, 99)["flash"] is None
+    assert pipeline.file_facts(base, 99)["size_bytes"] == 99

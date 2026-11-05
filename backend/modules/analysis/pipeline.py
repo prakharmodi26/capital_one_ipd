@@ -46,7 +46,7 @@ from shared.vision import (
 
 logger = logging.getLogger(__name__)
 
-RESULT_SCHEMA_VERSION = "analysis-result-1"
+RESULT_VERSION = "result-1"
 CARD, SUMMARY = "card", "summary"
 
 
@@ -296,18 +296,16 @@ def _run_try(run: AnalysisRun, adapter: VisionAdapter, outcome: TryOutcome) -> N
     summary = _half(calls[SUMMARY], SUMMARY)
     meta = _model_names(calls)
     outcome.result = {
-        "schema_version": RESULT_SCHEMA_VERSION,
-        "card_version": card["card_version"],
-        "guideline_hash": card["guideline_hash"],
-        "context": run.context,
-        "photo_summary": summary,
+        "result_version": RESULT_VERSION,
+        "photo_summary": {"response_to_user": None, **summary},
         "answers": answers,
         "mood": mood,
+        "file_facts": file_facts(photo.metadata, run.submission.image_blob.size_bytes),
     }
     outcome.run_fields = {
         "prompt_template_version": card_analysis.PROMPT_VERSION,
         "rendered_prompt_hash": _rendered_prompt_hash([card_request, summary_request]),
-        "output_schema_version": RESULT_SCHEMA_VERSION,
+        "output_schema_version": RESULT_VERSION,
         "model_requested": meta["requested_model"],
         "model_returned": meta["returned_model"],
         "request_params": {
@@ -321,6 +319,32 @@ def _run_try(run: AnalysisRun, adapter: VisionAdapter, outcome: TryOutcome) -> N
             "prep_version": photo.info.get("prep_version", ""),
         },
         "metadata_used": {"file": photo.metadata, "prep": photo.info},
+    }
+
+
+FLASH_FIRED = 1  # bit 0 of the EXIF Flash code
+
+
+def file_facts(metadata: dict, size_bytes: int) -> dict:
+    """The facts about the original file that the result shows. Absent facts are null."""
+    flash = metadata.get("flash_code")
+    iso = metadata.get("iso")
+    return {
+        "format": metadata["format"],
+        "width": metadata["width"],
+        "height": metadata["height"],
+        "megapixels": metadata["megapixels"],
+        "size_bytes": size_bytes,
+        "orientation": metadata.get("orientation"),
+        "color_space": metadata.get("color_space"),
+        "has_camera_data": metadata.get("has_camera_data", False),
+        "focal_length_35mm": metadata.get("focal_length_35mm_equivalent_mm"),
+        "f_number": metadata.get("f_number"),
+        "exposure_time_seconds": metadata.get("exposure_seconds"),
+        "iso": int(iso) if iso is not None else None,
+        "flash": None
+        if flash is None
+        else ("fired" if int(flash) & FLASH_FIRED else "did_not_fire"),
     }
 
 

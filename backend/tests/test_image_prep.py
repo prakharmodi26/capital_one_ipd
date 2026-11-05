@@ -90,7 +90,8 @@ def test_only_whitelisted_numbers_and_enumerated_values_are_kept():
         assert secret not in flat
     assert set(metadata) <= {
         "format", "width", "height", "mode", "bit_depth", "aspect_ratio", "megapixels",
-        "orientation", "has_icc_profile", "has_alpha", "focal_length_mm",
+        "orientation", "has_icc_profile", "color_space", "has_alpha", "has_camera_data",
+        "focal_length_mm",
         "focal_length_35mm_equivalent_mm", "f_number", "exposure_seconds", "iso", "flash_code",
     }  # fmt: skip
 
@@ -175,3 +176,37 @@ def decode_data_url(url):
     import base64
 
     return decode(base64.b64decode(url.split(",")[1]))
+
+
+def test_the_colour_space_is_an_enumerated_name_never_profile_text():
+    srgb = prepare(encode(Image.new("RGB", (20, 20)), icc_profile=srgb_icc())).metadata
+    assert srgb["color_space"] == "sRGB"
+    other = ImageCms.ImageCmsProfile(ImageCms.createProfile("LAB")).tobytes()
+    assert (
+        prepare(encode(Image.new("RGB", (20, 20)), icc_profile=other)).metadata["color_space"]
+        == "other"
+    )
+    assert (
+        prepare(encode(Image.new("RGB", (20, 20)), icc_profile=b"junk")).metadata["color_space"]
+        == "other"
+    )
+    assert prepare(encode(Image.new("RGB", (20, 20)))).metadata["color_space"] is None
+    tagged = Image.Exif()
+    tagged[0xA001] = 1  # EXIF ColorSpace = sRGB, no profile embedded
+    assert (
+        prepare(encode(Image.new("RGB", (20, 20)), exif=tagged)).metadata["color_space"] == "sRGB"
+    )
+
+
+def test_has_camera_data_is_true_for_capture_settings_or_a_named_camera_only():
+    full = prepare(encode(Image.new("RGB", (20, 20)), exif=exif_with())).metadata
+    assert full["has_camera_data"] is True
+    orientation_only = Image.Exif()
+    orientation_only[0x0112] = 1
+    assert (
+        prepare(encode(Image.new("RGB", (20, 20)), exif=orientation_only)).metadata[
+            "has_camera_data"
+        ]
+        is False
+    )
+    assert prepare(encode(Image.new("RGB", (20, 20)))).metadata["has_camera_data"] is False

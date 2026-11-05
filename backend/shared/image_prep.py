@@ -34,6 +34,8 @@ CAPTURE_TAGS = {
 }
 EXIF_ORIENTATION = 0x0112
 EXIF_SUB_IFD = 0x8769
+EXIF_COLOR_SPACE = 0xA001
+CAMERA_IDENTITY_TAGS = (0x010F, 0x0110)  # Make, Model: only their presence is used
 _SIXTEEN_BIT_MODES = {"I", "I;16", "I;16L", "I;16B", "I;16N"}
 
 
@@ -88,11 +90,31 @@ def _flatten(rgba: Image.Image) -> tuple[Image.Image, float]:
     return background, share
 
 
-def _capture_settings(image: Image.Image) -> tuple[int | None, dict]:
-    """The EXIF orientation and the numeric capture settings. Nothing else is read."""
+def _color_space(icc: bytes | None, exif_color_space) -> str | None:
+    """An enumerated name for the file's colour space. Profile text is read here and dropped."""
+    if icc:
+        try:
+            description = ImageCms.getProfileDescription(
+                ImageCms.ImageCmsProfile(io.BytesIO(icc))
+            ).lower()
+        except (OSError, ValueError, ImageCms.PyCMSError):
+            return "other"
+        if "srgb" in description:
+            return "sRGB"
+        if "p3" in description:
+            return "Display P3"
+        if "adobe" in description:
+            return "Adobe RGB"
+        return "other"
+    return "sRGB" if exif_color_space == 1 else None
+
+
+def _capture_settings(image: Image.Image) -> tuple[int | None, dict, bool, object]:
+    """The EXIF orientation, the numeric capture settings, whether the file names a camera,
+    and the EXIF colour-space code. No free text is read."""
     exif = image.getexif()
     if not len(exif):
-        return None, {}
+        return None, {}, False, None
     merged = dict(exif)
     try:
         merged.update(exif.get_ifd(EXIF_SUB_IFD))
@@ -105,7 +127,13 @@ def _capture_settings(image: Image.Image) -> tuple[int | None, dict]:
         except (KeyError, TypeError, ValueError):
             continue
     orientation = merged.get(EXIF_ORIENTATION)
-    return orientation if isinstance(orientation, int) else None, capture
+    has_camera = bool(capture) or any(tag in merged for tag in CAMERA_IDENTITY_TAGS)
+    return (
+        orientation if isinstance(orientation, int) else None,
+        capture,
+        has_camera,
+        merged.get(EXIF_COLOR_SPACE),
+    )
 
 
 def prepare(data: bytes, *, max_side: int | None = None, jpeg_quality: int | None = None):
@@ -120,7 +148,7 @@ def prepare(data: bytes, *, max_side: int | None = None, jpeg_quality: int | Non
     if source.format not in ALLOWED_FORMATS:
         raise ImageRejected("only JPEG and PNG are accepted")
 
-    orientation, capture = _capture_settings(source)
+    orientation, capture, has_camera_data, exif_color_space = _capture_settings(source)
     icc = source.info.get("icc_profile")
     width, height = source.size
     metadata = {
@@ -133,7 +161,9 @@ def prepare(data: bytes, *, max_side: int | None = None, jpeg_quality: int | Non
         "megapixels": round(width * height / 1_000_000, 2),
         "orientation": orientation,
         "has_icc_profile": bool(icc),
+        "color_space": _color_space(icc, exif_color_space),
         "has_alpha": "A" in source.getbands() or "transparency" in source.info,
+        "has_camera_data": has_camera_data,
         **capture,
     }
 
