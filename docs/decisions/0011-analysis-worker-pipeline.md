@@ -94,10 +94,11 @@ finished times. It has no queue position.
 **Retry of one failed photo.** `POST /analysis-runs/{id}/retry` keeps the run's
 pinned versions and puts the same run back on the live queue. Only the photo's
 uploader or an admin may use it. It counts against that user's live upload
-limit (ADR 0014). A run that is not failed, a second press, or a failure whose
-`can_retry` is false gets `409`. A manual retry starts a new round with a fresh
-budget of tries, and attempt numbers keep counting up, so history is never
-rewritten.
+limit (ADR 0014). It accepts any failed run: `can_retry` is a hint for the UI,
+which offers the Retry button only when it is true, and the server does not
+enforce it. A run that is not failed, including a second press, gets `409`. A
+manual retry starts a new round with a fresh budget of tries, and attempt
+numbers keep counting up, so history is never rewritten.
 
 **Score probabilities.** Each criterion answer stores the probability of every
 possible answer plus the chosen answer's confidence. Both are null when the

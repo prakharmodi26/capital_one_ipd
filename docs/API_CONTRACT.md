@@ -263,19 +263,23 @@ converted to the current format.
 
 #### Temporary tests
 
-These keep the provisional `test-v0` contract, including its preview verdict. It
-is replaced when the test runs the reviewed answer card and the shared
-image-prep step (ADR 0011); the verdict is not part of any stored run or any
-other response (ADR 0015).
+The test answers an answer card, as a real analysis does. It returns no verdict
+and no pass or fail (ADR 0015). It moves to the shared image-prep step with the
+pipeline change (ADR 0011).
 
 Both endpoints require an admin session and CSRF token, return `200` with the
 standard data envelope and `Cache-Control: no-store`, and retain no resource.
 
-- `POST /guidelines/tests`: multipart `markdown` (1 to 100,000 characters) and
-  `file` (JPEG/PNG, at most 20 MB). Returns `{analysis, context}`. Analysis has
-  a validated `test-v0` result, backend preview verdict `needs_review` and
-  provisional prompt/schema/policy and model provenance. `context` is signed
-  browser-held data for chat, not a durable analysis identifier.
+- `POST /guidelines/tests`: multipart `markdown` (1 to 100,000 characters),
+  `file` (JPEG/PNG, at most 20 MB) and an optional `answer_card` (JSON text, the
+  card to test with). Without `answer_card`, the newest saved version whose card
+  was generated from exactly this text is used. When there is neither, it
+  returns `409 NO_ANSWER_CARD`, asking the admin to generate the answer card
+  first. Returns `{analysis, context}`. `analysis` has `result` (`mode:
+  "answer_card"`, the photo summary, one answer per criterion with its
+  confidence, and the mood words) and `provenance` (where the card came from,
+  its guideline hash, the prompt and card versions and the model). `context` is
+  signed browser-held data for chat, not a durable analysis identifier.
 - `POST /guidelines/tests/messages`: multipart `context`, the same `file`, and
   `messages` (JSON array of alternating `{role, content}` objects, beginning
   and ending with a user message). Accepts up to ten previous turns and one
@@ -286,10 +290,13 @@ standard data envelope and `Cache-Control: no-store`, and retain no resource.
 Uploads are decoded, MIME/extension checked, bounded to 40 million pixels,
 orientation-normalized, resized to at most 2,048 pixels per side and stripped
 of metadata in memory. No temporary upload is written to disk. Invalid inputs
-return `400`, invalid media `415`, oversize images `413`, a guideline, image
-and chat that exceed the model's context or output budget
+return `400`, a sent card that is invalid or belongs to other text
+`422 INVALID_ANSWER_CARD`, invalid media `415`, oversize images `413`, a
+guideline, image and chat that exceed the model's context or output budget
 `400 MODEL_INPUT_TOO_LONG`, and unavailable or invalid model replies
-`502 MODEL_UNAVAILABLE`. Each request makes one model call without retries.
+`502 MODEL_UNAVAILABLE`. A test makes two model calls (the card and the photo
+summary) and a chat message one, each without retries. When only the summary
+call fails, the answers are returned with a null `photo_summary`.
 Closing needs no delete request: the editor drops the image, signed context and
 messages. There is no list/read endpoint for temporary tests.
 
@@ -323,12 +330,12 @@ call. Scaffolding preserves durable state, authenticated backend storage access
 and the 20 MB validation boundary.
 
 A **submission** has `id`, `source` (`live` or `batch`), `batch_id`,
-`original_filename`, `uploaded_by` (`{id, username}`), `context` (from the
-latest run), `guideline_version_id` and `guideline_sequence` (of the latest
-run), `primary_run_id` (latest successful run), `latest_run_id`, `status` (the
-latest run's status), `error_code`, `error_message`, `can_retry`, `version` and
-`created_at`. `latest_run_id` and `status` are null for a photo in a draft
-batch, which has no run yet. A submission carries no verdict.
+`original_filename`, `uploaded_by` (`{id, username}`), `primary_run_id`
+(latest successful run), `latest_run_id`, `status` (the latest run's status),
+`error_code`, `error_message`, `can_retry`, `version` and `created_at`.
+`latest_run_id` and `status` are null for a photo in a draft batch, which has no
+run yet. The context and the pinned guideline are on the run, not the
+submission. A submission carries no verdict.
 
 ### Analysis runs
 
@@ -458,8 +465,9 @@ until the run succeeded.
 | `internal_error` | Anything else | true |
 
 `error_message` is a fixed, safe sentence for the code. It is never built from a
-model reply or an exception. `can_retry` says whether `POST
-/analysis-runs/{id}/retry` can be used, apart from who is asking.
+model reply or an exception. `can_retry` is a hint for the UI: it decides
+whether the Retry button is offered. The server does not enforce it; `POST
+/analysis-runs/{id}/retry` accepts any failed run.
 
 #### Status
 
@@ -486,8 +494,8 @@ attempt has:
 #### Retry
 
 `POST /analysis-runs/{id}/retry` takes no body and returns `202` with the run's
-status (now `queued`, `try_count` 0, no error). It keeps the run's pinned
-versions, puts the same run on the live queue, and counts against the caller's
+status (now `queued`, `try_count` 0, no error). It accepts any failed run,
+whatever its `can_retry`. It keeps the run's pinned versions, puts the same run on the live queue, and counts against the caller's
 live upload limit. Attempts are never edited; a new try is appended.
 
 | Status | Code | When |
@@ -495,7 +503,6 @@ live upload limit. Attempts are never edited; a new try is appended.
 | `403` | `FORBIDDEN` | The caller is neither the photo's uploader nor an admin. |
 | `404` | `NOT_FOUND` | No such run. |
 | `409` | `RUN_NOT_FAILED` | The run is not failed. A second press lands here, because the first moved the run to `queued`. |
-| `409` | `RUN_NOT_RETRYABLE` | The run failed with a code whose `can_retry` is false. |
 | `429` | `RATE_LIMITED` | Over 30 live uploads and retries per minute. Carries `Retry-After`. |
 
 Reanalysis with current settings (a new run) is separate and not built yet.
@@ -523,7 +530,7 @@ batch; anyone else gets `403 FORBIDDEN`. An unknown id is `404 NOT_FOUND`.
   (a user id) and `status`.
 - `GET /batches/{id}` returns the batch with its progress.
 - `GET /batches/{id}/photos` lists the batch's photos in upload order,
-  paginated. Filter: `status` (a run status, or `rejected`).
+  paginated, each with its status.
 - `POST /batches/{id}/uploads` sends one photo (multipart `file`). Returns `201`
   with the photo record.
 - `POST /batches/{id}/start` takes an optional `context` (at most 2,000
@@ -579,11 +586,11 @@ finish, so the batch is `cancelling` until they do and then `completed`. Errors:
 `403`, `404`, `409 BATCH_NOT_STARTED` (a draft), `409 BATCH_NOT_CANCELLABLE`
 (completed or already cancelling).
 
-**Retry failures.** Retries only the failed photos whose error code allows it
-(`can_retry`). They go back through the fair batch rotation, not the live queue,
-and do not count against the live upload limit. Errors: `403`, `404`,
-`409 BATCH_NOT_STARTED`, `409 BATCH_CANCELLING`, `409 NOTHING_TO_RETRY` (no
-failed photo can be retried).
+**Retry failures.** Retries every failed photo, whatever its `can_retry`. They
+go back through the fair batch rotation, not the live queue, and do not count
+against the live upload limit. Errors: `403`, `404`, `409 BATCH_NOT_STARTED`,
+`409 BATCH_CANCELLING` (wait for the cancel to finish), `409 NOTHING_TO_RETRY`
+(the batch has no failed photos).
 
 ### History
 
@@ -602,7 +609,7 @@ Filters, all optional and combined with AND. A bad value returns
 | `created_from` | ISO 8601 date-time, inclusive. |
 | `created_to` | ISO 8601 date-time, exclusive. |
 | `batch_id` | Photos of one batch. |
-| `guideline_version_id` | Runs pinned to one guideline version. |
+| `guideline_version_id` | Photos whose latest run is pinned to one guideline version. |
 | `source` | `live` or `batch`. |
 
 There are no verdict or failed-criterion filters (ADR 0015). The backend owns the

@@ -98,11 +98,3 @@ class BatchPhotoSerializer(serializers.Serializer):
 class BatchFilterSerializer(serializers.Serializer):
     created_by = serializers.UUIDField(required=False, help_text="A user id.")
     status = serializers.ChoiceField(choices=BATCH_STATUSES, required=False)
-
-
-class BatchPhotoFilterSerializer(serializers.Serializer):
-    status = serializers.ChoiceField(
-        choices=[*(c for c, _ in AnalysisRun.Status.choices), "rejected"],
-        required=False,
-        help_text="A run status, or rejected.",
-    )

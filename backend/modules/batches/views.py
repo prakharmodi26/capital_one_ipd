@@ -16,11 +16,9 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from modules.analysis.models import AnalysisRun
 from modules.batches.serializers import (
     BatchCreateSerializer,
     BatchFilterSerializer,
-    BatchPhotoFilterSerializer,
     BatchPhotoSerializer,
     BatchSerializer,
     BatchStartSerializer,
@@ -107,14 +105,7 @@ class BatchPhotosView(ListAPIView):
     serializer_class = BatchPhotoSerializer
 
     def get_queryset(self):
-        batch = find_batch(self.kwargs["batch_id"])
-        filters = BatchPhotoFilterSerializer(data=self.request.query_params)
-        filters.is_valid(raise_exception=True)
-        want = filters.validated_data.get("status")
-        photos = stubs.BATCH_PHOTOS.get(batch["id"], [])
-        if want == "rejected":
-            return [p for p in photos if p["state"] == "rejected"]
-        return [p for p in photos if want in (None, p["status"])]
+        return stubs.BATCH_PHOTOS.get(find_batch(self.kwargs["batch_id"])["id"], [])
 
 
 def _rejection(exc):
@@ -250,32 +241,24 @@ class BatchRetryFailuresView(APIView):
             404: NOT_FOUND,
             409: error_response(
                 "BATCH_NOT_STARTED, BATCH_CANCELLING, or NOTHING_TO_RETRY "
-                "(no failed photo can be retried)."
+                "(the batch has no failed photos)."
             ),
         },
     )
     def post(self, request, batch_id):
-        """Send the retryable failed photos back through the fair rotation."""
+        """Send every failed photo back through the fair rotation, whatever its can_retry."""
         batch = find_own_batch(request, batch_id)
         if batch["status"] == "draft":
             raise Conflict("BATCH_NOT_STARTED", "A draft batch has no failed photos.")
         if batch["status"] == "cancelling":
             raise Conflict("BATCH_CANCELLING", "Wait for the cancel to finish first.")
-        retryable = sum(
-            1
-            for p in stubs.BATCH_PHOTOS.get(batch["id"], [])
-            if p["status"] == AnalysisRun.Status.FAILED and p["can_retry"]
-        )
-        if retryable == 0:
-            raise Conflict("NOTHING_TO_RETRY", "No failed photo in this batch can be retried.")
+        failed = batch["progress"]["failed"]
+        if failed == 0:
+            raise Conflict("NOTHING_TO_RETRY", "This batch has no failed photos.")
         retried = {
             **batch,
             "status": "processing",
             "finished_at": None,
-            "progress": _progress(
-                batch,
-                queued=batch["progress"]["queued"] + retryable,
-                failed=batch["progress"]["failed"] - retryable,
-            ),
+            "progress": _progress(batch, queued=batch["progress"]["queued"] + failed, failed=0),
         }
         return Response(BatchSerializer(retried).data, status=status.HTTP_202_ACCEPTED)

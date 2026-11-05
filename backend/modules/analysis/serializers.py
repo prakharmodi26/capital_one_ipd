@@ -128,8 +128,8 @@ class RunStateSerializer(serializers.Serializer):
     )
     can_retry = serializers.BooleanField(
         allow_null=True,
-        help_text="Set only when the run failed. Whether POST /analysis-runs/{id}/retry "
-        "can be used, apart from who is asking.",
+        help_text="Set only when the run failed. A hint for the UI: whether to offer Retry. "
+        "The server accepts a retry of any failed run.",
     )
     created_at = serializers.DateTimeField()
     started_at = serializers.DateTimeField(allow_null=True)

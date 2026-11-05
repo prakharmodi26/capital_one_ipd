@@ -17,18 +17,24 @@ before the logic exists, so the frontend can build against the final shapes now
   criteria from `prototype/samples/sample-card-v3.json`), `context`, `try_count`,
   `max_tries`, `retry_at`, `error_code`, `error_message`, `can_retry`,
   `provenance` and null `measurements`. The status has the same state fields and
-  no queue position. A submission has `uploaded_by` (`{id, username}`),
-  `context`, the guideline of its latest run and the failure fields.
+  no queue position. A submission has `uploaded_by` (`{id, username}`) and the
+  failure fields of its latest run; the context and the pinned guideline are on
+  the run. `can_retry` is a hint for the UI (offer Retry or not); the server
+  accepts a retry of any failed run.
   `GET /history` has the filters `filename`, `status`, `uploaded_by`,
   `created_from`, `created_to`, `batch_id`, `guideline_version_id` and `source`.
 - **Removed:** `GET /review-queue`, the verdict fields (`computed_verdict`,
   `effective_verdict`) and the four fixed characteristics. There is no verdict
-  or pass/fail until a decision policy exists.
+  or pass/fail until a decision policy exists. The admin guideline test
+  (`POST /guidelines/tests`) lost its provisional `test-v0` result with a
+  preview verdict and pass/fail characteristics: it answers the answer card for
+  the text, and returns `409 NO_ANSWER_CARD` when that text has no card yet.
 - **Still real:** `POST /submissions` (stored in MinIO) and
   `GET /submissions/{id}/download`. `POST /submissions` accepts and validates the
   new optional `context` (at most 2,000 characters) but does not store it yet.
-- **Not yet enforced:** `409 NO_ANSWER_CARD` and `429 RATE_LIMITED` are in the
-  contract and the schema, and arrive with the pipeline and rate-limit changes.
+- **Not yet enforced:** `409 NO_ANSWER_CARD` on live uploads and batch starts,
+  and `429 RATE_LIMITED`, are in the contract and the schema, and arrive with
+  the pipeline and rate-limit changes.
 - **Stub rules:** records of `demo_user` count as the caller's own, so a regular
   user can retry them and run the batch actions; records of `teammate` are not
   theirs, so only an admin can act on them and a regular user gets `403`. A new
@@ -93,7 +99,7 @@ Error codes you will see: `UNAUTHENTICATED` (401), `INVALID_CREDENTIALS` (401), 
 `FORBIDDEN` (403, including a missing CSRF token), `NOT_FOUND` (404),
 `GUIDELINE_CONFLICT` (409), `PAYLOAD_TOO_LARGE` (413),
 `UNSUPPORTED_MEDIA_TYPE` (415), `VALIDATION_ERROR` (400). New 409 codes:
-`NO_ANSWER_CARD`, `RUN_NOT_FAILED`, `RUN_NOT_RETRYABLE`, `BATCH_NOT_DRAFT`,
+`NO_ANSWER_CARD`, `RUN_NOT_FAILED`, `BATCH_NOT_DRAFT`,
 `BATCH_FULL`, `BATCH_EMPTY`, `BATCH_NOT_STARTED`, `BATCH_NOT_CANCELLABLE`,
 `BATCH_CANCELLING`, `NOTHING_TO_RETRY`.
 
@@ -146,14 +152,14 @@ behavior.
 | --- | --- | --- |
 | `POST /submissions` | signed in | Multipart form with a `file` field and an optional `context`. JPEG or PNG only (415 otherwise), max 20 MB (413). Returns 202 `{submission_id, run_id, status: "queued"}`. Real: stores the photo. |
 | `GET /submissions` | signed in | Paginated, newest first. Photos in a draft batch are left out. |
-| `GET /submissions/{id}` | signed in | One submission with `uploaded_by`, `context` and its latest run's state. |
+| `GET /submissions/{id}` | signed in | One submission with `uploaded_by` and its latest run's state. |
 | `GET /submissions/{id}/runs` | signed in | Paginated runs for that submission. |
 | `GET /submissions/{id}/download` | signed in | The original image. Real for stored uploads; a 1x1 PNG for stub data. |
 | `GET /submissions/{id}/thumbnail` | signed in | A small JPEG (stub). |
 | `GET /analysis-runs/{id}` | signed in | Full run: state, provenance, result with one answer per criterion. |
 | `GET /analysis-runs/{id}/status` | signed in | Light state for polling. No queue position. |
 | `GET /analysis-runs/{id}/attempts` | signed in | Each try. Admins also get the model request id and raw replies. |
-| `POST /analysis-runs/{id}/retry` | uploader or admin | 202 with the status. 409 `RUN_NOT_FAILED` or `RUN_NOT_RETRYABLE`. |
+| `POST /analysis-runs/{id}/retry` | uploader or admin | 202 with the status, for any failed run. 409 `RUN_NOT_FAILED`. |
 | `GET /history` | signed in | Started photos, newest first, with the filters in `docs/API_CONTRACT.md`. A bad value returns 400. |
 
 ### Batches
@@ -165,11 +171,11 @@ All stubs. Everyone can read; the creator or an admin can change.
 | `POST /batches` | Create a draft. Optional `name`. 201. |
 | `GET /batches` | Newest first. Filters `created_by`, `status`. |
 | `GET /batches/{id}` | The batch with `progress` counts and `waiting_for_model`. |
-| `GET /batches/{id}/photos` | The photos, accepted or rejected, with their status. Filter `status`. |
+| `GET /batches/{id}/photos` | The photos, accepted or rejected, with their status. |
 | `POST /batches/{id}/uploads` | One multipart `file`. 201; a bad file comes back as a rejected photo. |
 | `POST /batches/{id}/start` | Optional `context`. 202. |
 | `POST /batches/{id}/cancel` | 200. |
-| `POST /batches/{id}/retry-failures` | 202. |
+| `POST /batches/{id}/retry-failures` | 202. Re-queues every failed photo, whatever its `can_retry`. |
 
 ### Fake data you can rely on
 
@@ -183,7 +189,7 @@ Submissions and their runs (`...0000000000b1` to `b7`, runs `c1` to `c7`):
 | `00000000-0000-4000-8000-0000000000b4` | new_upload.png | demo_user | processing, try 1 |
 | `00000000-0000-4000-8000-0000000000b5` | retrying.png | demo_user | queued with `retry_at` (waiting to retry) |
 | `00000000-0000-4000-8000-0000000000b6` | teammate_photo.png | teammate | failed `model_output_invalid`, retry is 403 for a regular user |
-| `00000000-0000-4000-8000-0000000000b7` | cut_off.png | demo_user | failed `model_output_too_long`, cannot retry (409) |
+| `00000000-0000-4000-8000-0000000000b7` | cut_off.png | demo_user | failed `model_output_too_long`, `can_retry` false (no Retry button; a retry is still accepted) |
 
 Batches (`...000000d00001` to `d00005`; list is newest first):
 
@@ -193,7 +199,7 @@ Batches (`...000000d00001` to `d00005`; list is newest first):
 | `00000000-0000-4000-8000-000000d00002` | Empty draft | draft, no photos (start gives `BATCH_EMPTY`) |
 | `00000000-0000-4000-8000-000000d00003` | Spring campaign | processing, `waiting_for_model`; 3 succeeded, 1 processing, 1 queued, 1 failed |
 | `00000000-0000-4000-8000-000000d00005` | Winter set | completed, all succeeded (retry gives `NOTHING_TO_RETRY`) |
-| `00000000-0000-4000-8000-000000d00004` | Autumn shoot | completed, by teammate; 2 succeeded, 2 failed (one retryable), 1 cancelled |
+| `00000000-0000-4000-8000-000000d00004` | Autumn shoot | completed, by teammate; 2 succeeded, 2 failed (one with `can_retry` false), 1 cancelled |
 
 The 24 criteria in a result are the ones of `prototype/samples/sample-card-v3.json`
 (for example `real_and_true_feel`, `bright_readable_lighting`). A result also has

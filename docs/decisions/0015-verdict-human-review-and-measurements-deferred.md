@@ -26,6 +26,10 @@ code has checked those answers for errors.
   (`computed_verdict`, `effective_verdict`) are removed from the API. The
   existing database columns, the review-event table and the aggregate version
   stay, unused and empty. Nothing is migrated.
+- The admin guideline test answers only the answer card. Its provisional
+  `test-v0` analysis, with a preview verdict and pass/fail characteristics, is
+  removed; guideline text with no matching answer card gets `409
+  NO_ANSWER_CARD`, asking the admin to generate the card first.
 - The history has no verdict or failed-criterion filter, and the role table has
   no "resolve" capability for now. The permission rules for review in ADR 0005
   stay the target for when review returns.

@@ -571,16 +571,18 @@ Evaluation datasets and model-quality measurement are development work, not
 runtime database features. `VISUAL_ANALYSIS.md` lists the datasets and tests used
 to calibrate thresholds.
 
-## Provisional temporary guideline tests (Sprint 2)
+## Temporary guideline tests
 
-`backend/modules/analysis/provisional_test_contract.py` owns the temporary
-`test-v0` prompt, output schema and conservative preview policy. It is separate
-from the future production answer card. The Pydantic schema requires a summary
-and characteristic observations with explanations, evidence and uncertainty.
-The backend always assigns `needs_review` to these provisional previews; no
-final characteristic grammar or approval policy is implied. Because nothing is
-stored, test provenance does not include a rendered-prompt hash. Its
-`prompt_hash` covers only the `test-v0` prompt template and output schema, and
+The admin guideline test answers an answer card with the same card-answer and
+photo-summary calls as a real analysis (`backend/modules/analysis/card_analysis.py`).
+The card is the one sent with the request, or else the newest saved version's
+card generated from exactly that text. Without either, the test is refused with
+`409 NO_ANSWER_CARD` and makes no model call; the admin generates the answer
+card first. The test returns no verdict and no pass or fail (ADR 0015): the
+provisional `test-v0` analysis, with its preview verdict and pass/fail
+characteristics, is removed. `backend/modules/analysis/provisional_test_contract.py`
+now owns only the provisional chat prompt and answer schema. Because nothing is
+stored, test provenance does not include a rendered-prompt hash; the card's
 `guideline_hash` pins the candidate.
 
 `shared/vision.py` provides a synchronous, provider-neutral completion boundary
@@ -588,11 +590,9 @@ implemented with the OpenAI Python SDK and the configured endpoint. Temporary
 tests are its only synchronous callers (ADR 0008). Configure `QWEN_BASE_URL`,
 `QWEN_API_KEY`, `QWEN_MODEL` and `QWEN_TIMEOUT_SECONDS` (at most 120 seconds)
 outside source control. These are renamed `VISION_MODEL_*` by the pipeline change
-(ADR 0016), and the test moves to the shared image-prep step and the reviewed
-answer card. Requests always use guided JSON
-Schema, followed by Pydantic validation. The adapter disables SDK retries,
-bounds output to 2,048 tokens and makes one attempt per test request: no
-retry or repair. A context-length rejection or a truncated reply returns
+(ADR 0016), and the test moves to the shared image-prep step. Requests always
+use guided JSON Schema, followed by schema validation. The adapter disables SDK
+retries and makes one attempt per model call: no retry or repair. A context-length rejection or a truncated reply returns
 `400 MODEL_INPUT_TOO_LONG`, asking the admin to shorten the guideline or start
 a shorter chat. Provider failures, timeouts and invalid output return
 `502 MODEL_UNAVAILABLE`. Each failure logs a warning with its category,
@@ -603,8 +603,7 @@ Temporary analysis and chat use only request memory and editor memory. The
 server signs the tested candidate, image hash, validated result and provenance
 for subsequent chat requests, binding that context to the admin. Chat receives
 the normalized image, pinned candidate/result and up to ten previous turns.
-It returns a validated JSON answer and has no path to mutate a result or
-verdict. The UI shows a pending state during these non-streaming calls.
+It returns a validated JSON answer and has no path to mutate a result. The UI shows a pending state during these non-streaming calls.
 Closing, leaving or refreshing the editor discards the browser-held state.
 No test payload, model response or chat is stored in product records or logs.
 

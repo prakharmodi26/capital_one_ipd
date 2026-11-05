@@ -142,9 +142,10 @@ def test_submission_has_uploader_and_no_verdict(user):
         "id": str(stubs.DEMO_USER_ID),
         "username": "demo_user",
     }
-    assert detail["context"] == "Is the lighting bright enough for a spring campaign?"
     assert detail["status"] == "succeeded" and detail["primary_run_id"]
     assert not {k for k in detail if "verdict" in k}
+    # The context and the pinned guideline belong to the run, not the submission.
+    assert not {"context", "guideline_version_id", "guideline_sequence"} & set(detail)
 
 
 def test_submission_detail_and_runs(user):
@@ -354,10 +355,12 @@ def test_retry_of_a_run_that_is_not_failed_is_409(user, run_id):
     assert response.json()["error"]["code"] == "RUN_NOT_FAILED"
 
 
-def test_retry_of_a_failure_that_cannot_succeed_is_409(user):
-    response = user.post(f"{API}/analysis-runs/{stubs.RUN_TOO_LONG_ID}/retry")
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "RUN_NOT_RETRYABLE"
+def test_can_retry_false_is_only_a_hint_and_the_retry_is_accepted(user):
+    run = stubs.RUN_TOO_LONG_ID
+    assert user.get(f"{API}/analysis-runs/{run}/status").json()["data"]["can_retry"] is False
+    response = user.post(f"{API}/analysis-runs/{run}/retry")
+    assert response.status_code == 202
+    assert response.json()["data"]["status"] == "queued"
 
 
 def test_only_the_uploader_or_an_admin_may_retry(user, admin):
@@ -407,6 +410,8 @@ def test_history_filters_by_batch_guideline_and_dates(user):
     }
     other_guideline = user.get(f"{API}/history?guideline_version_id={stubs.MISSING_ID}")
     assert other_guideline.json()["data"] == []
+    pinned = user.get(f"{API}/history?guideline_version_id={stubs.GUIDELINE_ID}").json()
+    assert pinned["pagination"] == user.get(f"{API}/history").json()["pagination"]
     after = user.get(f"{API}/history?created_from=2026-10-04T00:00:00Z").json()["data"]
     assert after and all(s["created_at"] >= "2026-10-04" for s in after)
     before = user.get(f"{API}/history?created_to=2026-10-04T00:00:00Z").json()["data"]

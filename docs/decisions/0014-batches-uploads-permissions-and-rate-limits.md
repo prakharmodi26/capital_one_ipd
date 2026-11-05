@@ -33,8 +33,9 @@ started and counted, how uploads are limited, and what the history reads from.
 - List batches newest first, filterable by creator and status. Get one batch
   with progress counts and list its photos with their status.
 - Cancel a started batch: queued and waiting photos are cancelled at once and
-  running ones finish. Retry only the failed photos that can be retried; they go
-  back through the fair rotation (ADR 0012), not the live queue.
+  running ones finish. Retry the failed photos, all of them whatever their
+  `can_retry` (ADR 0011); they go back through the fair rotation (ADR 0012), not
+  the live queue.
 - A batch is `completed` when every photo is succeeded, failed or cancelled,
   and goes back to `processing` when failed photos are retried. Drafts stay
   until deletion exists.

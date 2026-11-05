@@ -52,10 +52,7 @@ class AnalysisRunRetryView(APIView):
             202: RunStatusSerializer,
             403: error_response("FORBIDDEN: only the photo's uploader or an admin may retry."),
             404: NOT_FOUND,
-            409: error_response(
-                "RUN_NOT_FAILED (not failed, or already retried) or RUN_NOT_RETRYABLE "
-                "(failed, but its error code has can_retry false)."
-            ),
+            409: error_response("RUN_NOT_FAILED (not failed, or already retried)."),
             429: error_response("RATE_LIMITED, with a Retry-After header (live upload limit)."),
         },
     )
@@ -67,8 +64,6 @@ class AnalysisRunRetryView(APIView):
             raise PermissionDenied()
         if run["status"] != "failed":
             raise Conflict("RUN_NOT_FAILED", "Only a failed run can be retried.")
-        if not run["can_retry"]:
-            raise Conflict("RUN_NOT_RETRYABLE", "Retrying this run would fail the same way.")
         queued = {
             **run,
             "status": "queued",

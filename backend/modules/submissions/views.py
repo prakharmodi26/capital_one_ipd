@@ -39,6 +39,11 @@ def started_submissions():
     return sorted(started, key=lambda s: s["created_at"], reverse=True)
 
 
+def latest_guideline_id(submission):
+    run = next(r for r in stubs.RUNS if r["id"] == submission["latest_run_id"])
+    return run["provenance"]["guideline_version_id"]
+
+
 class SubmissionListCreateView(ListAPIView):
     serializer_class = SubmissionSerializer
     parser_classes = [MultiPartParser, FormParser]
@@ -159,7 +164,7 @@ class HistoryView(ListAPIView):
             and want.get("status") in (None, s["status"])
             and want.get("uploaded_by") in (None, s["uploaded_by"]["id"])
             and want.get("batch_id") in (None, s["batch_id"])
-            and want.get("guideline_version_id") in (None, s["guideline_version_id"])
+            and want.get("guideline_version_id") in (None, latest_guideline_id(s))
             and want.get("source") in (None, s["source"])
             and s["created_at"] >= want.get("created_from", s["created_at"])
             and s["created_at"] < want.get("created_to", s["created_at"] + timedelta(seconds=1))

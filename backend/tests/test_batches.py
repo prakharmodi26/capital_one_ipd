@@ -107,14 +107,6 @@ def test_photos_show_each_status_and_the_rejection(user):
     assert rejected["rejection_code"] == "unsupported_type" and rejected["submission_id"] is None
     accepted = next(p for p in draft if p["state"] == "accepted")
     assert accepted["run_id"] is None and accepted["status"] is None
-
-
-def test_photos_filter_by_status_and_rejected(user):
-    url = f"{API}/batches/{stubs.BATCH_DRAFT_ID}/photos"
-    assert len(user.get(f"{url}?status=rejected").json()["data"]) == 1
-    url = f"{API}/batches/{stubs.BATCH_COMPLETED_ID}/photos"
-    assert len(user.get(f"{url}?status=failed").json()["data"]) == 2
-    assert user.get(f"{url}?status=bogus").status_code == 400
     assert user.get(f"{API}/batches/{stubs.MISSING_ID}/photos").status_code == 404
 
 
@@ -242,7 +234,7 @@ def test_cancel_of_a_draft_or_finished_batch_is_409(user, admin):
 # --- retry failures ----------------------------------------------------------
 
 
-def test_retry_failures_requeues_only_retryable_failed_photos(user):
+def test_retry_failures_requeues_the_failed_photos(user):
     response = user.post(f"{API}/batches/{stubs.BATCH_PROCESSING_ID}/retry-failures")
     assert response.status_code == 202
     batch = response.json()["data"]
@@ -255,8 +247,8 @@ def test_retry_failures_reopens_a_completed_batch(admin):
     batch = response.json()["data"]
     assert response.status_code == 202 and batch["status"] == "processing"
     assert batch["finished_at"] is None
-    assert batch["progress"]["failed"] == 1  # the one that can never succeed stays failed
-    assert batch["progress"]["queued"] == 1
+    # Both failed photos go back, including the one whose can_retry is false.
+    assert batch["progress"]["failed"] == 0 and batch["progress"]["queued"] == 2
 
 
 def test_retry_failures_is_409_when_there_is_nothing_to_retry(user, admin):

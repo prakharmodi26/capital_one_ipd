@@ -154,7 +154,8 @@ An admin has all user capabilities and can:
 - The editor supports exporting Markdown for portability.
 - Unsaved edits and tests are temporary.
 - The admin can test a candidate with an uploaded JPEG or PNG and a temporary
-  chat without adding it to ordinary history.
+  chat without adding it to ordinary history. The test answers the answer card
+  generated from that text; text without a card needs its card generated first.
 - Closing or refreshing the editor discards temporary test results and chat.
 - `Save and use` creates an immutable version and activates it atomically.
 - Concurrent stale saves fail with a conflict warning.
@@ -199,7 +200,7 @@ database schema changes for every criterion change.
    and the answer to the user's instructions (see Shared chat).
 
 If the run fails, it becomes `failed` with a stable error code, a safe message
-and whether it can be retried, and the uploader or an admin can retry it. A
+and whether a retry is likely to help, and the uploader or an admin can retry it. A
 partial or invalid analysis never becomes a successful result.
 
 ## Bulk analysis
@@ -267,7 +268,7 @@ Every successful analysis includes:
   weights only.
 - Complete provenance described in `AI_INTEGRATION.md`.
 - A failed run shows its error code, a safe message, the try it reached and
-  whether it can be retried, and everyone can see its attempts. Raw model
+  whether a retry is likely to help, and everyone can see its attempts. Raw model
   replies are shown to admins only.
 
 Pixel measurements computed in code are built last, after a separate go-ahead
@@ -398,9 +399,11 @@ no `needs_review` queue, no review endpoints and no review screens
 
 - Failed uploads and jobs have stable error categories and safe user messages.
   A failed run carries one of ten error codes (for example `model_busy`,
-  `model_output_too_long`, `image_missing`), a fixed safe message, and whether it
-  can be retried (`decisions/0011-analysis-worker-pipeline.md`).
-- The uploader or an admin may retry a failed photo whose code allows it.
+  `model_output_too_long`, `image_missing`), a fixed safe message, and whether a
+  retry is likely to help (`can_retry`,
+  `decisions/0011-analysis-worker-pipeline.md`).
+- The uploader or an admin may retry any failed photo. `can_retry` only decides
+  whether the UI offers Retry.
 - Retrying does not mutate the failed attempt.
 - Queue and worker retries must be idempotent at the run-attempt level; only the
   worker that holds a run's claim may save its result.

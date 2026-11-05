@@ -14,13 +14,6 @@ class SubmissionSerializer(serializers.Serializer):
     batch_id = serializers.UUIDField(allow_null=True)
     original_filename = serializers.CharField()
     uploaded_by = UserRefSerializer()
-    context = serializers.CharField(
-        allow_null=True, help_text="The context given with the upload, from the latest run."
-    )
-    guideline_version_id = serializers.UUIDField(
-        allow_null=True, help_text="The guideline the latest run is pinned to."
-    )
-    guideline_sequence = serializers.IntegerField(allow_null=True)
     primary_run_id = serializers.UUIDField(allow_null=True)
     latest_run_id = serializers.UUIDField(
         allow_null=True, help_text="Null for a photo in a draft batch, which has no run yet."

@@ -52,10 +52,12 @@ current ones, without rewriting the stored version.
 
 An admin selects **Test guideline** in the Markdown editor, uploads a JPEG or
 PNG of at most 20 MB, and selects **Run test analysis**. The test uses the draft
-as it existed when the request began. It displays a provisional result and
-opens a temporary explanatory chat. Once the answer card is built into the app,
-the test should answer the reviewed card and show the photo summary and
-criterion scores exactly as a real analysis does. Editing the draft later leaves that chat
+as it existed when the request began. It answers the answer card generated
+from exactly that text (the card being reviewed, or a saved version's card),
+shows the photo summary and criterion scores as a real analysis does, and opens
+a temporary explanatory chat. There is no verdict and no pass or fail. When the
+text has no card yet, the test is refused with `409 NO_ANSWER_CARD` and the
+admin generates the answer card first. Editing the draft later leaves that chat
 pinned to the tested candidate; another test starts a fresh conversation.
 The UI shows pending and retryable error states for model calls.
 
@@ -147,9 +149,11 @@ unused while upload and submission are one request.
 ## Retry of one failed photo
 
 1. The uploader or an admin presses **Retry** on a failed photo (live or
-   batch) that shows `can_retry`.
+   batch). The UI offers the button only when the run shows `can_retry`; that
+   is a hint, not a server rule.
 2. `POST /analysis-runs/{id}/retry` checks the caller, that the run is failed,
-   that its error code allows a retry, and the live upload rate limit.
+   and the live upload rate limit. It accepts any failed run, whatever its
+   error code.
 3. The run keeps its pinned guideline, card, prompt and schema versions and
    goes to `queued` on the live queue with a fresh budget of tries.
 4. A second press finds the run no longer failed and gets `409`.
@@ -306,9 +310,9 @@ stateDiagram-v2
    it survives API and browser restarts.
 6. **Cancel** cancels queued and retry-waiting photos at once. Running photos
    finish.
-7. **Retry failures** sends only the failed photos that can be retried back
+7. **Retry failures** sends every failed photo, whatever its `can_retry`, back
    through the fair rotation (not the live queue). The batch goes back to
-   `processing`.
+   `processing`. It is refused while the batch is `cancelling`.
 8. A batch is `completed` when every photo is succeeded, failed or cancelled.
 
 Only the batch creator or an admin can upload into, start, cancel or retry a
