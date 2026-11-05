@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { vi } from "vitest";
 
 // Mirrors the Sprint 1 stub accounts and envelopes from backend/HANDOFF.md.
@@ -34,24 +35,78 @@ const error = (status, code, message, field_errors = []) => json(status, { error
 const fieldError = (field, message) => error(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ field, message }]);
 
 
+// Same hash as backend/modules/guidelines/cards.py guideline_hash().
+export const guidelineHash = (markdown) =>
+  createHash("sha256").update(`${markdown.replace(/\r\n?/g, "\n").trim()}\n`).digest("hex");
+
+const anchors = (subject) => ({
+  100: `Clearly ${subject}.`,
+  75: `Mostly ${subject}.`,
+  50: `Partly ${subject}, partly not.`,
+  25: `Mostly not ${subject}.`,
+  0: `Not ${subject} at all.`,
+});
+
+/** An answer card as the generator returns it, for `markdown`. */
+export function makeCard(markdown) {
+  return {
+    card_version: "card-meta-2",
+    guideline_hash: guidelineHash(markdown),
+    photo_summary: { id: "photo_summary", version: 1, locked: true, parts: ["content_description", "vibe_and_mood", "sentiment", "mood_words"] },
+    fields: [
+      {
+        id: "natural_light",
+        name: "Bright natural light",
+        definition: "The photo is lit by bright, natural light.",
+        guideline_quote: "Prefer bright, natural light.",
+        weight: "high",
+        must_pass: true,
+        answer_type: "score5",
+        anchors: anchors("lit by natural light"),
+      },
+      {
+        id: "relaxed_people",
+        name: "Relaxed people",
+        definition: "People in the photo look relaxed and natural.",
+        guideline_quote: "People look relaxed.",
+        weight: "medium",
+        must_pass: false,
+        answer_type: "score5",
+        anchors: anchors("relaxed"),
+      },
+    ],
+    mood_axes: [{ id: "bright_vs_dark", positive_word: "bright", opposite_word: "dark", guideline_quote: "Prefer bright, natural light." }],
+    not_compiled: [{ guideline_quote: "Always place the logo in the top-left corner.", reason: "About layout, not the photo." }],
+  };
+}
+
+const V1_MARKDOWN = "# Brand photography\n\n## Lighting\nPrefer bright, natural light.\n";
 export const GUIDELINE_V1 = {
   id: "guideline-1",
   sequence: 1,
-  markdown: "# Brand photography\n\n## Lighting\nPrefer bright, natural light.\n",
+  markdown: V1_MARKDOWN,
   contract_version: "1",
   content_hash: "0".repeat(64),
   created_by: "demo_admin",
   created_at: "2026-01-02T00:00:00Z",
   is_active: true,
+  answer_card: makeCard(V1_MARKDOWN),
 };
 
 /**
  * Installs a fetch mock. `signedInAs` is "user", "admin" or null.
  * `guidelineVersions` replaces the stored guideline history (newest first).
+ * `cardGeneration` controls answer-card generation: how many status checks stay
+ * "running" before it finishes, and an optional `error` to fail with instead.
  */
-export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUIDELINE_V1] } = {}) {
+export function installFakeBackend({
+  signedInAs = null,
+  guidelineVersions = [GUIDELINE_V1],
+  cardGeneration = { runningChecks: 1, error: null },
+} = {}) {
   let current = signedInAs ? USERS[signedInAs] : null;
   let guidelines = guidelineVersions;
+  const generations = new Map();
   let accounts = Object.values(USERS).map((u) => ({ ...u }));
   const userPath = /^\/users\/([^/?]+)(\/password-reset)?$/;
 
@@ -92,14 +147,20 @@ export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUI
     if (path === "/guidelines/versions" && method === "POST") {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
       if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
-      const { markdown, expected_sequence } = JSON.parse(init.body);
+      const { markdown, expected_sequence, answer_card } = JSON.parse(init.body);
       const latest = Math.max(0, ...guidelines.map((g) => g.sequence));
       if (expected_sequence !== latest) return error(409, "GUIDELINE_CONFLICT", "The guideline changed after you opened it.");
+      if (answer_card && answer_card.guideline_hash !== guidelineHash(markdown)) {
+        return error(422, "INVALID_ANSWER_CARD", "The request was invalid.", [
+          { field: "answer_card", message: "card was generated from different guideline text than the one being saved (guideline_hash mismatch); regenerate the card" },
+        ]);
+      }
       const saved = {
         ...GUIDELINE_V1,
         id: `guideline-${latest + 1}`,
         sequence: latest + 1,
         markdown,
+        answer_card: answer_card ?? null,
         created_by: current.username,
         created_at: "2026-01-03T00:00:00Z",
         is_active: true,
@@ -120,6 +181,26 @@ export function installFakeBackend({ signedInAs = null, guidelineVersions = [GUI
       }
       guidelines = guidelines.map((g) => ({ ...g, is_active: g.id === target.id }));
       return json(200, { data: { ...target, is_active: true } });
+    }
+    if (path.startsWith("/guidelines/answer-cards")) {
+      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+      if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
+      const base = { created_at: "2026-01-03T00:00:00Z", finished_at: null, card: null, quote_warnings: null, attempts: null, error: null };
+      if (path === "/guidelines/answer-cards" && method === "POST") {
+        const { markdown } = JSON.parse(init.body);
+        if (!markdown?.trim()) return fieldError("markdown", "This field may not be blank.");
+        const id = `00000000-0000-4000-9000-${String(generations.size + 1).padStart(12, "0")}`;
+        generations.set(id, { markdown, checks: 0 });
+        return json(202, { data: { ...base, id, status: "running" } });
+      }
+      const id = path.split("/").pop();
+      const generation = generations.get(id);
+      if (!generation || method !== "GET") return error(404, "NOT_FOUND", "Not found.");
+      generation.checks += 1;
+      if (generation.checks <= cardGeneration.runningChecks) return json(200, { data: { ...base, id, status: "running" } });
+      const finished = { ...base, id, finished_at: "2026-01-03T00:03:00Z" };
+      if (cardGeneration.error) return json(200, { data: { ...finished, status: "failed", error: cardGeneration.error } });
+      return json(200, { data: { ...finished, status: "succeeded", card: makeCard(generation.markdown), quote_warnings: [], attempts: 1 } });
     }
     if (path.startsWith("/users") && !current) return error(401, "UNAUTHENTICATED", "Sign in required.");
     if (/^\/users(\?|$)/.test(path) && method === "GET") {

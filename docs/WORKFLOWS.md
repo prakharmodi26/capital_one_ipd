@@ -22,7 +22,10 @@ stateDiagram-v2
 
 1. The editor loads the active immutable version, with its answer card, into a
    temporary candidate.
-2. The admin edits or imports Markdown.
+2. The admin edits or imports Markdown. The editor offers writing guidance and
+   a template in the structured rule layout the generator copies most
+   faithfully (an ID heading, then `Rule:`, `Weight:`, `Must-pass:` and the
+   five score lines). Inserting the template over existing text asks first.
 3. **Generate answer card** compiles the candidate text into a card: one model
    call with guided JSON, validated in code, retried once with the problems as
    feedback (`AI_INTEGRATION.md`). The admin sees progress for the minutes it
@@ -30,8 +33,10 @@ stateDiagram-v2
    card and nothing can be saved.
 4. The admin reviews the card: criteria, weights, must-pass flags, score
    descriptions, mood words and the passages left out. Everything except the
-   guideline hash and the fixed photo summary is editable. Any edit of the
-   guideline text makes the card stale: it must be generated again.
+   guideline hash and the fixed photo summary is editable through the form; the
+   raw JSON is shown read-only. Removing a criterion or mood word, and
+   generating a new card over an edited one, ask for confirmation. Any edit of
+   the guideline text makes the card stale: it must be generated again.
 5. Test requests use the candidate, an uploaded image and a temporary chat without
    writing ordinary analysis, submission, or chat records.
 6. `Save and use` validates the candidate and its card. It fails without a card,

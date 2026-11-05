@@ -6,10 +6,14 @@ import {
   fetchGuidelineVersions,
   saveGuidelineVersion,
 } from "../api/guidelines";
+import { cardProblems, sameGuidelineText } from "../answerCard";
 import { hasRole, useAuth } from "../auth/context";
+import { GUIDELINE_TEMPLATE } from "../guidelineTemplate";
 import { downloadMarkdown, readMarkdownFile } from "../markdownFile";
 import { ROLES } from "../navigation";
+import { AnswerCardSection } from "./AnswerCardSection";
 import { GuidelineTestArea } from "./GuidelineTestArea";
+import { GuidelineWritingHelp } from "./GuidelineWritingHelp";
 
 export function GuidelinesPage() {
   const { user } = useAuth();
@@ -102,22 +106,38 @@ export function GuidelinesPage() {
 }
 
 /**
- * Admin editor. Starts from the active version, or from an empty draft before the first
- * save; nothing is stored until "Save and use".
+ * Admin editor. Starts from the active version and its answer card, or from an empty draft
+ * before the first save; nothing is stored until "Save and use", which saves the guideline
+ * and its card together.
  */
 function GuidelineEditor({ active, onSaved, onDirtyChange }) {
   const baseMarkdown = active?.markdown ?? "";
   const baseSequence = active?.sequence ?? 0;
+  const baseCard = active?.answer_card ?? null;
   const [draft, setDraft] = useState(baseMarkdown);
+  // {card, source, warnings, original}: `source` is the text the card was generated from and
+  // `original` the card before the admin's edits.
+  const savedCard = baseCard ? { card: baseCard, source: baseMarkdown, warnings: [], original: baseCard } : null;
+  const [card, setCard] = useState(savedCard);
+  const [confirmingTemplate, setConfirmingTemplate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [saveProblems, setSaveProblems] = useState([]);
   const [notice, setNotice] = useState(null);
   const fileInput = useRef(null);
   const testButton = useRef(null);
   const [testing, setTesting] = useState(false);
 
-  const unchanged = draft === baseMarkdown;
+  const unchanged = draft === baseMarkdown && (card?.card ?? null) === baseCard;
   const empty = draft.trim() === "";
+  const problems = card ? cardProblems(card.card) : [];
+  const blockedBecause = !card
+    ? "Generate an answer card before saving."
+    : !sameGuidelineText(card.source, draft)
+      ? "The guideline changed after the card was generated. Generate a new card before saving."
+      : problems.length > 0
+        ? "Finish the answer card before saving."
+        : null;
 
   // Lets the page warn before something replaces the editor's text (e.g. a rollback).
   useEffect(() => {
@@ -128,10 +148,12 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
   async function handleSave() {
     setSaving(true);
     setError(null);
+    setSaveProblems([]);
     try {
-      onSaved(await saveGuidelineVersion(draft, baseSequence));
+      onSaved(await saveGuidelineVersion(draft, baseSequence, card.card));
     } catch (err) {
       setError(saveErrorMessage(err));
+      if (err instanceof ApiError && err.code === "INVALID_ANSWER_CARD") setSaveProblems(err.fieldErrors.map((f) => f.message));
       setSaving(false);
     }
   }
@@ -140,6 +162,7 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
     const file = event.target.files[0];
     event.target.value = ""; // so choosing the same file again still triggers a change
     if (!file) return;
+    setConfirmingTemplate(false);
     setError(null);
     setNotice(null);
     try {
@@ -150,9 +173,20 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
     }
   }
 
+  function insertTemplate() {
+    setConfirmingTemplate(false);
+    setDraft(GUIDELINE_TEMPLATE);
+    setError(null);
+    setNotice('Inserted the template. Replace the example rules with your own, then generate the answer card.');
+  }
+
   function handleDiscard() {
     setDraft(baseMarkdown);
+    setCard(savedCard);
+    setConfirmingTemplate(false);
     setNotice(null);
+    setError(null);
+    setSaveProblems([]);
     setTesting(false);
   }
 
@@ -168,7 +202,13 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
         <span className="muted small">{active ? `Started from version ${active.sequence}` : "No version saved yet"}</span>
       </div>
 
+      <GuidelineWritingHelp />
+
       <div className="panel-tools">
+        <button type="button" className="button button-ghost" disabled={confirmingTemplate}
+          onClick={draft.trim() ? () => setConfirmingTemplate(true) : insertTemplate}>
+          Insert template
+        </button>
         <button type="button" className="button button-ghost" onClick={() => fileInput.current.click()}>
           Import .md
         </button>
@@ -185,6 +225,19 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
           onChange={handleImport}
         />
       </div>
+      {confirmingTemplate && (
+        <div className="form-notice" role="alertdialog" aria-label="Replace guideline text">
+          <p>The template replaces the text in the editor. Export it first if you want to keep a copy.</p>
+          <div className="panel-actions">
+            <button type="button" className="button button-ghost" onClick={() => setConfirmingTemplate(false)}>
+              Keep my text
+            </button>
+            <button type="button" className="button button-primary" onClick={insertTemplate}>
+              Replace with template
+            </button>
+          </div>
+        </div>
+      )}
 
       <label className="field">
         <span>Guideline (Markdown)</span>
@@ -203,20 +256,31 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
           {notice}
         </p>
       )}
+      <AnswerCardSection markdown={draft} value={card} onChange={setCard} />
+
+      {card && problems.length > 0 && (
+        <div className="form-error" role="note" aria-label="Unfinished answer card">
+          <p>Finish the answer card before saving:</p>
+          <ul className="problem-list">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        </div>
+      )}
       {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
+        <div className="form-error" role="alert">
+          <p>{error}</p>
+          {saveProblems.length > 0 && <ul className="problem-list">{saveProblems.map((p) => <li key={p}>{p}</li>)}</ul>}
+        </div>
       )}
 
       <div className="panel-actions">
-        <span className="muted small">{unchanged ? "No changes yet." : "Unsaved changes. They are lost if you leave this page."}</span>
+        <span className="muted small">
+          {unchanged ? "No changes yet." : (blockedBecause ?? "Unsaved changes. They are lost if you leave this page.")}
+        </span>
         <button type="button" ref={testButton} className="button button-ghost" disabled={empty || saving}
           aria-expanded={testing} onClick={() => setTesting(true)}>Test guideline</button>
         <button type="button" className="button button-ghost" disabled={unchanged || saving} onClick={handleDiscard}>
           Discard changes
         </button>
-        <button type="button" className="button button-primary" disabled={unchanged || empty || saving} onClick={handleSave}>
+        <button type="button" className="button button-primary" disabled={unchanged || empty || saving || blockedBecause !== null} onClick={handleSave}>
           {saving ? "Saving…" : "Save and use"}
         </button>
       </div>
@@ -335,6 +399,7 @@ function saveErrorMessage(error) {
     }
     if (error.code === "FORBIDDEN") return "Only admins can change the guidelines.";
     if (error.code === "VALIDATION_ERROR") return "The guideline can't be empty.";
+    if (error.code === "INVALID_ANSWER_CARD") return "The server didn't accept the answer card. Fix these problems, or generate a new card:";
   }
   return "We couldn't save the guideline. Try again in a moment.";
 }

@@ -783,3 +783,218 @@ ul {
   max-width: 320px;
   margin-left: auto;
 }
+
+/* Answer card in the guideline editor */
+.answer-card {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  min-width: 0;
+}
+
+.answer-card h3,
+.answer-card h4 {
+  margin: 0;
+}
+
+.answer-card h4 {
+  font-size: 0.95rem;
+  margin-top: 0.5rem;
+}
+
+.answer-card p {
+  margin: 0;
+}
+
+.card-editor {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.card-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.spinner-small {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+  flex: none;
+}
+
+.form-error p,
+.form-notice p {
+  margin: 0;
+}
+
+.problem-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.card-warnings {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  font-size: 0.9rem;
+}
+
+.card-preview > summary,
+.card-json > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.card-preview[open],
+.card-json[open] {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.preview-field {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+
+.preview-field dl {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+}
+
+.preview-field dl > div {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 0.5rem;
+}
+
+.preview-field dt {
+  font-weight: 600;
+}
+
+.preview-field dd {
+  margin: 0;
+}
+
+.badge-strong {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.criteria-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.criteria-table th,
+.criteria-table td {
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.criteria-table th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.criteria-table textarea,
+.criteria-table select,
+.criteria-table input[type="text"],
+.anchor-grid textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  padding: 0.4rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  resize: vertical;
+}
+
+.criteria-table select {
+  width: auto;
+}
+
+.criteria-table input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.45rem;
+}
+
+.criterion-scores td {
+  background: var(--surface-muted);
+}
+
+.anchor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.left-out {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+.card-json .markdown-view {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.guideline-help {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.guideline-help > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.guideline-help[open] {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.guideline-help p,
+.guideline-help ol {
+  margin: 0;
+}
+
+.guideline-help ol {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.25rem;
+}
+
+.guideline-help code {
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}

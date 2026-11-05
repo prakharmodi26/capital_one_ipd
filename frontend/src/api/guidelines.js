@@ -18,14 +18,16 @@ export async function fetchGuidelineVersions() {
 }
 
 /**
- * "Save and use": store the Markdown as a new version and make it active.
- * `expectedSequence` is the version the editor started from. If someone saved a
- * newer one in the meantime, the API answers 409 GUIDELINE_CONFLICT.
+ * "Save and use": store the Markdown and its reviewed answer card as a new version and
+ * make it active. `expectedSequence` is the version the editor started from. If someone
+ * saved a newer one in the meantime, the API answers 409 GUIDELINE_CONFLICT. A card that
+ * breaks the card contract or was generated from other text is refused with 422
+ * INVALID_ANSWER_CARD, one field error per problem.
  */
-export async function saveGuidelineVersion(markdown, expectedSequence) {
+export async function saveGuidelineVersion(markdown, expectedSequence, answerCard) {
   const body = await apiFetch("/guidelines/versions", {
     method: "POST",
-    body: { markdown, expected_sequence: expectedSequence },
+    body: { markdown, expected_sequence: expectedSequence, answer_card: answerCard },
   });
   return body.data;
 }

@@ -1,10 +1,12 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AppRoutes } from "../App";
+import { cardTiming } from "../answerCard";
 import { AuthProvider } from "../auth/AuthProvider";
-import { GUIDELINE_V1, installFakeBackend } from "../test/fakeBackend";
+import { GUIDELINE_TEMPLATE } from "../guidelineTemplate";
+import { GUIDELINE_V1, guidelineHash, installFakeBackend } from "../test/fakeBackend";
 
 function openGuidelines() {
   render(
@@ -17,7 +19,28 @@ function openGuidelines() {
 }
 
 const history = () => screen.getByRole("list", { name: "Guideline versions" });
+const criteria = () => screen.getByRole("table", { name: "Criteria" });
 
+/** Generate a card for the current editor text and wait until it is shown. */
+async function generateCard(user) {
+  const button = screen.getByRole("button", { name: /Generate (answer card|a new card)/ });
+  await user.click(button);
+  await waitFor(() => expect(screen.queryByText(/Generating…/)).not.toBeInTheDocument());
+  await screen.findByRole("table", { name: "Criteria" });
+}
+
+/** The JSON body of the last guideline save the page sent. */
+function lastSave(fetchMock) {
+  const call = fetchMock.mock.calls.filter(([url, init]) => String(url).endsWith("/guidelines/versions") && init?.method === "POST").at(-1);
+  return JSON.parse(call[1].body);
+}
+
+const SAVE_DISABLED_STALE = "The guideline changed after the card was generated. Generate a new card before saving.";
+
+// Generation finishes in milliseconds in tests instead of minutes.
+beforeEach(() => {
+  cardTiming.pollMs = 5;
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("as a regular user", () => {
@@ -31,6 +54,8 @@ describe("as a regular user", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save and use" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Test guideline" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Generate/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Criteria" })).not.toBeInTheDocument();
   });
 
   it("explains that no guideline exists yet instead of showing a load error", async () => {
@@ -53,6 +78,8 @@ describe("as an admin", () => {
     expect(editor).toHaveValue(GUIDELINE_V1.markdown);
 
     await user.type(editor, "Avoid harsh shadows.");
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
+    await generateCard(user);
     await user.click(screen.getByRole("button", { name: "Save and use" }));
 
     const newest = await within(history()).findByRole("button", { name: /Version 2/ });
@@ -79,6 +106,9 @@ describe("as an admin", () => {
     expect(screen.getByText("No versions saved yet.")).toBeInTheDocument();
 
     await user.type(editor, "# First rules");
+    expect(screen.getByText("Generate an answer card before saving.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
+    await generateCard(user);
     await user.click(screen.getByRole("button", { name: "Save and use" }));
 
     const first = await within(history()).findByRole("button", { name: /Version 1/ });
@@ -121,6 +151,7 @@ describe("as an admin", () => {
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
     await user.type(editor, "My change.");
+    await generateCard(user);
     await user.click(screen.getByRole("button", { name: "Save and use" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Someone saved a newer version");
@@ -196,6 +227,276 @@ describe("as an admin", () => {
     expect(within(history()).getByRole("button", { name: /Version 2/ })).toHaveTextContent("Active");
   });
 });
+describe("answer card", () => {
+  const noCard = { ...GUIDELINE_V1, answer_card: null };
+
+  it("generates a card with progress, then saves an edited criterion with the guideline", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "admin", guidelineVersions: [], cardGeneration: { runningChecks: 3, error: null } });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    await user.type(editor, "# Rules{enter}Prefer bright, natural light.");
+    expect(screen.getByText("No answer card yet. Generate one before saving.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Generate answer card" }));
+    expect(await screen.findByText(/Generating…/)).toHaveTextContent("This usually takes 2 to 4 minutes");
+    expect(screen.getByRole("button", { name: "Generate answer card" })).toBeDisabled();
+
+    await screen.findByRole("table", { name: "Criteria" });
+    expect(screen.queryByText(/Generating…/)).not.toBeInTheDocument();
+    expect(within(criteria()).getByLabelText("Criterion 1 name")).toHaveValue("Bright natural light");
+
+    const name = within(criteria()).getByLabelText("Criterion 2 name");
+    await user.clear(name);
+    await user.type(name, "Calm, relaxed people");
+    await user.selectOptions(within(criteria()).getByLabelText("Criterion 2 weight"), "high");
+    await user.click(screen.getByRole("button", { name: "Save and use" }));
+
+    expect(await within(history()).findByRole("button", { name: /Version 1/ })).toHaveTextContent("Active");
+    const sent = lastSave(fetchMock);
+    expect(sent.markdown).toBe("# Rules\nPrefer bright, natural light.");
+    expect(sent.answer_card.guideline_hash).toBe(guidelineHash(sent.markdown));
+    expect(sent.answer_card.fields[1]).toMatchObject({ name: "Calm, relaxed people", weight: "high" });
+    // The editor reopens on the saved version with its card.
+    expect(within(criteria()).getByLabelText("Criterion 2 name")).toHaveValue("Calm, relaxed people");
+  });
+
+  it("starts from the active version's card, so a card-only change saves without generating", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const must = await within(await screen.findByRole("table", { name: "Criteria" })).findByLabelText("Criterion 1 must pass");
+    expect(must).toBeChecked();
+    expect(screen.getByLabelText("Mood word 1")).toHaveValue("bright");
+    expect(screen.getByRole("list", { name: "Left out" })).toHaveTextContent("Always place the logo");
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
+
+    await user.click(must);
+    await user.click(screen.getByRole("button", { name: "Save and use" }));
+
+    expect(await within(history()).findByRole("button", { name: /Version 2/ })).toHaveTextContent("Active");
+    const sent = lastSave(fetchMock);
+    expect(sent.markdown).toBe(GUIDELINE_V1.markdown);
+    expect(sent.answer_card.fields[0].must_pass).toBe(false);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/answer-cards"))).toBe(false);
+  });
+
+  it("marks the card out of date when the text changes and blocks saving until a new card is generated", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    // Line endings and outer whitespace don't count as a change to the text.
+    await user.type(editor, "  ");
+    expect(screen.queryByText(/changed after this card was generated/)).not.toBeInTheDocument();
+
+    await user.type(editor, "Avoid harsh shadows.");
+    expect(screen.getByRole("alert")).toHaveTextContent("The guideline changed after this card was generated");
+    expect(screen.getByText(SAVE_DISABLED_STALE)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
+
+    await generateCard(user);
+    expect(screen.queryByText(/changed after this card was generated/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeEnabled();
+  });
+
+  it("explains a failed generation and keeps saving blocked", async () => {
+    installFakeBackend({
+      signedInAs: "admin",
+      guidelineVersions: [noCard],
+      cardGeneration: {
+        runningChecks: 0,
+        error: { code: "invalid_card", message: "The model did not produce a valid answer card. Please try again.", problems: ["fields/0/anchors: '75' is a required property"] },
+      },
+    });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    await user.click(screen.getByRole("button", { name: "Generate answer card" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The model did not produce a valid answer card");
+    expect(alert).toHaveTextContent("fields/0/anchors");
+    expect(screen.queryByRole("table", { name: "Criteria" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate answer card" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
+  });
+
+  it("says so when the generation expired while it was being checked", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "admin", guidelineVersions: [noCard] });
+    const real = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((url, init) =>
+      /\/answer-cards\/[^/]+$/.test(String(url))
+        ? Promise.resolve(new Response(JSON.stringify({ error: { code: "NOT_FOUND", message: "Not found.", request_id: "t", field_errors: [] } }), { status: 404, headers: { "Content-Type": "application/json" } }))
+        : real(url, init),
+    );
+    const user = userEvent.setup();
+    openGuidelines();
+
+    await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    await user.click(screen.getByRole("button", { name: "Generate answer card" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This generation is no longer available");
+  });
+
+  it("blocks saving until a new criterion is filled in, and can remove it again", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    await screen.findByRole("table", { name: "Criteria" });
+    await user.click(screen.getByRole("button", { name: "Add criterion" }));
+
+    const unfinished = screen.getByRole("note", { name: "Unfinished answer card" });
+    expect(unfinished).toHaveTextContent('"New criterion 3": describe what is judged.');
+    expect(unfinished).toHaveTextContent("describe what a score of 100%, 75%, 50%, 25%, 0% looks like");
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
+
+    await user.type(within(criteria()).getByLabelText("Criterion 3 what is judged"), "Colors are warm.");
+    for (const score of ["100", "75", "50", "25", "0"]) {
+      await user.type(within(criteria()).getByLabelText(`Criterion 3 score ${score}`), `Warm at ${score}.`);
+    }
+    expect(screen.queryByRole("note", { name: "Unfinished answer card" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeEnabled();
+
+    await user.click(within(criteria()).getByRole("button", { name: "Remove criterion 3" }));
+    await user.click(within(criteria()).getByRole("button", { name: "Confirm remove criterion 3" }));
+    expect(within(criteria()).queryByLabelText("Criterion 3 name")).not.toBeInTheDocument();
+  });
+
+  it("asks before removing a criterion or a mood word", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    await screen.findByRole("table", { name: "Criteria" });
+    await user.click(within(criteria()).getByRole("button", { name: "Remove criterion 1" }));
+    expect(within(criteria()).getByLabelText("Criterion 1 name")).toHaveValue("Bright natural light");
+    await user.click(within(criteria()).getByRole("button", { name: "Keep criterion 1" }));
+    expect(within(criteria()).getByLabelText("Criterion 1 name")).toHaveValue("Bright natural light");
+    expect(within(criteria()).queryByRole("button", { name: /Confirm remove/ })).not.toBeInTheDocument();
+
+    await user.click(within(criteria()).getByRole("button", { name: "Remove criterion 1" }));
+    await user.click(within(criteria()).getByRole("button", { name: "Confirm remove criterion 1" }));
+    expect(within(criteria()).getByLabelText("Criterion 1 name")).toHaveValue("Relaxed people");
+
+    await user.click(screen.getByRole("button", { name: "Remove mood word 1" }));
+    expect(screen.getByLabelText("Mood word 1")).toHaveValue("bright");
+    await user.click(screen.getByRole("button", { name: "Confirm remove mood word 1" }));
+    expect(screen.getByText("No mood words.")).toBeInTheDocument();
+  });
+
+  it("asks before a new card replaces edits, and regenerates without asking when there are none", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+    const generations = () => fetchMock.mock.calls.filter(([url, init]) => String(url).endsWith("/answer-cards") && init?.method === "POST").length;
+
+    const name = await within(await screen.findByRole("table", { name: "Criteria" })).findByLabelText("Criterion 1 name");
+    await user.type(name, " (edited)");
+    await user.click(screen.getByRole("button", { name: "Generate a new card" }));
+    expect(screen.getByRole("alertdialog", { name: "Replace answer card" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep my card" }));
+    expect(within(criteria()).getByLabelText("Criterion 1 name")).toHaveValue("Bright natural light (edited)");
+    expect(generations()).toBe(0);
+
+    await user.click(screen.getByRole("button", { name: "Generate a new card" }));
+    await user.click(screen.getByRole("button", { name: "Replace with a new card" }));
+    await waitFor(() => expect(within(criteria()).getByLabelText("Criterion 1 name")).toHaveValue("Bright natural light"));
+    expect(generations()).toBe(1);
+
+    // The fresh card has no edits yet, so the next one starts straight away.
+    await user.click(screen.getByRole("button", { name: "Generate a new card" }));
+    expect(screen.queryByRole("alertdialog", { name: "Replace answer card" })).not.toBeInTheDocument();
+    await waitFor(() => expect(generations()).toBe(2));
+  });
+
+  it("shows the card as read-only JSON that follows the form", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const name = await within(await screen.findByRole("table", { name: "Criteria" })).findByLabelText("Criterion 1 name");
+    await user.click(screen.getByText("Raw JSON"));
+    expect(screen.queryByRole("textbox", { name: "Answer card JSON" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apply JSON" })).not.toBeInTheDocument();
+
+    await user.type(name, " (edited)");
+    expect(screen.getByLabelText("Answer card JSON")).toHaveTextContent('"name": "Bright natural light (edited)"');
+  });
+
+  it("shows the server's problems when it refuses the card", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "admin" });
+    const real = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((url, init) =>
+      String(url).endsWith("/guidelines/versions") && init?.method === "POST"
+        ? Promise.resolve(new Response(JSON.stringify({ error: {
+          code: "INVALID_ANSWER_CARD", message: "The request was invalid.", request_id: "t",
+          field_errors: [{ field: "answer_card", message: "fields/0: duplicate id" }],
+        } }), { status: 422, headers: { "Content-Type": "application/json" } }))
+        : real(url, init),
+    );
+    const user = userEvent.setup();
+    openGuidelines();
+
+    await user.click(await within(await screen.findByRole("table", { name: "Criteria" })).findByLabelText("Criterion 1 must pass"));
+    await user.click(screen.getByRole("button", { name: "Save and use" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The server didn't accept the answer card");
+    expect(alert).toHaveTextContent("fields/0: duplicate id");
+    expect(within(history()).queryByRole("button", { name: /Version 2/ })).not.toBeInTheDocument();
+  });
+
+  it("discards card edits together with text edits", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const name = await within(await screen.findByRole("table", { name: "Criteria" })).findByLabelText("Criterion 1 name");
+    await user.type(name, " (edited)");
+    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+
+    expect(within(criteria()).getByLabelText("Criterion 1 name")).toHaveValue("Bright natural light");
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
+  });
+});
+
+describe("guideline template", () => {
+  it("fills an empty editor straight away and offers writing guidance", async () => {
+    installFakeBackend({ signedInAs: "admin", guidelineVersions: [] });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    expect(screen.getByText("How to write a guideline that makes a good answer card")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Insert template" }));
+    expect(editor).toHaveValue(GUIDELINE_TEMPLATE);
+    expect(screen.getByRole("status")).toHaveTextContent("Inserted the template");
+  });
+
+  it("asks before the template replaces existing text", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    await user.click(screen.getByRole("button", { name: "Insert template" }));
+    expect(screen.getByRole("alertdialog", { name: "Replace guideline text" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep my text" }));
+    expect(editor).toHaveValue(GUIDELINE_V1.markdown);
+
+    await user.click(screen.getByRole("button", { name: "Insert template" }));
+    await user.click(screen.getByRole("button", { name: "Replace with template" }));
+    expect(editor).toHaveValue(GUIDELINE_TEMPLATE);
+    // New text needs a new card.
+    expect(screen.getByText(SAVE_DISABLED_STALE)).toBeInTheDocument();
+  });
+});
+
 describe("Markdown import and export", () => {
   // Catch downloads: remember each file's name and text instead of saving it.
   function captureDownloads() {
@@ -232,7 +533,9 @@ describe("Markdown import and export", () => {
     await waitFor(() => expect(editor).toHaveValue("# Imported guideline\n\nUse warm tones.\n"));
     expect(screen.getByRole("status")).toHaveTextContent("Imported new-rules.md");
     expect(within(history()).queryByRole("button", { name: /Version 2/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save and use" })).toBeEnabled();
+    // The old card belongs to the old text, so a new card is needed before saving.
+    expect(screen.getByText(SAVE_DISABLED_STALE)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
   });
 
   it("refuses files that are not Markdown and keeps the current text", async () => {

@@ -73,7 +73,8 @@ their tests.
   generation (minutes long, so a job and not a request), code validation and
   the fixed photo summary block, old-format conversion on read.
 - Card review editor: criteria with weight, must pass, definition and five score
-  descriptions, mood words, readable preview, raw JSON, Markdown preview.
+  descriptions, mood words, readable preview, read-only raw JSON, Markdown
+  preview, and a guideline template with writing guidance.
 - Save guideline and card together; refuse without a valid card or on a hash
   mismatch.
 - Initial versioned guideline parser, prompt template, and output schema. The
