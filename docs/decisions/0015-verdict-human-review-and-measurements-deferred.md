@@ -42,8 +42,9 @@ code has checked those answers for errors.
   for optional display.
 - They are never sent to the model.
 - They are built and wired in only after a separate go-ahead and after every
-  other Sprint 3 task. `opencv-python-headless`, `scikit-image` and `numpy`
-  are accepted at that time, not before.
+  other Sprint 3 task. `opencv-contrib-python-headless` (the saliency module
+  ships only in the contrib build), `scikit-image` and `numpy` are accepted at
+  that time, not before.
 - Until then the run's `measurements` and `measurement_pack_version` stay null.
 
 ## Consequences

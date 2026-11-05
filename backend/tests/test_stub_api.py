@@ -463,6 +463,24 @@ def test_schema_has_every_new_route_and_no_review_queue(schema):
     assert "/api/v1/review-queue" not in paths
 
 
+def query_parameters(schema, path):
+    return {p["name"] for p in schema["paths"][path]["get"]["parameters"] if p["in"] == "query"}
+
+
+def test_schema_documents_the_list_filters(schema):
+    assert {
+        "filename",
+        "status",
+        "uploaded_by",
+        "created_from",
+        "created_to",
+        "batch_id",
+        "guideline_version_id",
+        "source",
+    } <= query_parameters(schema, "/api/v1/history")
+    assert {"created_by", "status"} <= query_parameters(schema, "/api/v1/batches")
+
+
 def test_schema_has_no_verdict_or_characteristics_on_runs_and_submissions(schema):
     components = schema["components"]["schemas"]
     for name in ("AnalysisRun", "RunStatus", "Submission", "RunResult", "Batch", "BatchPhoto"):

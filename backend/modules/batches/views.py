@@ -8,15 +8,16 @@ everyone may read, only the creator or an admin may change a batch.
 import uuid
 
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status
-from rest_framework.exceptions import NotFound, PermissionDenied, UnsupportedMediaType
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.generics import ListAPIView
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from modules.batches.serializers import (
+    REJECTIONS,
     BatchCreateSerializer,
     BatchFilterSerializer,
     BatchPhotoSerializer,
@@ -27,7 +28,7 @@ from modules.batches.serializers import (
 from shared import stubs
 from shared.api.error_schema import error_response
 from shared.api.exceptions import Conflict, PayloadTooLarge
-from shared.images import read_validated_image
+from shared.images import ImageRejected, read_validated_image
 
 NOT_OWNER = error_response("FORBIDDEN: only the batch creator or an admin may do this.")
 NOT_FOUND = error_response("NOT_FOUND")
@@ -56,6 +57,7 @@ def _progress(batch, **counts):
     return {**batch["progress"], **counts}
 
 
+@extend_schema_view(get=extend_schema(parameters=[BatchFilterSerializer]))
 class BatchListCreateView(ListAPIView):
     serializer_class = BatchSerializer
 
@@ -108,14 +110,6 @@ class BatchPhotosView(ListAPIView):
         return stubs.BATCH_PHOTOS.get(find_batch(self.kwargs["batch_id"])["id"], [])
 
 
-def _rejection(exc):
-    if isinstance(exc, PayloadTooLarge):
-        return "too_large", "The photo is larger than 20 MB."
-    if "valid JPEG or PNG" in str(exc.detail):
-        return "unreadable", "The file could not be read as an image."
-    return "unsupported_type", "Only JPEG and PNG photos are accepted."
-
-
 class BatchUploadView(APIView):
     parser_classes = [MultiPartParser, FormParser]
 
@@ -152,14 +146,18 @@ class BatchUploadView(APIView):
             "uploaded_by": user_ref(request.user),
             "created_at": timezone.now(),
         }
+        code = None
         try:
             read_validated_image(file)
-        except (PayloadTooLarge, UnsupportedMediaType) as exc:
-            code, message = _rejection(exc)
+        except PayloadTooLarge:
+            code = "too_large"
+        except ImageRejected as exc:
+            code = exc.reason
+        if code:
             photo.update(
                 state="rejected",
                 rejection_code=code,
-                rejection_message=message,
+                rejection_message=REJECTIONS[code],
                 submission_id=None,
             )
         return Response(BatchPhotoSerializer(photo).data, status=status.HTTP_201_CREATED)

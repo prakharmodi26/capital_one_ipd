@@ -7,7 +7,12 @@ from modules.analysis.contract import ERROR_CODES, MAX_CONTEXT_CHARS
 from modules.analysis.models import AnalysisRun
 
 BATCH_STATUSES = ["draft", "queued", "processing", "cancelling", "completed"]
-REJECTION_CODES = ["unsupported_type", "too_large", "too_many_pixels", "unreadable"]
+REJECTIONS = {
+    "unsupported_type": "Only JPEG and PNG photos are accepted.",
+    "too_large": "The photo is larger than 20 MB.",
+    "too_many_pixels": "The photo is larger than 40 megapixels.",
+    "unreadable": "The file could not be read as an image.",
+}
 MAX_BATCH_NAME_CHARS = 120
 
 
@@ -76,7 +81,7 @@ class BatchPhotoSerializer(serializers.Serializer):
     filename = serializers.CharField()
     size_bytes = serializers.IntegerField()
     state = serializers.ChoiceField(choices=["accepted", "rejected"])
-    rejection_code = serializers.ChoiceField(allow_null=True, choices=REJECTION_CODES)
+    rejection_code = serializers.ChoiceField(allow_null=True, choices=list(REJECTIONS))
     rejection_message = serializers.CharField(allow_null=True)
     submission_id = serializers.UUIDField(allow_null=True, help_text="Null when rejected.")
     run_id = serializers.UUIDField(

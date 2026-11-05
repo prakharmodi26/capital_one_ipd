@@ -17,6 +17,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from modules.analysis.contract import FAILURES, MAX_TRIES, RESULT_VERSION
+from modules.batches.serializers import REJECTIONS
 from modules.guidelines import cards
 
 DEMO_USER_ID = uuid.UUID("00000000-0000-4000-8000-0000000000e1")
@@ -321,14 +322,14 @@ SUBMISSIONS = [
 # --- batches ------------------------------------------------------------------
 
 
-def _rejected(number, filename, code, message, owner):
+def _rejected(number, filename, code, owner):
     return {
         "id": _id(0xF, number),
         "filename": filename,
         "size_bytes": 2048,
         "state": "rejected",
         "rejection_code": code,
-        "rejection_message": message,
+        "rejection_message": REJECTIONS[code],
         "submission_id": None,
         "run_id": None,
         "status": None,
@@ -418,9 +419,7 @@ def _batch(batch_id, name, status, photos, created, *, owner=DEMO_USER, **extra)
 _DRAFT_PHOTOS = [
     _accepted(BATCH_DRAFT_ID, 1, None, started=False),
     _accepted(BATCH_DRAFT_ID, 2, None, started=False),
-    _rejected(
-        3, "notes.pdf", "unsupported_type", "Only JPEG and PNG photos are accepted.", DEMO_USER
-    ),
+    _rejected(3, "notes.pdf", "unsupported_type", DEMO_USER),
 ]
 _PROCESSING_PHOTOS = [
     _accepted(BATCH_PROCESSING_ID, 11, "succeeded"),

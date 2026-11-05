@@ -167,9 +167,14 @@ One independent analysis of a submission:
   (ADR 0013).
 - Aggregate version for concurrent writes.
 
-The validated result is immutable after success. The queue-state and try fields
-change only while the run is not terminal, and only through the claim holder or
-the scheduling process, in a transaction. The effective verdict, once verdicts
+The validated result is immutable after success. A run is terminal once it is
+`succeeded` or `cancelled`; `failed` is not terminal, because a manual retry
+moves it back to `queued`. The queue-state, try and failure fields change only
+while the run is not terminal, each change in a transaction, and only through
+these writers: the claim holder (the outcome of its try), the scheduling process
+(sending, resending and abandoned tries), and the API, which sends a new live
+upload or a manual retry to the live queue (a retry also starts a fresh round of
+tries) and cancels the queued and retry-waiting runs of a batch. The effective verdict, once verdicts
 exist, changes only by appending a review event transactionally.
 
 ### AnalysisAttempt
@@ -321,7 +326,7 @@ policy does. Never overload verdict values to represent processing state.
 | Guideline activation | None. |
 | Submission | Primary run pointer and admin-managed display metadata. |
 | Successful analysis result | None. |
-| Analysis run (not yet terminal) | Status, try count, retry time, queue and claim fields, error code. |
+| Analysis run (not `succeeded` or `cancelled`; `failed` is not terminal) | Status, try count, retry time, queue and claim fields, error code. |
 | Analysis attempt | None after completion. |
 | Review event | None (table unused until review returns). |
 | Chat message | None. |

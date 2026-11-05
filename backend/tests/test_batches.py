@@ -151,6 +151,7 @@ def test_upload_accepts_a_real_photo(user):
     ("upload", "code"),
     [
         (photo("notes.txt", b"hello", "text/plain"), "unsupported_type"),
+        (photo("renamed.jpg", stubs.PNG_BYTES, "image/jpeg"), "unsupported_type"),
         (photo("broken.png", b"not really a png"), "unreadable"),
         (photo("big.png", b"0" * (20 * 1024 * 1024 + 1)), "too_large"),
     ],
@@ -161,6 +162,14 @@ def test_upload_records_a_bad_file_as_rejected_with_a_reason(user, upload, code)
     data = response.json()["data"]
     assert data["state"] == "rejected" and data["rejection_code"] == code
     assert data["rejection_message"] and data["submission_id"] is None
+
+
+def test_upload_records_a_photo_over_the_pixel_limit_as_too_many_pixels(user, monkeypatch):
+    monkeypatch.setattr("shared.images.MAX_IMAGE_PIXELS", 0)  # the 1x1 photo is over it
+    response = user.post(f"{API}/batches/{stubs.BATCH_DRAFT_ID}/uploads", photo())
+    data = response.json()["data"]
+    assert data["state"] == "rejected" and data["rejection_code"] == "too_many_pixels"
+    assert "40 megapixels" in data["rejection_message"]
 
 
 def test_upload_needs_a_file(user):

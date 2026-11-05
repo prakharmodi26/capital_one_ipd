@@ -126,8 +126,8 @@ Rules:
 ## Measurement pack
 
 **Deferred (ADR 0015).** Built last, after a separate go-ahead; `numpy`,
-`opencv-python-headless` and `scikit-image` are accepted at that time, not
-before. Until then the API returns null for the run's `measurements` and
+`opencv-contrib-python-headless` and `scikit-image` are accepted at that time,
+not before. Until then the API returns null for the run's `measurements` and
 `measurement_pack_version`. The measurements are computed on the same prepared
 image the model sees, stored with the run, returned for optional display, and
 never sent to the model.

@@ -18,6 +18,7 @@ from shared.api.exceptions import PayloadTooLarge
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
 MAX_IMAGE_PIXELS = 40_000_000
 EXIF_ORIENTATION = 0x0112
+INVALID_IMAGE = "Choose a valid JPEG or PNG image."
 
 # extension -> (formats Pillow may report, the one MIME type allowed)
 ALLOWED = {
@@ -25,6 +26,14 @@ ALLOWED = {
     ".jpeg": ({"JPEG", "MPO"}, "image/jpeg"),
     ".png": ({"PNG"}, "image/png"),
 }
+
+
+class ImageRejected(UnsupportedMediaType):
+    """415 that says why: `unsupported_type`, `too_many_pixels` or `unreadable`."""
+
+    def __init__(self, media_type, reason, detail=None):
+        super().__init__(media_type, detail)
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -47,22 +56,24 @@ def read_validated_image(upload) -> ValidatedImage:
     extension = Path(upload.name or "").suffix.lower()
     expected = ALLOWED.get(extension)
     if expected is None or upload.content_type != expected[1]:
-        raise UnsupportedMediaType(upload.content_type)
+        raise ImageRejected(upload.content_type, "unsupported_type")
     try:
         with Image.open(io.BytesIO(data)) as image:
             if image.format not in expected[0]:
-                raise ValueError
+                raise ImageRejected(upload.content_type, "unsupported_type", INVALID_IMAGE)
             width, height = image.size
-            if width < 1 or height < 1 or width * height > MAX_IMAGE_PIXELS:
+            if width * height > MAX_IMAGE_PIXELS:
+                raise ImageRejected(upload.content_type, "too_many_pixels", INVALID_IMAGE)
+            if width < 1 or height < 1:
                 raise ValueError
             image.verify()  # checks the file structure; must come straight after open
         with Image.open(io.BytesIO(data)) as image:
             orientation = image.getexif().get(EXIF_ORIENTATION)
             image.load()  # decodes every pixel, so a cut-off file fails here
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-        raise UnsupportedMediaType(
-            upload.content_type, "Choose a valid JPEG or PNG image."
-        ) from None
+    except Image.DecompressionBombError:
+        raise ImageRejected(upload.content_type, "too_many_pixels", INVALID_IMAGE) from None
+    except (UnidentifiedImageError, OSError, ValueError):
+        raise ImageRejected(upload.content_type, "unreadable", INVALID_IMAGE) from None
     return ValidatedImage(
         data=data,
         mime_type=expected[1],

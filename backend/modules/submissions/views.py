@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.http import FileResponse
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import ListAPIView
@@ -147,6 +147,7 @@ class SubmissionThumbnailView(APIView):
         return FileResponse(io.BytesIO(stubs.thumbnail_bytes()), content_type="image/jpeg")
 
 
+@extend_schema_view(get=extend_schema(parameters=[HistoryFilterSerializer]))
 class HistoryView(ListAPIView):
     """Every started photo, newest first. All filters are optional and combine with AND."""
 
