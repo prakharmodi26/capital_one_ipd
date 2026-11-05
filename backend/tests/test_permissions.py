@@ -50,10 +50,21 @@ PERMISSIONS = {
     ("GET", "submissions/<uuid:submission_id>"): USER,
     ("GET", "submissions/<uuid:submission_id>/runs"): USER,
     ("GET", "submissions/<uuid:submission_id>/download"): USER,
+    ("GET", "submissions/<uuid:submission_id>/thumbnail"): USER,
     ("GET", "history"): USER,
-    ("GET", "review-queue"): USER,
     ("GET", "analysis-runs/<uuid:run_id>"): USER,
     ("GET", "analysis-runs/<uuid:run_id>/status"): USER,
+    ("GET", "analysis-runs/<uuid:run_id>/attempts"): USER,
+    ("POST", "analysis-runs/<uuid:run_id>/retry"): USER,  # the uploader or an admin, checked inside
+    ("GET", "batches"): USER,
+    ("POST", "batches"): USER,
+    ("GET", "batches/<uuid:batch_id>"): USER,
+    ("GET", "batches/<uuid:batch_id>/photos"): USER,
+    # The four batch actions need the creator or an admin: checked inside, see test_batches.py.
+    ("POST", "batches/<uuid:batch_id>/uploads"): USER,
+    ("POST", "batches/<uuid:batch_id>/start"): USER,
+    ("POST", "batches/<uuid:batch_id>/cancel"): USER,
+    ("POST", "batches/<uuid:batch_id>/retry-failures"): USER,
     ("POST", "guidelines/answer-cards"): ADMIN,
     ("GET", "guidelines/answer-cards/<uuid:generation_id>"): ADMIN,
 }

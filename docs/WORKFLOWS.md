@@ -72,30 +72,44 @@ entries for these calls.
 flowchart TD
     Select[Select JPEG or PNG, optionally add context] --> Validate[Validate size and decoded image]
     Validate -->|Invalid| Reject[Show upload error]
-    Validate -->|Valid| Store[Store or reference original]
+    Validate -->|Valid| Limit{Under the upload rate limit?}
+    Limit -->|No| Slow[429 RATE_LIMITED with Retry-After]
+    Limit -->|Yes| Card0{Active guideline has a card?}
+    Card0 -->|No| NoCard[409 NO_ANSWER_CARD]
+    Card0 -->|Yes| Store[Store original, make thumbnail]
     Store --> Create[Create submission and pinned run]
-    Create --> Reuse{Reusable result?}
-    Reuse -->|Yes| Copy[Create independent reused result]
-    Reuse -->|No| Queue[Queue high-priority job]
-    Queue --> Prep[Prepare image, read metadata, compute measurements]
-    Prep --> Card[Qwen card call: every criterion and the mood words]
-    Prep --> Sum[Qwen summary call: photo summary and response]
-    Card --> Check{Valid output?}
+    Create --> Queue[Send to the live queue]
+    Queue --> Claim[Worker claims the run with a claim token]
+    Claim --> Prep[Prepare image, reuse the stored model copy]
+    Prep --> Card[Card call: every criterion and the mood words]
+    Prep --> Sum[Summary call: photo summary and response]
+    Card --> Check{Both replies pass every check?}
     Sum --> Check
-    Check -->|No, attempts remain| Prep
-    Check -->|No| Failed[Mark run failed]
+    Check -->|Transport failure, tries remain| Wait[Record attempt, queue again with retry time]
+    Wait --> Queue
+    Check -->|Any other failure, or tries used up| Failed[Mark run failed with error code]
     Check -->|Yes| Clean[Sanitize strings]
     Clean --> Complete[Commit successful run]
-    Copy --> Complete
     Complete --> View[Open result and shared chat]
 ```
 
 The run pins the active guideline, and with it the answer card, at creation. A
 later guideline activation does not affect queued or running work. The context
 text, when given, is stored with the run and passed to both model calls.
-Criteria appear as they are answered; the summary and its response to the user
-appear first. A failure of one call does not hide the other's result, but the
-run only succeeds when both are valid.
+Every upload calls the model; a result is never copied from an earlier run of
+the same image (ADR 0013).
+
+The two model calls run in parallel. The run succeeds only when both replies
+are valid, so a partial answer is never saved as a success. If one call already
+succeeded when the other fails for a transport reason, only the failed call is
+redone on the next try.
+
+Every reply is checked for a normal stop reason, the full schema, and every
+criterion of the pinned card answered exactly once. A reply that fails the
+check fails the run at once as `model_output_invalid`, or
+`model_output_too_long` when it was cut off. There is no automatic repair or
+re-ask (ADR 0011). Only connection errors, timeouts and 429/5xx are retried
+automatically, up to 3 tries in total.
 
 In live mode the result opens a chat with the AI agent about the picture. Its
 first message presents the analysis and the answer to whatever the user asked in
@@ -108,22 +122,83 @@ stateDiagram-v2
     [*] --> pending_upload
     pending_upload --> queued: Upload confirmed
     pending_upload --> failed: Upload invalid or expired
-    queued --> processing: Worker claims job
-    queued --> cancelled: Pending work cancelled
-    processing --> succeeded: Valid result committed
-    processing --> failed: Attempts exhausted
-    failed --> queued: Manual retry
+    queued --> processing: Worker claims the run
+    queued --> cancelled: Cancelled while queued or waiting to retry
+    processing --> succeeded: Both replies valid, result committed
+    processing --> queued: Transport failure, tries remain (retry_at set)
+    processing --> queued: Claim expired after a crash, tries remain
+    processing --> failed: Invalid reply, tries used up, or non-retryable error
+    failed --> queued: Manual retry of this run
     succeeded --> [*]
     cancelled --> [*]
 ```
 
-Retries create attempt records and never erase the failure that caused them.
+A run waiting to retry is `queued` with `retry_at` set; there is no separate
+waiting status. Each try, including a failed or abandoned one, is a new attempt
+record, and attempts are never edited, so a retry never erases the failure that
+caused it. `try_count` is the number of tries started in the current round. A
+manual retry starts a new round with a fresh budget of tries, while attempt
+numbers keep counting up.
+
 Exact enum names may change during implementation, but these transitions must
-remain explicit.
+remain explicit. The database also keeps the `pending_upload` status; it is
+unused while upload and submission are one request.
+
+## Retry of one failed photo
+
+1. The uploader or an admin presses **Retry** on a failed photo (live or
+   batch) that shows `can_retry`.
+2. `POST /analysis-runs/{id}/retry` checks the caller, that the run is failed,
+   that its error code allows a retry, and the live upload rate limit.
+3. The run keeps its pinned guideline, card, prompt and schema versions and
+   goes to `queued` on the live queue with a fresh budget of tries.
+4. A second press finds the run no longer failed and gets `409`.
+5. A failed run never replaces the primary run: the latest successful run stays
+   primary until a newer one succeeds.
+
+Retrying a failed photo uses the original versions. **Reanalysis** (not built
+yet) creates a new run with the current guideline and a new chat.
+
+## Queue scheduling
+
+Postgres holds every run and decides; the scheduling process feeds the Redis
+queues (ADR 0012).
+
+```mermaid
+flowchart LR
+    API[API commits run] -->|live upload| LiveQ[(Live queue)]
+    DB[(Postgres runs)] --> Sched[Scheduling process, every 2 s]
+    Sched -->|due live retries, resends| LiveQ
+    Sched -->|fair top-up, due batch retries| BatchQ[(Batch queue)]
+    LiveQ --> LiveW[Live worker, 2 at once]
+    LiveQ --> BatchW[Batch worker, 6 at once]
+    BatchQ --> BatchW
+    LiveW --> DB
+    BatchW --> DB
+```
+
+- The batch queue is topped up round-robin between users, oldest batch first
+  within a user, only up to the configured batch capacity, so a cancel needs
+  nothing removed from Redis.
+- A run sent but not claimed in time is resent. A duplicate message fails its
+  claim and is dropped.
+- A run whose claim expired gets an `abandoned` attempt and is requeued, or
+  failed as `abandoned` after the last try. A late save from a hung worker is
+  rejected by the claim token.
+- Every model call first takes a slot from the shared cap (16 at once, 4 kept
+  for live photos) and waits when none is free.
+- **Model down.** After 5 outage-type failures in a row, the scheduler stops
+  sending batch photos, probes the model every 10 s and resumes when it
+  answers. Batch photos wait without burning tries and the batch shows
+  `waiting_for_model`. Live photos still try and fail with a clear error.
+- If the scheduler is down, live work continues; batches and retries pause until
+  it restarts.
 
 ## Verdict calculation (deferred)
 
-No overall verdict is computed yet (`decisions/0010-scored-criteria-without-overall-verdict.md`).
+No overall verdict is computed yet (`decisions/0010-scored-criteria-without-overall-verdict.md`),
+and this phase ends at a validated answer card and photo summary
+(`decisions/0015-verdict-human-review-and-measurements-deferred.md`).
 A successful run stores per-criterion scores, weights and must-pass flags, and
 the result page shows them. When a decision policy exists:
 
@@ -136,10 +211,12 @@ the result page shows them. When a decision policy exists:
 
 The model must not be treated as the authority for the overall verdict.
 
-## Human review
+## Human review (deferred)
 
-This workflow applies once a verdict exists. Until then no run enters the review
-queue.
+This workflow applies once a verdict exists. Until then no run enters a review
+queue, and there are no review endpoints, review screens or verdict fields in
+the API (`decisions/0015-verdict-human-review-and-measurements-deferred.md`).
+The database keeps the review-event table and the verdict columns, unused.
 
 ```mermaid
 stateDiagram-v2
@@ -167,8 +244,8 @@ old verdict, new verdict, comment, and UTC timestamp.
 ## Reanalysis
 
 1. A user opens a submission and selects reanalysis.
-2. The UI distinguishes retrying a failed run with original versions from
-   analyzing with current versions.
+2. The UI distinguishes retrying a failed run with original versions (see Retry
+   of one failed photo) from analyzing with current versions.
 3. The API creates a new independent run and, when successful, a new shared
    conversation.
 4. Review events and messages from older runs remain attached to those runs.
@@ -198,41 +275,54 @@ future model calls. It must preserve all original messages for users and audit.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> draft
-    draft --> uploading: Files selected
-    uploading --> draft: Uploads validated
-    draft --> queued: Start processing
-    queued --> processing: First item starts
-    queued --> cancelling: User cancels
-    processing --> cancelling: User cancels
-    cancelling --> completed: Running items finish
-    processing --> completed: All items terminal
+    [*] --> draft: Create batch
+    draft --> draft: Upload a photo (accepted or rejected)
+    draft --> queued: Start (pin guideline, lock photos)
+    queued --> processing: First photo is claimed
+    queued --> cancelling: Cancel
+    processing --> cancelling: Cancel
+    cancelling --> completed: Running photos finish
+    processing --> completed: Every photo succeeded, failed or cancelled
+    completed --> processing: Retry failures
     completed --> [*]
 ```
 
-- The batch contains independent submissions and a snapshot of membership once
-  processing starts.
-- Invalid files become failed batch items without stopping valid items.
-- Cancellation prevents pending items from starting; running items finish.
-- Retrying failed items creates new run attempts within the same submission.
-- Batch progress derives from durable item states, not transient queue counts.
-- Context and instructions given for the batch apply to every item in it and are
-  stored with each item's run.
-- CSV flattens criterion scores into columns. JSON preserves the complete
-  versioned analysis payload.
+1. **Create** a draft batch (`POST /batches`).
+2. **Upload** one photo per request (`POST /batches/{id}/uploads`); the browser
+   sends up to 4 at a time. Zip files are opened in the browser and never sent
+   to the server. Each file is checked: a real JPEG or PNG, at most 20 MB and
+   40 MP, that decodes. An accepted photo is stored and gets a submission. A bad
+   file is recorded as a rejected photo with its reason and nothing is stored, so
+   it still shows after a refresh. Rejected files never block accepted ones. The
+   batch holds at most 1,000 photo records.
+3. **Start** (`POST /batches/{id}/start`, with optional context) pins the active
+   guideline, locks membership and queues every accepted photo. It is refused
+   when there are no accepted photos or the active guideline has no card.
+4. **Run.** Batch runs wait as `queued` in Postgres and the scheduler feeds the
+   batch queue fairly between users (see Queue scheduling). Context given at
+   start applies to every photo and is stored with each run.
+5. **Progress** derives from the photos' durable states: queued, processing,
+   succeeded, failed and cancelled counts. It never comes from queue counts, so
+   it survives API and browser restarts.
+6. **Cancel** cancels queued and retry-waiting photos at once. Running photos
+   finish.
+7. **Retry failures** sends only the failed photos that can be retried back
+   through the fair rotation (not the live queue). The batch goes back to
+   `processing`.
+8. A batch is `completed` when every photo is succeeded, failed or cancelled.
 
-## Duplicate reuse
+Only the batch creator or an admin can upload into, start, cancel or retry a
+batch; everyone can see every batch. Upload is limited to 600 photos per minute
+per user. Batch export (CSV flattening scores, lossless JSON) and rename come
+later.
 
-1. Compute SHA-256 from the original bytes.
-2. Find an eligible successful run with matching image, guideline, prompt,
-   schema, and model versions.
-3. Create a new submission and independent analysis record.
-4. Copy or snapshot the immutable result and set `reused_from_analysis_id`.
-5. Create a new shared chat with no copied messages or human decisions.
-6. Show reuse in technical metadata.
+## Duplicates
 
-Storage may share the physical blob. Product records never share their mutable
-lifecycle.
+Each upload creates an independent submission, run, chat and deletion
+lifecycle, even when the same bytes are uploaded again. Every upload, retry and
+reanalysis calls the model: a result is never copied from an earlier run of the
+same image (`decisions/0013-no-duplicate-result-reuse.md`). Storage may keep one
+physical blob while records reference it.
 
 ## Deletion and restoration
 
@@ -253,7 +343,7 @@ stateDiagram-v2
 6. The system retains only the minimal audit tombstone.
 
 Batch deletion and restoration operate on all submissions belonging to that
-batch. A separate live duplicate remains independent.
+batch. A separate live upload of the same file remains independent.
 
 ## Account deactivation
 

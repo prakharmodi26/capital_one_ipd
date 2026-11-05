@@ -1,42 +1,189 @@
+"""Response shapes of the analysis run endpoints (ADR 0011, `docs/API_CONTRACT.md`).
+
+A run carries no verdict and no pass/fail: the contract ends at a validated answer card and
+photo summary (ADR 0015). The `result` document is versioned (`result_version`) so old and new
+results can be read together.
+"""
+
 from rest_framework import serializers
 
-from modules.analysis.models import AnalysisRun, Verdict
+from modules.analysis.contract import ATTEMPT_OUTCOMES, ERROR_CODES
+from modules.analysis.models import AnalysisRun
+from modules.guidelines import cards
+
+ERROR_CODE_FIELD = {"choices": ERROR_CODES, "allow_null": True}
 
 
-class CharacteristicSerializer(serializers.Serializer):
-    name = serializers.ChoiceField(choices=["lighting", "color_balance", "focal_point", "framing"])
-    assessment = serializers.ChoiceField(choices=["pass", "fail", "not_applicable", "uncertain"])
-    explanation = serializers.CharField()
-    evidence = serializers.ListField(child=serializers.CharField())
+class SentimentSerializer(serializers.Serializer):
+    label = serializers.ChoiceField(choices=cards.SENTIMENT_LABELS)
+    analysis = serializers.CharField()
 
 
-class AnalysisResultSerializer(serializers.Serializer):
-    summary = serializers.CharField()
-    characteristics = CharacteristicSerializer(many=True)
+class PhotoSummarySerializer(serializers.Serializer):
+    content_description = serializers.CharField()
+    vibe_and_mood = serializers.CharField()
+    sentiment = SentimentSerializer()
+    mood_words = serializers.ListField(child=serializers.CharField())
+    response_to_user = serializers.CharField(
+        allow_null=True,
+        help_text="The reply to the uploader's context. Null when no context was given. "
+        "It answers from what is visible and never judges pass or fail.",
+    )
 
 
-class AnalysisRunSerializer(serializers.Serializer):
-    id = serializers.UUIDField()
-    submission_id = serializers.UUIDField()
-    status = serializers.ChoiceField(choices=AnalysisRun.Status.choices)
+class CriterionAnswerSerializer(serializers.Serializer):
+    """One answer per criterion of the pinned card. Weight and must_pass come from the card."""
+
+    id = serializers.CharField(help_text="The criterion id from the pinned answer card.")
+    name = serializers.CharField()
+    weight = serializers.ChoiceField(choices=cards.WEIGHTS)
+    must_pass = serializers.BooleanField()
+    answer = serializers.ChoiceField(choices=cards.SCORE5_ANSWERS)
+    score = serializers.IntegerField(
+        allow_null=True,
+        help_text="100, 75, 50, 25 or 0. Null for cannot_assess and not_applicable.",
+    )
+    confidence = serializers.FloatField(
+        allow_null=True,
+        help_text="Probability the model gave the chosen answer (0 to 1), uncalibrated. "
+        "Null when the model gave no log-probabilities.",
+    )
+    score_probabilities = serializers.DictField(
+        child=serializers.FloatField(),
+        allow_null=True,
+        help_text="Probability of every possible answer, keyed by answer. "
+        "Null when the model gave no log-probabilities.",
+    )
+    evidence = serializers.CharField()
+
+
+class MoodAnswerSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    positive_word = serializers.CharField()
+    opposite_word = serializers.CharField()
+    answer = serializers.ChoiceField(choices=cards.MOOD_ANSWERS)
+
+
+class FileFactsSerializer(serializers.Serializer):
+    """Whitelisted facts about the original file. Absent facts are null, never guessed."""
+
+    format = serializers.ChoiceField(choices=["JPEG", "PNG"])
+    width = serializers.IntegerField()
+    height = serializers.IntegerField()
+    megapixels = serializers.FloatField()
+    size_bytes = serializers.IntegerField()
+    orientation = serializers.IntegerField(allow_null=True)
+    color_space = serializers.CharField(
+        allow_null=True, help_text="An enumerated name such as sRGB, never the profile text."
+    )
+    has_camera_data = serializers.BooleanField()
+    focal_length_35mm = serializers.FloatField(allow_null=True)
+    f_number = serializers.FloatField(allow_null=True)
+    exposure_time_seconds = serializers.FloatField(allow_null=True)
+    iso = serializers.IntegerField(allow_null=True)
+    flash = serializers.CharField(allow_null=True)
+
+
+class RunResultSerializer(serializers.Serializer):
+    """The validated model-derived document. Immutable once the run succeeded."""
+
+    result_version = serializers.CharField(help_text="Version of this document's shape.")
+    photo_summary = PhotoSummarySerializer()
+    answers = CriterionAnswerSerializer(many=True)
+    mood = MoodAnswerSerializer(many=True)
+    file_facts = FileFactsSerializer()
+
+
+class RunProvenanceSerializer(serializers.Serializer):
     guideline_version_id = serializers.UUIDField()
-    model_requested = serializers.CharField()
+    guideline_sequence = serializers.IntegerField()
+    guideline_content_hash = serializers.CharField()
+    answer_card_version = serializers.CharField()
     prompt_template_version = serializers.CharField()
     output_schema_version = serializers.CharField()
-    decision_policy_version = serializers.CharField()
-    result = AnalysisResultSerializer(allow_null=True)
-    computed_verdict = serializers.ChoiceField(choices=Verdict.choices, allow_null=True)
-    effective_verdict = serializers.ChoiceField(choices=Verdict.choices, allow_null=True)
-    version = serializers.IntegerField()
+    image_prep_version = serializers.CharField(allow_null=True)
+    measurement_pack_version = serializers.CharField(allow_null=True)
+    model_requested = serializers.CharField()
+    model_returned = serializers.CharField(allow_null=True)
+    request_params = serializers.DictField(
+        help_text="Request parameters that are safe to store, such as temperature."
+    )
+
+
+class RunStateSerializer(serializers.Serializer):
+    """The fields that tell where a run is. Shared by the run, its status and a submission."""
+
+    status = serializers.ChoiceField(choices=AnalysisRun.Status.choices)
+    try_count = serializers.IntegerField(
+        help_text="Tries started in the current round. Shown as try N of max_tries. "
+        "A manual retry starts a new round."
+    )
+    max_tries = serializers.IntegerField()
+    retry_at = serializers.DateTimeField(
+        allow_null=True, help_text="While queued and waiting to retry, when the next try is due."
+    )
+    error_code = serializers.ChoiceField(allow_null=True, choices=ERROR_CODES)
+    error_message = serializers.CharField(
+        allow_null=True, help_text="A fixed, safe sentence for the error code."
+    )
+    can_retry = serializers.BooleanField(
+        allow_null=True,
+        help_text="Set only when the run failed. Whether POST /analysis-runs/{id}/retry "
+        "can be used, apart from who is asking.",
+    )
     created_at = serializers.DateTimeField()
     started_at = serializers.DateTimeField(allow_null=True)
     finished_at = serializers.DateTimeField(allow_null=True)
-    error_category = serializers.CharField(allow_null=True)
 
 
-class RunStatusSerializer(serializers.Serializer):
+class RunStatusSerializer(RunStateSerializer):
+    """The light read for polling. It carries no queue position."""
+
     id = serializers.UUIDField()
-    status = serializers.ChoiceField(choices=AnalysisRun.Status.choices)
-    started_at = serializers.DateTimeField(allow_null=True)
+
+
+class AnalysisRunSerializer(RunStateSerializer):
+    id = serializers.UUIDField()
+    submission_id = serializers.UUIDField()
+    context = serializers.CharField(
+        allow_null=True,
+        help_text="The uploader's context, as submitted (at most 2,000 characters). "
+        "Passed to both model calls.",
+    )
+    provenance = RunProvenanceSerializer()
+    result = RunResultSerializer(allow_null=True)
+    measurements = serializers.JSONField(
+        allow_null=True,
+        help_text="Pixel measurements. Always null until the measurement work lands "
+        "(ADR 0015); never sent to the model.",
+    )
+    version = serializers.IntegerField()
+
+
+class AttemptSerializer(serializers.Serializer):
+    """One try. The model request id and the raw replies are for admins only."""
+
+    attempt_number = serializers.IntegerField(
+        help_text="Counts up across the whole life of the run, including manual retries."
+    )
+    started_at = serializers.DateTimeField()
     finished_at = serializers.DateTimeField(allow_null=True)
-    error_category = serializers.CharField(allow_null=True)
+    latency_ms = serializers.IntegerField(allow_null=True)
+    outcome = serializers.ChoiceField(choices=ATTEMPT_OUTCOMES)
+    error_code = serializers.ChoiceField(**ERROR_CODE_FIELD)
+    model_request_id = serializers.CharField(
+        allow_null=True, required=False, help_text="Admins only; omitted for everyone else."
+    )
+    raw_responses = serializers.DictField(
+        child=serializers.CharField(allow_null=True),
+        required=False,
+        help_text="Admins only; omitted for everyone else. Keys: card and summary. "
+        "Never written to logs.",
+    )
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not self.context["request"].user.is_admin:
+            data.pop("model_request_id", None)
+            data.pop("raw_responses", None)
+        return data

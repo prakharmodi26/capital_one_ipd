@@ -68,7 +68,7 @@ non-code files, or when graph results are insufficient.
 - Reanalysis creates a new run and chat. The latest successful run is primary;
   a failed newer run does not replace it.
 - Duplicate submissions have independent histories and deletion lifecycles,
-  even when image bytes or an analysis result are reused.
+  even when image bytes are shared. A result is never reused between runs.
 - Admin deletion is recoverable for ten days. Permanent deletion retains only
   the minimal audit tombstone defined in the specification.
 - Store timestamps in UTC and render them in the user's local timezone.

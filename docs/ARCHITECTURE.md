@@ -9,15 +9,17 @@ domain services, Django models, validation, and configuration in one
 repository. This keeps the first implementation understandable and deployable
 without creating premature distributed-service complexity.
 
-The application treats Qwen3-VL, served through a provided on-premises vLLM
-deployment, as an external HTTP API. Model hosting, GPU scheduling, and model
+The application treats the vision model (today Qwen3-VL, served through a
+provided on-premises vLLM deployment) as an external HTTP API. Model hosting, GPU scheduling, and model
 deployment are outside this system.
 
-Workers also prepare each image and run a code-only measurement stage (Pillow,
-NumPy, OpenCV, scikit-image) whose results are stored with the analysis.
-`VISUAL_ANALYSIS.md` defines this stage. It adds no service. Each guideline
-version carries an answer card that an admin generates and reviews; the card
-tells the analysis which criteria to score (`AI_INTEGRATION.md`).
+Workers also prepare each image with one shared image-prep step
+(`VISUAL_ANALYSIS.md`). A code-only measurement stage (NumPy, OpenCV,
+scikit-image) is designed but built last, after a separate go-ahead (ADR 0015).
+Neither adds a service. Each guideline version carries an answer card that an
+admin generates and reviews; the card tells the analysis which criteria to score
+(`AI_INTEGRATION.md`). The model is any capable vision model behind an
+OpenAI-compatible API (ADR 0016).
 
 ## System context
 
@@ -28,10 +30,12 @@ flowchart LR
     API --> DB[(PostgreSQL)]
     API --> Redis[(Redis and Celery broker)]
     API --> Objects[(S3-compatible storage)]
-    Worker[Celery background worker] --> DB
+    Sched[Scheduling process] --> DB
+    Sched --> Redis
+    Worker[Celery workers: live and batch] --> DB
     Worker --> Redis
     Worker --> Objects
-    Worker -->|Qwen adapter and OpenAI Python SDK| Model[Provided vLLM and Qwen3-VL API]
+    Worker -->|Model adapter and OpenAI Python SDK| Model[Provided OpenAI-compatible vision model]
     API -.->|Temporary guideline tests only| Model
 ```
 
@@ -51,8 +55,9 @@ infra/
   docker/       Container and local infrastructure configuration
 ```
 
-The Django API and Celery workers import the same domain modules. They run as
-separate processes but are not separate services or separate codebases. The
+The Django API, the Celery workers and the scheduling process import the same
+domain modules. They run as separate processes but are not separate services or
+separate codebases. The
 team may refine package names while scaffolding, but it must preserve these
 ownership boundaries.
 
@@ -60,8 +65,8 @@ ownership boundaries.
 
 ### React frontend
 
-- Renders authentication, live upload, batch, history, review, chat, and admin
-  experiences.
+- Renders authentication, live upload, batch, history, chat, and admin
+  experiences. Review screens wait for a verdict (ADR 0015).
 - Calls the Django REST API through the same origin when deployed.
 - Holds no database, Redis, model, or object-storage credentials.
 - Sends image bytes through authenticated Django endpoints. The backend owns
@@ -75,27 +80,57 @@ ownership boundaries.
 - Authenticates sessions, applies CSRF protection, and enforces role
   permissions.
 - Validates requests and owns all product state transitions.
-- Creates submissions, batches, analysis runs, reviews, and deletion requests.
+- Creates submissions, batches, analysis runs, and deletion requests. Review
+  records wait for a verdict (ADR 0015).
 - Reads and writes PostgreSQL through the Django ORM.
 - Reads and writes image objects through an isolated storage adapter.
-- Enqueues Celery work after durable records exist.
-- Calls the Qwen adapter synchronously only for admin temporary guideline
+- Sends a live run to the live queue after the record is committed. Everything
+  else is sent by the scheduling process.
+- Limits uploads and retry presses per user (ADR 0014).
+- Calls the model adapter synchronously only for admin temporary guideline
   tests, which persist nothing (ADR 0008).
 - Exposes a versioned `/api/v1` browser contract and generated OpenAPI schema.
 
 ### Celery workers
 
-- Claim live, bulk, chat, export, and maintenance jobs through Redis.
-- Fetch and preprocess image inputs, extract whitelisted metadata, and compute
-  the measurement pack (`VISUAL_ANALYSIS.md`).
-- Call the Qwen adapter for the card call and the summary call.
-- Validate versioned model output with Pydantic and perform up to two repair
-  attempts.
+- Claim live, batch, chat, export, and maintenance jobs through Redis. An
+  analysis worker claims a run atomically in PostgreSQL with a claim token and
+  re-reads it; only the claim holder may save (ADR 0012).
+- Fetch the original, make or reuse the prepared model copy, and extract
+  whitelisted metadata (`VISUAL_ANALYSIS.md`). The measurement pack is added
+  last (ADR 0015).
+- Take a slot from the shared model-call cap, then call the model adapter for
+  the card call and the summary call in parallel.
+- Check every reply (normal stop reason, full schema with Pydantic and JSON
+  Schema, every criterion answered exactly once). A failed check fails the run
+  at once. There is no repair or re-ask (ADR 0011).
+- On a connection error, timeout or 429/5xx, record the attempt and put the run
+  back on `queued` with a retry time instead of waiting inside the worker.
 - Sanitize output.
-- Compute verdicts using the pinned decision policy once one exists (none yet).
 - Write immutable results and failure attempts transactionally through the
   Django ORM.
+- Compute verdicts using a pinned decision policy once one exists (none yet).
 - Generate exports, thumbnails, summaries, and deletion maintenance work.
+
+### Scheduling process
+
+One long-running process, in its own container, ticks about every 2 seconds and
+decides what goes onto the Redis queues (ADR 0012). It replaces the Celery beat
+sweep. It is safe to run twice because it claims rows under lock, and it takes
+time from PostgreSQL. It:
+
+- sends due retries (live runs to the live queue, batch runs back into the fair
+  rotation);
+- tops up the batch queue fairly, round-robin between users with the oldest
+  batch first within a user, up to the configured batch capacity;
+- resends a run that was sent but never claimed in time;
+- recovers a run whose claim expired after a crash: it records an `abandoned`
+  attempt, then requeues the run or fails it after the last try;
+- pauses batch sending after 5 outage-type model failures in a row, probes the
+  model's `/models` endpoint every 10 s and resumes when it answers.
+
+Periodic maintenance that is not about analysis, such as the deletion purge, is
+outside this decision.
 
 ### PostgreSQL
 
@@ -117,30 +152,40 @@ direct-storage optimization requires an explicit architecture update.
 
 ### Redis and Celery
 
-Redis acts as the Celery broker and holds job coordination, leases, short-lived
-cache entries, and rate-limit state. PostgreSQL remains authoritative.
-Rebuilding Redis must not destroy product records or make completed work
-disappear.
+Redis acts as the Celery broker and holds job coordination, the model-call cap,
+short-lived cache entries, and rate-limit state. PostgreSQL remains
+authoritative. Rebuilding Redis must not destroy product records or make
+completed work disappear.
 
-Analysis uses two queues, `live` and `bulk`, chosen from the submission source.
-Live priority comes from queue separation, not Redis message priorities: a
-dedicated live worker serves only `live`, and bulk workers serve `bulk` and
-`live`. Workers acknowledge late and prefetch one task so a live job never waits
-behind a prefetched bulk backlog. A queue message carries only the run ID; the
-worker re-reads the run from PostgreSQL and skips it unless it is still `queued`.
-Runs are enqueued after the creating transaction commits. A periodic task
-(`analysis.reconcile_queued_runs`, run by Celery beat) re-sends runs that stay
-`queued` longer than `ANALYSIS_RECONCILE_AFTER_SECONDS`. Recovering runs stuck in
-`processing` is not built yet.
+Analysis uses two queues, `live` and `bulk` (the batch queue), chosen from the
+submission source. Queues are global for the organisation. Live priority comes
+from queue separation, not Redis message priorities: one live worker serves only
+`live` (2 photos at once), and the batch worker serves `bulk` and `live` (6 at
+once). Workers acknowledge late and prefetch one task so a live job never waits
+behind a prefetched batch backlog. A queue message carries only the run ID; the
+worker claims the run in PostgreSQL and skips it unless it is still `queued`.
+Live runs are sent after the creating transaction commits. Batch runs wait as
+`queued` in PostgreSQL and the scheduling process feeds the batch queue fairly.
 
-### Qwen adapter
+A shared Redis counter caps all model calls (analysis worker, answer-card
+generation, guideline test) at 16 at once, with 4 slots kept for live photos.
+Each slot expires on its own if its holder dies, and a call waits for a free
+slot. The cap, worker concurrency, retry tries and waits, upload rate limits,
+call timeout and image size are all settings (ADR 0016).
+
+Why not Celery alone: it cannot be fair between users and its delayed retries
+live in worker memory. Why not PostgreSQL as the only queue: it breaks the
+accepted Celery architecture, leaves two job systems and means hand-writing
+worker management (ADR 0012).
+
+### Model adapter
 
 One Python adapter owns model endpoint configuration, authentication, timeouts,
 request mapping, response mapping, and streaming support. It serves three request
 types: card compilation, card analysis and photo summary, and chat. The adapter uses the
-OpenAI Python SDK with the provided Qwen3-VL endpoint's OpenAI-compatible base
-URL and credentials. It does not call OpenAI-hosted models. Domain services do
-not depend on SDK-specific response objects.
+OpenAI Python SDK with the configured endpoint's OpenAI-compatible base URL and
+credentials (`VISION_MODEL_*`, ADR 0016). It does not call OpenAI-hosted models.
+Domain services do not depend on SDK-specific response objects.
 
 Celery workers make every analysis and chat model call for product records.
 The one exception is the admin temporary guideline test: the API calls the
@@ -156,21 +201,22 @@ sequenceDiagram
     participant S as Object storage
     participant Q as Redis/Celery
     participant W as Celery worker
-    participant M as Qwen API
+    participant M as Vision model API
     participant D as PostgreSQL
 
     B->>A: Upload image and create submission
     A->>S: Store or reference original image
-    A->>D: Pin active versions and create pending run
-    A->>Q: Enqueue analysis
+    A->>D: Pin active versions and create queued run
+    A->>Q: Send live run to the live queue
     A-->>B: Return submission and run IDs
-    W->>Q: Claim job
-    W->>S: Read image
-    W->>W: Prepare image, read metadata, compute measurements
-    W->>M: Answer the card and write the summary (two calls)
+    W->>Q: Receive run ID
+    W->>D: Claim run with a claim token
+    W->>S: Read image, or the stored model copy
+    W->>W: Prepare image, read metadata
+    W->>M: Answer the card and write the summary (two calls in parallel)
     M-->>W: Return structured responses
-    W->>W: Validate and sanitize
-    W->>D: Commit result and audit state
+    W->>W: Check every reply and sanitize
+    W->>D: Commit result (claim holder only) or record the attempt
     B->>A: Poll current run status
     A-->>B: Return completed analysis
 ```
@@ -183,20 +229,28 @@ Redis, PostgreSQL, or queue payloads.
 Live and bulk submissions use one pipeline:
 
 1. Validate metadata and decoded image content.
-2. Store or reference the original by exact content hash.
-3. Create an independent submission and pinned analysis run.
-4. Reuse an eligible immutable result or enqueue inference.
-5. Extract whitelisted metadata from the original.
-6. Normalize the image and strip derivative EXIF data.
+2. Store the original (physical content may be shared by exact hash) and make
+   the display thumbnail.
+3. Create an independent submission and pinned analysis run. Refuse with
+   `NO_ANSWER_CARD` when the active guideline version has no card.
+4. Queue the run. There is no result reuse: every run calls the model
+   (ADR 0013).
+5. A worker claims the run and extracts whitelisted metadata from the original.
+6. Normalize the image and strip derivative EXIF data. The prepared model copy
+   is stored once per image and reused on retries.
 7. Compute the measurement pack on the prepared image (stored, not sent to the
-   model).
+   model). Deferred until the measurement work lands (ADR 0015).
 8. Render the pinned answer card, the prompt templates and the user's context.
-9. Call Qwen to answer the card and, in parallel, to write the photo summary;
-   validate the versioned responses.
-10. Retry invalid output up to two times.
+9. Call the model to answer the card and, in parallel, to write the photo
+   summary.
+10. Check every reply: normal stop reason, full schema, every criterion answered
+    exactly once. A reply that fails fails the run at once. There is no repair
+    or re-ask (ADR 0011).
 11. Sanitize the output.
-12. Apply the pinned backend decision policy, when one exists.
-13. Commit the successful run or immutable failure attempt.
+12. Apply the pinned backend decision policy, when one exists (none yet).
+13. Commit the successful run or an immutable failure attempt. A transient
+    failure (connection, timeout, 429/5xx) puts the run back on `queued` with a
+    retry time, up to 3 tries in total.
 
 Live jobs receive higher queue priority than bulk jobs. Running work is never
 preempted.
@@ -205,11 +259,12 @@ preempted.
 
 - Use Django transaction blocks and PostgreSQL constraints for state
   transitions and audit events.
-- Use optimistic version columns for guidelines, reviews, and mutable batch
-  metadata.
-- Create outbox-style queue intents in the same transaction as durable state,
-  or use an equivalent recovery mechanism, so a process crash cannot lose work.
-- Give every Celery operation an idempotent run and attempt key.
+- Use optimistic version columns for guidelines, reviews (once they exist), and
+  mutable batch metadata.
+- Keep the run row in PostgreSQL as the durable queue intent; the scheduling
+  process resends anything still `queued`, so a process crash cannot lose work.
+- Give every Celery operation an idempotent run and attempt key, and let only
+  the holder of a run's claim token save its result.
 - Never rely on a browser request remaining connected for analysis completion.
 - Lock or compare versions before setting a new primary run.
 
@@ -220,41 +275,44 @@ preempted.
 | Web interface | React with Vite | Provides the interactive browser interface and a focused development/build workflow. |
 | Backend language | Python | Provides one backend language for HTTP, domain logic, workers, image processing, and model integration. |
 | API | Django and Django REST Framework | Provide authentication, CSRF protection, ORM integration, validation, administration, and versioned REST endpoints. |
-| Worker | Celery | Supports asynchronous tasks, priorities, retries, progress, cancellation, and scheduled maintenance. |
+| Worker | Celery | Supports asynchronous tasks, separate priority queues, progress, cancellation, and scheduled maintenance. Analysis retries and scheduling are decided in PostgreSQL (ADR 0012). |
 | ORM and migrations | Django ORM and Django migrations | Keep database models and reviewed schema changes in the Python application. |
 | Database | PostgreSQL | Provides transactions, constraints, JSONB, and strong audit support. |
 | Queue broker | Redis | Coordinates Celery jobs and transient state while PostgreSQL remains authoritative. |
 | Files | S3-compatible storage | Keeps durable image and export lifecycles independent of the database. |
 | Local files | MinIO | Provides a production-compatible local object-storage API. |
-| Model contracts | Pydantic | Validates versioned Qwen requests and structured responses at runtime. |
-| AI client | OpenAI Python SDK | Calls the provided Qwen3-VL endpoint through its OpenAI-compatible API format. |
+| Model contracts | Pydantic | Validates versioned model requests and structured responses at runtime. |
+| AI client | OpenAI Python SDK | Calls the configured vision-model endpoint through its OpenAI-compatible API format. |
 | AI boundary | Provider-neutral Python adapter | Isolates SDK objects, endpoint configuration, error mapping, and model-specific request details from domain services. |
-| Model serving | Provided vLLM deployment with Qwen3-VL | Supplies the external OpenAI-compatible vision-model endpoint without making model hosting part of the application. |
+| Model serving | Provided vLLM deployment (today Qwen3-VL-32B) | Supplies the external OpenAI-compatible vision-model endpoint without making model hosting part of the application. Any capable vision model behind that API can replace it (ADR 0016). |
 | Image processing | Pillow | Decodes images, normalizes orientation, reads whitelisted metadata, removes derivative metadata, and creates thumbnails. |
-| Numeric analysis | NumPy | Computes luminance, tone, balance, and colorfulness statistics. |
-| Computer vision | OpenCV (`opencv-contrib-python-headless`) | Computes sharpness, noise, edge density, dominant colors, saliency, and line angles. |
-| Color science | scikit-image | Converts to Lab and computes ΔE2000, chroma, and color cast. |
+| Numeric analysis | NumPy (added with the measurement work, ADR 0015) | Computes luminance, tone, balance, and colorfulness statistics. |
+| Computer vision | OpenCV (`opencv-contrib-python-headless`; added with the measurement work) | Computes sharpness, noise, edge density, dominant colors, saliency, and line angles. |
+| Color science | scikit-image (added with the measurement work) | Converts to Lab and computes ΔE2000, chroma, and color cast. |
 | API documentation | drf-spectacular | Generates OpenAPI documentation from Django REST Framework endpoints. |
 | Python tests | pytest and pytest-django | Cover domain logic, Django integration, permissions, and state transitions. |
-| Containers | Docker Compose | Provides a reproducible local multi-process environment. |
+| Containers | Docker and Docker Compose | Run the whole product locally with one `docker compose up`. |
 
 Pin concrete supported versions during scaffolding. Do not adopt a release
 candidate without an explicit decision.
 
 ## Deployment model
 
-The deployment contains independently scalable containers for:
+Alignly runs locally with Docker (ADR 0012). A backend Dockerfile and Compose
+services provide independently scalable containers for:
 
-- React static assets and web entry point.
 - Django REST API served through an ASGI-capable production server.
-- High-priority live Celery workers.
-- Bulk Celery workers.
-- Celery maintenance workers and scheduler.
+- The live Celery worker (serves only the live queue, 2 photos at once).
+- The batch Celery worker (serves the batch and live queues, 6 photos at once).
+- The scheduling process.
+- React static assets and web entry point.
 
-PostgreSQL, Redis, object storage, and the provided vLLM/Qwen3-VL API are
-configured dependencies. Docker Compose supports local development. Production
-topology, orchestration, and GPU infrastructure are outside the current
-specification.
+next to PostgreSQL, Redis and MinIO. The provided vision-model API is a
+configured dependency. One `docker compose up` starts the product. Extra
+workers without a settings change sit idle, which is safe. Hosting on a cluster,
+production topology and GPU infrastructure are outside the current
+specification. The Compose services and Dockerfile arrive with a later
+pull request; until then only PostgreSQL, Redis and MinIO run in Compose.
 
 ## Observability
 
@@ -263,14 +321,15 @@ specification.
 - Emit structured logs without image bytes, cookies, passwords, secrets, chat
   bodies, or full model payloads.
 - Track queue depth, wait time, processing time, model latency, retry count,
-  failure category, and deletion backlog.
+  failure code, and deletion backlog.
 - Keep an append-only business audit trail separate from operational logs.
 
 ## Scaling path
 
 The MVP can scale horizontally by adding stateless Django API containers and
 separate Celery worker pools. Queue priority protects live latency while bulk
-workers consume remaining capacity. PostgreSQL and object storage remain shared
+workers consume remaining capacity, and the shared model-call cap keeps the
+total below what the model endpoint serves well. PostgreSQL and object storage remain shared
 authoritative services.
 
 Split a component into a separate service only after measured load or ownership
@@ -284,6 +343,6 @@ provider or protocol change does not require a domain rewrite.
 - No model provider objects outside the Python adapter.
 - No additional model-hosting service in the MVP. A specialist model, such as a
   subject detector, requires an accepted decision record.
-- No final verdict mutation without a review event.
+- No final verdict mutation without a review event (once verdicts exist).
 - No deletion through ad hoc object-storage operations.
 - No use of Redis as the only record of a job or decision.

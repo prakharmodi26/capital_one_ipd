@@ -73,8 +73,8 @@ List responses include:
 ```json
 {
   "error": {
-    "code": "REVIEW_CONFLICT",
-    "message": "The verdict changed after this page was loaded.",
+    "code": "GUIDELINE_CONFLICT",
+    "message": "The guideline changed after this page was loaded.",
     "request_id": "uuid",
     "field_errors": []
   }
@@ -98,25 +98,35 @@ Expected status codes include:
 | `413` | Image exceeds the upload limit. |
 | `415` | Unsupported or invalid media type. |
 | `422` | Semantic validation failed. |
-| `429` | Rate limit exceeded. |
+| `429` | Rate limit exceeded. The body carries `RATE_LIMITED` and a `Retry-After` header. |
 | `500` | Unexpected internal failure. |
 | `502`/`503` | Model or required dependency unavailable. |
 
-## Sprint 1 stubs
+## Stubs and the final contract
 
-Until each endpoint has real logic, it serves fixed fake data through its real
-serializers, so the OpenAPI schema at `/api/schema` is already the contract.
+The submission, analysis-run, history and batch endpoints are being built in
+stages. Until each has real logic, it serves fixed fake data through its real
+serializers, so the OpenAPI schema at `/api/schema` is already the final
+contract (ADRs 0011 to 0016). The shapes will not change when the logic is
+filled in; only the data becomes real. The fake data lives in
+`backend/shared/stubs.py` and `backend/HANDOFF.md` lists the fixed IDs.
+
 Sign-in is real: `/auth/login`, `/auth/logout` and `/auth/session` use the
 `User` table, real session cookies and CSRF. Create the first admin with
 `python manage.py bootstrap_admin`; there are no demo accounts.
 Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
 the `X-CSRFToken` header on state-changing requests.
 
-Stubbed now: submissions (upload, list, detail, runs, download), analysis
-runs, `review-queue` and `history`.
-Upload and submission creation are combined in `POST /submissions` (multipart
-`file`); there is no separate `/uploads` yet. Not stubbed: batches, chat,
-deletion, audit, reanalyze, retry and review events.
+Real today: `POST /submissions` (the photo is stored) and
+`GET /submissions/{id}/download`. Stubbed now: the submission and history
+reads, `thumbnail`, every analysis-run endpoint, and every batch endpoint. The
+stub batch and retry endpoints enforce the real permission rule against the
+fake data; `demo_user` records count as the caller's own and `teammate` records
+do not, so a regular user sees both the success path and `403`.
+`POST /submissions` accepts and validates `context` but does not store it yet;
+the pipeline change stores it with the run. Not built and not in the schema:
+chat, deletion, audit, reanalyze, batch rename and batch export. The review
+queue and review events are gone (ADR 0015).
 
 ## Endpoint groups
 
@@ -253,6 +263,11 @@ converted to the current format.
 
 #### Temporary tests
 
+These keep the provisional `test-v0` contract, including its preview verdict. It
+is replaced when the test runs the reviewed answer card and the shared
+image-prep step (ADR 0011); the verdict is not part of any stored run or any
+other response (ADR 0015).
+
 Both endpoints require an admin session and CSRF token, return `200` with the
 standard data envelope and `Cache-Control: no-store`, and retain no resource.
 
@@ -280,34 +295,210 @@ messages. There is no list/read endpoint for temporary tests.
 
 ### Upload and live submission
 
-- `POST /uploads` accepts an authenticated multipart JPEG or PNG upload,
-  validates the decoded image, stores it through the backend storage adapter,
-  and creates an upload record.
-- `POST /submissions` creates a live submission and analysis run. It accepts an
-  optional `context` (instructions and context for this image, at most 2,000
-  characters). The text is stored with the run and returned with it.
-- `GET /submissions`
+- `POST /submissions` accepts a multipart JPEG or PNG `file` and an optional
+  `context` (instructions and context for this photo, at most 2,000
+  characters). It validates the decoded image, stores it through the backend
+  storage adapter, creates the submission, and creates a queued run pinned to
+  the active guideline. Returns `202 {submission_id, run_id, status: "queued"}`.
+  Errors:
+  - `400 VALIDATION_ERROR`: no file, or `context` over the limit.
+  - `409 NO_ACTIVE_GUIDELINE`: no guideline has been saved.
+  - `409 NO_ANSWER_CARD`: the active guideline version has no answer card.
+  - `413 PAYLOAD_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`: file checks.
+  - `429 RATE_LIMITED`: over 30 live uploads and retries per minute for this
+    user. Carries `Retry-After`.
+  - `503 STORAGE_UNAVAILABLE`.
+- `GET /submissions` lists photos that have a run, newest first, paginated.
 - `GET /submissions/{id}`
 - `GET /submissions/{id}/runs`
-- `POST /submissions/{id}/reanalyze`
 - `GET /submissions/{id}/download` streams an authorized original download.
+- `GET /submissions/{id}/thumbnail` streams the display thumbnail
+  (`image/jpeg`, about 320 px on the longest side, no metadata), shown inline.
+  It requires a session like every read. `404` when the submission does not
+  exist or its thumbnail is not made yet.
+- `POST /submissions/{id}/reanalyze` is not built yet.
 
-Scaffolding may combine upload and submission creation while preserving durable
-state, authenticated backend storage access, and the 20 MB validation boundary.
+There is no separate `/uploads` endpoint: upload and submission creation are one
+call. Scaffolding preserves durable state, authenticated backend storage access
+and the 20 MB validation boundary.
+
+A **submission** has `id`, `source` (`live` or `batch`), `batch_id`,
+`original_filename`, `uploaded_by` (`{id, username}`), `context` (from the
+latest run), `guideline_version_id` and `guideline_sequence` (of the latest
+run), `primary_run_id` (latest successful run), `latest_run_id`, `status` (the
+latest run's status), `error_code`, `error_message`, `can_retry`, `version` and
+`created_at`. `latest_run_id` and `status` are null for a photo in a draft
+batch, which has no run yet. A submission carries no verdict.
 
 ### Analysis runs
 
-- `GET /analysis-runs/{id}` returns the pinned card version, the user's `context`,
-  the photo summary (with `response_to_user` when context was given), one answer
-  per criterion (`answer`, `score` or null, `evidence`, `weight`, `must_pass`) and
-  the mood words. It carries no overall verdict until a decision policy exists.
-- `GET /analysis-runs/{id}/status`
-- `POST /analysis-runs/{id}/retry`
-- `GET /analysis-runs/{id}/review-events`
-- `POST /analysis-runs/{id}/review-events`
+- `GET /analysis-runs/{id}` returns the run (see Run result).
+- `GET /analysis-runs/{id}/status` returns the light status for polling.
+- `GET /analysis-runs/{id}/attempts` lists every try of the run.
+- `POST /analysis-runs/{id}/retry` retries one failed run.
 
-Review creation includes `expected_version`, target verdict, and required
-comment. The API returns `409` for stale state.
+#### Run result
+
+`GET /analysis-runs/{id}` returns a versioned envelope. The run fields describe
+where the run is; `result` is the validated model-derived document and is null
+until the run succeeded.
+
+```json
+{
+  "data": {
+    "id": "uuid",
+    "submission_id": "uuid",
+    "context": "Is the lighting bright enough for a spring campaign?",
+    "status": "succeeded",
+    "try_count": 1,
+    "max_tries": 3,
+    "retry_at": null,
+    "error_code": null,
+    "error_message": null,
+    "can_retry": null,
+    "created_at": "2026-10-03T12:00:00Z",
+    "started_at": "2026-10-03T12:00:05Z",
+    "finished_at": "2026-10-03T12:00:45Z",
+    "provenance": {
+      "guideline_version_id": "uuid",
+      "guideline_sequence": 3,
+      "guideline_content_hash": "sha256 hex",
+      "answer_card_version": "card-meta-2",
+      "prompt_template_version": "card-answer-1",
+      "output_schema_version": "result-1",
+      "image_prep_version": "prep-1",
+      "measurement_pack_version": null,
+      "model_requested": "qwen3-vl-32b",
+      "model_returned": "qwen3-vl-32b",
+      "request_params": {"temperature": 0, "logprobs": true}
+    },
+    "result": {
+      "result_version": "result-1",
+      "photo_summary": {
+        "content_description": "A sunlit street corner with a small shop.",
+        "vibe_and_mood": "Warm and calm.",
+        "sentiment": {"label": "positive", "analysis": "The scene is welcoming."},
+        "mood_words": ["warm", "calm", "everyday"],
+        "response_to_user": "The light looks bright and even. ..."
+      },
+      "answers": [
+        {
+          "id": "real_and_true_feel",
+          "name": "Real and true feel",
+          "weight": "high",
+          "must_pass": true,
+          "answer": "75",
+          "score": 75,
+          "confidence": 0.9,
+          "score_probabilities": {"100": 0.05, "75": 0.9, "50": 0.03, "25": 0.01,
+                                  "0": 0.005, "cannot_assess": 0.003, "not_applicable": 0.002},
+          "evidence": "One sentence naming what is visible."
+        }
+      ],
+      "mood": [
+        {"id": "authentic_vs_artificial", "positive_word": "authentic",
+         "opposite_word": "artificial", "answer": "present"}
+      ],
+      "file_facts": {
+        "format": "JPEG", "width": 4032, "height": 3024, "megapixels": 12.2,
+        "size_bytes": 3482113, "orientation": 1, "color_space": "sRGB",
+        "has_camera_data": true, "focal_length_35mm": 26.0, "f_number": 1.8,
+        "exposure_time_seconds": 0.008, "iso": 64, "flash": null
+      }
+    },
+    "measurements": null,
+    "version": 1
+  }
+}
+```
+
+- **Versioning.** `result.result_version` names the shape of `result`
+  (`result-1`). A reader must support every stored version, so old and new runs
+  can be read together. `provenance` pins everything that produced the run.
+- **One answer per criterion** of the run's pinned answer card, in card order.
+  `id` is the card's criterion id and `name`, `weight` and `must_pass` come from
+  the card, never from the model. `answer` is one of `100`, `75`, `50`, `25`,
+  `0`, `cannot_assess` or `not_applicable`. `score` is the number for the five
+  scores and null for the other two; they are never mapped to a number.
+  `evidence` is one sentence for people, never parsed.
+- **Probabilities.** `score_probabilities` has the probability of every possible
+  answer, keyed by answer; `confidence` is the chosen answer's probability.
+  Both are null when the model gave no log-probabilities. They are
+  uncalibrated and decide nothing.
+- **Photo summary.** `response_to_user` is present only when context was given
+  (otherwise null). It answers from what is visible and never judges pass or
+  fail.
+- **File facts** are the whitelisted metadata of `VISUAL_ANALYSIS.md`. A fact
+  that is absent is null, never guessed.
+- **Measurements.** `measurements` and `provenance.measurement_pack_version` are
+  null until the measurement work lands (ADR 0015). They are never sent to the
+  model.
+- **No verdict.** There is no verdict, no pass or fail, and no
+  `decision_policy_version` (ADR 0015).
+- **Run state.** `status` is `pending_upload`, `queued`, `processing`,
+  `succeeded`, `failed` or `cancelled`. `try_count` is the number of tries
+  started in the current round, shown as "try N of `max_tries`"; a manual retry
+  starts a new round. While a run waits to retry it is `queued` and `retry_at`
+  is set. `error_code`, `error_message` and `can_retry` are set only when the
+  run failed; otherwise they are null.
+
+#### Failure codes
+
+| `error_code` | Meaning | `can_retry` |
+| --- | --- | --- |
+| `model_unreachable` | Could not connect | true |
+| `model_timeout` | The call timed out | true |
+| `model_busy` | 429 or 503 | true |
+| `model_error` | Other 5xx | true |
+| `model_output_invalid` | The reply broke the schema | true |
+| `model_output_too_long` | The reply was cut off | false |
+| `image_missing` | The photo is not in storage | false |
+| `answer_card_missing` | The guideline has no card | false |
+| `abandoned` | A worker crashed and tries ran out | true |
+| `internal_error` | Anything else | true |
+
+`error_message` is a fixed, safe sentence for the code. It is never built from a
+model reply or an exception. `can_retry` says whether `POST
+/analysis-runs/{id}/retry` can be used, apart from who is asking.
+
+#### Status
+
+`GET /analysis-runs/{id}/status` returns `id`, `status`, `try_count`,
+`max_tries`, `retry_at`, `error_code`, `error_message`, `can_retry`,
+`created_at`, `started_at` and `finished_at`. It has no queue position. Poll it;
+repeated reads are safe.
+
+#### Attempts
+
+`GET /analysis-runs/{id}/attempts` returns a paginated list, oldest first. Each
+attempt has:
+
+| Field | Who sees it | Meaning |
+| --- | --- | --- |
+| `attempt_number` | everyone | Counts up for the life of the run, including manual retries. |
+| `started_at`, `finished_at` | everyone | `finished_at` is null while running. |
+| `latency_ms` | everyone | Null while running. |
+| `outcome` | everyone | `running`, `succeeded`, `failed`, `retry_scheduled` (a transient failure put the run back on the queue) or `abandoned` (the worker crashed). |
+| `error_code` | everyone | Null unless the try failed. |
+| `model_request_id` | admins only | Omitted for everyone else. |
+| `raw_responses` | admins only | `{card, summary}` raw model replies, each a string or null. Omitted for everyone else. Never written to logs. |
+
+#### Retry
+
+`POST /analysis-runs/{id}/retry` takes no body and returns `202` with the run's
+status (now `queued`, `try_count` 0, no error). It keeps the run's pinned
+versions, puts the same run on the live queue, and counts against the caller's
+live upload limit. Attempts are never edited; a new try is appended.
+
+| Status | Code | When |
+| --- | --- | --- |
+| `403` | `FORBIDDEN` | The caller is neither the photo's uploader nor an admin. |
+| `404` | `NOT_FOUND` | No such run. |
+| `409` | `RUN_NOT_FAILED` | The run is not failed. A second press lands here, because the first moved the run to `queued`. |
+| `409` | `RUN_NOT_RETRYABLE` | The run failed with a code whose `can_retry` is false. |
+| `429` | `RATE_LIMITED` | Over 30 live uploads and retries per minute. Carries `Retry-After`. |
+
+Reanalysis with current settings (a new run) is separate and not built yet.
 
 ### Shared chat
 
@@ -315,30 +506,107 @@ comment. The API returns `409` for stale state.
 - `POST /analysis-runs/{id}/messages`
 - A streaming endpoint or transport may deliver assistant tokens.
 
-Messages cannot be patched or deleted individually.
+Messages cannot be patched or deleted individually. Chat is not built yet and is
+not in the schema.
 
 ### Batches
 
-- `POST /batches`
-- `GET /batches`
-- `GET /batches/{id}`
-- `PATCH /batches/{id}` for permitted metadata.
-- `POST /batches/{id}/uploads`
-- `POST /batches/{id}/start` (optionally with a `context` that applies to every
-  image in the batch, stored with each run).
-- `POST /batches/{id}/cancel`
-- `POST /batches/{id}/retry-failures`
-- `GET /batches/{id}/export?format=csv|json`
+A batch is created as a draft, filled one photo per request, started once, and
+then runs on the shared analysis pipeline (ADR 0014). Everyone can read every
+batch. Only the creator or an admin can upload into, start, cancel or retry a
+batch; anyone else gets `403 FORBIDDEN`. An unknown id is `404 NOT_FOUND`.
 
-Membership changes fail after processing starts.
+- `POST /batches` creates a draft. Body: optional `name` (at most 120
+  characters; the server makes a dated name when it is left out). Returns `201`
+  with the batch.
+- `GET /batches` lists batches newest first, paginated. Filters: `created_by`
+  (a user id) and `status`.
+- `GET /batches/{id}` returns the batch with its progress.
+- `GET /batches/{id}/photos` lists the batch's photos in upload order,
+  paginated. Filter: `status` (a run status, or `rejected`).
+- `POST /batches/{id}/uploads` sends one photo (multipart `file`). Returns `201`
+  with the photo record.
+- `POST /batches/{id}/start` takes an optional `context` (at most 2,000
+  characters, applied to every photo and stored with each run) and returns `202`
+  with the batch, now `queued`.
+- `POST /batches/{id}/cancel` returns `200` with the batch.
+- `POST /batches/{id}/retry-failures` returns `202` with the batch.
 
-### Review queue and history
+Batch rename and batch export (`PATCH /batches/{id}`, `GET
+/batches/{id}/export`) come later and are not in the schema.
 
-- `GET /review-queue`
-- `GET /history`
+A **batch** has `id`, `name`, `status`, `context` (null while a draft),
+`created_by` (`{id, username}`), `created_at`, `started_at`, `finished_at`,
+`guideline_version_id` and `guideline_sequence` (pinned at start, null while a
+draft), `waiting_for_model` and `progress`.
 
-Both use server-side filtering and pagination. The backend owns the filter
-grammar and publishes it through OpenAPI rather than duplicating it in the
+- `status`: `draft`, `queued` (started, nothing running yet), `processing`,
+  `cancelling` (cancel was pressed while photos still run) or `completed`.
+  A batch is completed when every photo is succeeded, failed or cancelled, and
+  goes back to `processing` when failed photos are retried.
+- `progress` counts the photo records: `total`, `accepted`, `rejected`,
+  `queued` (including photos waiting to retry), `processing`, `succeeded` (the
+  "done" count), `failed` and `cancelled`. Counts derive from durable states,
+  not from queue contents.
+- `waiting_for_model` is true while batch photos are held back because the model
+  is down (ADR 0012). Photos wait without burning tries.
+
+A **batch photo** is either accepted or a recorded rejection:
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `filename`, `size_bytes`, `created_at`, `uploaded_by` | The record. |
+| `state` | `accepted` or `rejected`. |
+| `rejection_code`, `rejection_message` | Set when rejected: `unsupported_type`, `too_large` (over 20 MB), `too_many_pixels` (over 40 MP) or `unreadable` (does not decode), and a safe sentence. No image is stored. |
+| `submission_id` | The photo's submission. Null when rejected. |
+| `run_id`, `status`, `retry_at`, `error_code`, `error_message`, `can_retry` | The latest run, as in the run status. Null for a rejected photo and while the batch is a draft. |
+
+**Upload.** A bad file is not an error: the photo is recorded as rejected and the
+response is `201` with `state: "rejected"`, so it still shows after a refresh.
+Errors: `400` (no file), `403`, `404`, `409 BATCH_NOT_DRAFT` (the batch has
+started), `409 BATCH_FULL` (1,000 photo records, accepted and rejected), `429
+RATE_LIMITED` (over 600 batch uploads per minute for this user; `Retry-After`),
+`503 STORAGE_UNAVAILABLE`. Zip files are opened in the browser and never sent to
+the server. The browser sends up to 4 photos at a time.
+
+**Start.** Pins the active guideline, locks membership and queues every
+accepted photo. Errors: `400` (context over the limit), `403`, `404`,
+`409 BATCH_NOT_DRAFT`, `409 BATCH_EMPTY` (no accepted photos),
+`409 NO_ACTIVE_GUIDELINE`, `409 NO_ANSWER_CARD`.
+
+**Cancel.** Queued and retry-waiting photos are cancelled at once; running ones
+finish, so the batch is `cancelling` until they do and then `completed`. Errors:
+`403`, `404`, `409 BATCH_NOT_STARTED` (a draft), `409 BATCH_NOT_CANCELLABLE`
+(completed or already cancelling).
+
+**Retry failures.** Retries only the failed photos whose error code allows it
+(`can_retry`). They go back through the fair batch rotation, not the live queue,
+and do not count against the live upload limit. Errors: `403`, `404`,
+`409 BATCH_NOT_STARTED`, `409 BATCH_CANCELLING`, `409 NOTHING_TO_RETRY` (no
+failed photo can be retried).
+
+### History
+
+- `GET /history` lists every photo that has a run, newest first, with server-side
+  pagination. Each row is a submission (see above). It reads the database, so it
+  includes batch photos once their batch has started.
+
+Filters, all optional and combined with AND. A bad value returns
+`400 VALIDATION_ERROR`:
+
+| Parameter | Meaning |
+| --- | --- |
+| `filename` | Case-insensitive contains. |
+| `status` | The latest run's status. |
+| `uploaded_by` | A user id. |
+| `created_from` | ISO 8601 date-time, inclusive. |
+| `created_to` | ISO 8601 date-time, exclusive. |
+| `batch_id` | Photos of one batch. |
+| `guideline_version_id` | Runs pinned to one guideline version. |
+| `source` | `live` or `batch`. |
+
+There are no verdict or failed-criterion filters (ADR 0015). The backend owns the
+filter grammar and publishes it through OpenAPI rather than duplicating it in the
 React frontend.
 
 ### Deletion: admin only
@@ -353,15 +621,17 @@ There is no browser endpoint that bypasses the ten-day lifecycle.
 
 - `GET /audit-events`
 
-Raw model response access, if exposed, must be a separately authorized admin
-operation and itself create an audit event.
+Raw model replies are returned only to admins, inside the attempts list of a run
+(`GET /analysis-runs/{id}/attempts`, ADR 0011). Once the audit log exists,
+reading them creates an audit event.
 
 ## Asynchronous behavior
 
 Creation endpoints return durable resource and run IDs before work begins.
-Browser polling must use the stored processing status, not Celery or Redis
-internals.
-Repeated status reads are safe. A browser disconnect does not cancel work.
+Browser polling must use the stored processing status
+(`GET /analysis-runs/{id}/status`), not Celery or Redis internals. Repeated
+status reads are safe. A browser disconnect does not cancel work. A run that
+waits to retry stays `queued` and carries `retry_at`; it is not a new run.
 
 ## Deferred external API
 

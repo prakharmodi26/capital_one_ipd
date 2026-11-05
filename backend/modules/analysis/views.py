@@ -1,10 +1,20 @@
 from drf_spectacular.utils import extend_schema
-from rest_framework.exceptions import NotFound
+from rest_framework import status
+from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from modules.analysis.serializers import AnalysisRunSerializer, RunStatusSerializer
+from modules.analysis.serializers import (
+    AnalysisRunSerializer,
+    AttemptSerializer,
+    RunStatusSerializer,
+)
 from shared import stubs
+from shared.api.error_schema import error_response
+from shared.api.exceptions import Conflict
+
+NOT_FOUND = error_response("NOT_FOUND")
 
 
 def find_run(run_id):
@@ -15,12 +25,57 @@ def find_run(run_id):
 
 
 class AnalysisRunDetailView(APIView):
-    @extend_schema(responses=AnalysisRunSerializer)
+    @extend_schema(responses={200: AnalysisRunSerializer, 404: NOT_FOUND})
     def get(self, request, run_id):
         return Response(AnalysisRunSerializer(find_run(run_id)).data)
 
 
 class AnalysisRunStatusView(APIView):
-    @extend_schema(responses=RunStatusSerializer)
+    @extend_schema(responses={200: RunStatusSerializer, 404: NOT_FOUND})
     def get(self, request, run_id):
         return Response(RunStatusSerializer(find_run(run_id)).data)
+
+
+class AnalysisRunAttemptsView(ListAPIView):
+    """Every try of a run, oldest first. Admins also see the model request id and raw replies."""
+
+    serializer_class = AttemptSerializer
+
+    def get_queryset(self):
+        return stubs.ATTEMPTS[find_run(self.kwargs["run_id"])["id"]]
+
+
+class AnalysisRunRetryView(APIView):
+    @extend_schema(
+        request=None,
+        responses={
+            202: RunStatusSerializer,
+            403: error_response("FORBIDDEN: only the photo's uploader or an admin may retry."),
+            404: NOT_FOUND,
+            409: error_response(
+                "RUN_NOT_FAILED (not failed, or already retried) or RUN_NOT_RETRYABLE "
+                "(failed, but its error code has can_retry false)."
+            ),
+            429: error_response("RATE_LIMITED, with a Retry-After header (live upload limit)."),
+        },
+    )
+    def post(self, request, run_id):
+        """Put one failed run back on the live queue with its original pinned versions."""
+        run = find_run(run_id)
+        submission = next(s for s in stubs.SUBMISSIONS if s["id"] == run["submission_id"])
+        if not stubs.can_act_on(request.user, submission["uploaded_by"]):
+            raise PermissionDenied()
+        if run["status"] != "failed":
+            raise Conflict("RUN_NOT_FAILED", "Only a failed run can be retried.")
+        if not run["can_retry"]:
+            raise Conflict("RUN_NOT_RETRYABLE", "Retrying this run would fail the same way.")
+        queued = {
+            **run,
+            "status": "queued",
+            "try_count": 0,
+            "retry_at": None,
+            **stubs.NO_FAILURE,
+            "started_at": None,
+            "finished_at": None,
+        }
+        return Response(RunStatusSerializer(queued).data, status=status.HTTP_202_ACCEPTED)

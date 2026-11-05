@@ -1,7 +1,39 @@
-# Backend handoff: Sprint 1 (Prakhar)
+# Backend handoff: Sprint 1 (Prakhar), with the Sprint 3 contract
 
 Branch: `sprint-1-prakhar`. This note is for the frontend and for anyone
 building on the backend. For how to run it, see `backend/README.md`.
+
+## Sprint 3 contract update
+
+The API contract for the analysis worker, batches and real history is published
+before the logic exists, so the frontend can build against the final shapes now
+(`docs/API_CONTRACT.md`, decision records `docs/decisions/0011` to `0016`).
+
+- **New stub endpoints** (fixed fake data, final shapes): `GET
+  /analysis-runs/{id}/attempts`, `POST /analysis-runs/{id}/retry`, `GET
+  /submissions/{id}/thumbnail`, and every batch endpoint (`/batches`,
+  `/batches/{id}`, `/photos`, `/uploads`, `/start`, `/cancel`, `/retry-failures`).
+- **Changed shapes:** the run now has an answer per criterion of the card (24
+  criteria from `prototype/samples/sample-card-v3.json`), `context`, `try_count`,
+  `max_tries`, `retry_at`, `error_code`, `error_message`, `can_retry`,
+  `provenance` and null `measurements`. The status has the same state fields and
+  no queue position. A submission has `uploaded_by` (`{id, username}`),
+  `context`, the guideline of its latest run and the failure fields.
+  `GET /history` has the filters `filename`, `status`, `uploaded_by`,
+  `created_from`, `created_to`, `batch_id`, `guideline_version_id` and `source`.
+- **Removed:** `GET /review-queue`, the verdict fields (`computed_verdict`,
+  `effective_verdict`) and the four fixed characteristics. There is no verdict
+  or pass/fail until a decision policy exists.
+- **Still real:** `POST /submissions` (stored in MinIO) and
+  `GET /submissions/{id}/download`. `POST /submissions` accepts and validates the
+  new optional `context` (at most 2,000 characters) but does not store it yet.
+- **Not yet enforced:** `409 NO_ANSWER_CARD` and `429 RATE_LIMITED` are in the
+  contract and the schema, and arrive with the pipeline and rate-limit changes.
+- **Stub rules:** records of `demo_user` count as the caller's own, so a regular
+  user can retry them and run the batch actions; records of `teammate` are not
+  theirs, so only an admin can act on them and a regular user gets `403`. A new
+  batch or photo gets a new id that later calls cannot find: use the fixed ids
+  below.
 
 ## What is done
 
@@ -22,11 +54,11 @@ not complete the separate backlog 3.2 and 3.5 work.
 
 ## Remaining stub endpoints
 
-The submission, analysis, review-queue and history endpoints below return
-**fixed fake data** and do not read or write the database. An upload returns new
-IDs but stores nothing. The shapes come from the real serializers, so the
-contract should not change much when the logic is
-filled in. The fake data lives in `shared/stubs.py`.
+The submission reads, analysis, history and batch endpoints below return
+**fixed fake data** and do not read or write the database. The shapes come from
+the real serializers, so the contract should not change when the logic is filled
+in. The fake data lives in `shared/stubs.py`. `POST /submissions` and the
+download are real.
 
 Authentication, user management and access requests use the real `User` table.
 Login enforces CSRF before authenticating, rotates the session on success, and
@@ -60,7 +92,10 @@ The Vite dev proxy sends `/api` to `localhost:8000`. See `frontend/README.md`.
 Error codes you will see: `UNAUTHENTICATED` (401), `INVALID_CREDENTIALS` (401), `RATE_LIMITED` (429, with `Retry-After`),
 `FORBIDDEN` (403, including a missing CSRF token), `NOT_FOUND` (404),
 `GUIDELINE_CONFLICT` (409), `PAYLOAD_TOO_LARGE` (413),
-`UNSUPPORTED_MEDIA_TYPE` (415), `VALIDATION_ERROR` (400).
+`UNSUPPORTED_MEDIA_TYPE` (415), `VALIDATION_ERROR` (400). New 409 codes:
+`NO_ANSWER_CARD`, `RUN_NOT_FAILED`, `RUN_NOT_RETRYABLE`, `BATCH_NOT_DRAFT`,
+`BATCH_FULL`, `BATCH_EMPTY`, `BATCH_NOT_STARTED`, `BATCH_NOT_CANCELLABLE`,
+`BATCH_CANCELLING`, `NOTHING_TO_RETRY`.
 
 ## Endpoints
 
@@ -109,36 +144,73 @@ behavior.
 
 | Method and path | Access | Notes |
 | --- | --- | --- |
-| `POST /submissions` | signed in | Multipart form with a `file` field. JPEG or PNG only (415 otherwise), max 20 MB (413). Returns 202 `{submission_id, run_id, status: "queued"}`. Upload and submission are one call for now. |
-| `GET /submissions` | signed in | Paginated list. |
-| `GET /submissions/{id}` | signed in | One submission with its status and verdict. |
+| `POST /submissions` | signed in | Multipart form with a `file` field and an optional `context`. JPEG or PNG only (415 otherwise), max 20 MB (413). Returns 202 `{submission_id, run_id, status: "queued"}`. Real: stores the photo. |
+| `GET /submissions` | signed in | Paginated, newest first. Photos in a draft batch are left out. |
+| `GET /submissions/{id}` | signed in | One submission with `uploaded_by`, `context` and its latest run's state. |
 | `GET /submissions/{id}/runs` | signed in | Paginated runs for that submission. |
-| `GET /submissions/{id}/download` | signed in | The original image (a 1x1 PNG in the stub). |
-| `GET /analysis-runs/{id}` | signed in | Full run: provenance versions, result with four characteristics, verdict. |
-| `GET /analysis-runs/{id}/status` | signed in | Light status for polling. |
-| `GET /review-queue` | signed in | Submissions whose verdict is `needs_review`. |
-| `GET /history` | signed in | All submissions. Optional filter `?status=queued\|processing\|succeeded\|failed\|cancelled`. A bad value returns 400. |
+| `GET /submissions/{id}/download` | signed in | The original image. Real for stored uploads; a 1x1 PNG for stub data. |
+| `GET /submissions/{id}/thumbnail` | signed in | A small JPEG (stub). |
+| `GET /analysis-runs/{id}` | signed in | Full run: state, provenance, result with one answer per criterion. |
+| `GET /analysis-runs/{id}/status` | signed in | Light state for polling. No queue position. |
+| `GET /analysis-runs/{id}/attempts` | signed in | Each try. Admins also get the model request id and raw replies. |
+| `POST /analysis-runs/{id}/retry` | uploader or admin | 202 with the status. 409 `RUN_NOT_FAILED` or `RUN_NOT_RETRYABLE`. |
+| `GET /history` | signed in | Started photos, newest first, with the filters in `docs/API_CONTRACT.md`. A bad value returns 400. |
+
+### Batches
+
+All stubs. Everyone can read; the creator or an admin can change.
+
+| Method and path | Notes |
+| --- | --- |
+| `POST /batches` | Create a draft. Optional `name`. 201. |
+| `GET /batches` | Newest first. Filters `created_by`, `status`. |
+| `GET /batches/{id}` | The batch with `progress` counts and `waiting_for_model`. |
+| `GET /batches/{id}/photos` | The photos, accepted or rejected, with their status. Filter `status`. |
+| `POST /batches/{id}/uploads` | One multipart `file`. 201; a bad file comes back as a rejected photo. |
+| `POST /batches/{id}/start` | Optional `context`. 202. |
+| `POST /batches/{id}/cancel` | 200. |
+| `POST /batches/{id}/retry-failures` | 202. |
 
 ### Fake data you can rely on
 
-| Submission ID | Filename | State |
-| --- | --- | --- |
-| `00000000-0000-4000-8000-0000000000b1` | harbor.png | succeeded, verdict `aligned` |
-| `00000000-0000-4000-8000-0000000000b2` | storefront.png | succeeded, verdict `needs_review` |
-| `00000000-0000-4000-8000-0000000000b3` | broken.png | failed, no result or verdict |
-| `00000000-0000-4000-8000-0000000000b4` | new_upload.png | processing |
+Submissions and their runs (`...0000000000b1` to `b7`, runs `c1` to `c7`):
 
-Their runs are `...0000000000c1` to `...0000000000c4` in the same order. The
-four characteristics in a result are `lighting`, `color_balance`,
-`focal_point` and `framing`, each assessed as `pass`, `fail`,
-`not_applicable` or `uncertain`. The characteristic shape is provisional.
+| Submission ID | Filename | Uploaded by | State |
+| --- | --- | --- | --- |
+| `00000000-0000-4000-8000-0000000000b1` | harbor.png | demo_user | succeeded, probabilities present |
+| `00000000-0000-4000-8000-0000000000b2` | storefront.png | demo_user | succeeded, with context and `response_to_user`, probabilities null |
+| `00000000-0000-4000-8000-0000000000b3` | broken.png | demo_user | failed `model_busy` after 3 tries, can retry |
+| `00000000-0000-4000-8000-0000000000b4` | new_upload.png | demo_user | processing, try 1 |
+| `00000000-0000-4000-8000-0000000000b5` | retrying.png | demo_user | queued with `retry_at` (waiting to retry) |
+| `00000000-0000-4000-8000-0000000000b6` | teammate_photo.png | teammate | failed `model_output_invalid`, retry is 403 for a regular user |
+| `00000000-0000-4000-8000-0000000000b7` | cut_off.png | demo_user | failed `model_output_too_long`, cannot retry (409) |
+
+Batches (`...000000d00001` to `d00005`; list is newest first):
+
+| Batch | Name | State |
+| --- | --- | --- |
+| `00000000-0000-4000-8000-000000d00001` | Draft with photos | draft: 2 accepted, 1 rejected (`unsupported_type`) |
+| `00000000-0000-4000-8000-000000d00002` | Empty draft | draft, no photos (start gives `BATCH_EMPTY`) |
+| `00000000-0000-4000-8000-000000d00003` | Spring campaign | processing, `waiting_for_model`; 3 succeeded, 1 processing, 1 queued, 1 failed |
+| `00000000-0000-4000-8000-000000d00005` | Winter set | completed, all succeeded (retry gives `NOTHING_TO_RETRY`) |
+| `00000000-0000-4000-8000-000000d00004` | Autumn shoot | completed, by teammate; 2 succeeded, 2 failed (one retryable), 1 cancelled |
+
+The 24 criteria in a result are the ones of `prototype/samples/sample-card-v3.json`
+(for example `real_and_true_feel`, `bright_readable_lighting`). A result also has
+8 mood axes. Answers cycle through `100`, `75`, `50`, `not_applicable` and
+`cannot_assess`.
 
 ## What is not built
 
 - The remaining, separate backlog 3.2 and 3.5 work.
-- Review decision endpoints (`POST /analysis-runs/{id}/review-events`), retry,
-  reanalyze, chat, batches, deletion and audit. They are outside Sprint 1 scope
-  and are not in the schema.
+- Review endpoints and the review queue. They are deferred until a decision
+  policy exists (ADR 0015) and are not in the schema.
+- Reanalyze, chat, deletion, audit, batch rename and batch export. They are not
+  in the schema.
+- The real logic behind the Sprint 3 stubs: the analysis worker, retries, the
+  queues and scheduling process, batches, rate limits, the model-call cap, real
+  history, the thumbnail, and pixel measurements. See `docs/decisions/0011` to
+  `0016`.
 - Redis and file-storage readiness checks. `/ready` currently checks only the
   database. Celery queues, CI, structured logging and the Vite proxy exist.
 

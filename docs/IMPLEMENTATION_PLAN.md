@@ -10,6 +10,14 @@
 
 This plan defines sequencing. It does not override the product specification.
 
+**Sprint 3 changes** (decision records 0011 to 0016) take precedence over the
+phase text below where they differ: there is no repair of invalid model output
+and no exact-result reuse; the scope of the analysis phases ends at a validated
+answer card and photo summary, so the verdict, the review queue and the review
+endpoints of Phase 4 are deferred; pixel measurements are built last; batch
+photos share workers fairly through a scheduling process with a shared model-call
+cap; and the model is replaceable behind `VISION_MODEL_*` settings.
+
 The prototype in `prototype/` is the reference for the guideline-to-answer-card and
 photo-analysis flow. The capability checklist in `prototype/README.md` is the
 parity target: each item must be present in `backend/` and `frontend/` by the
