@@ -6,8 +6,9 @@
    previous try kept is not repeated.
 4. Check: stop reason, full schema, every criterion answered exactly once, sanitized strings.
 5. Save: only the claim holder may write. A run succeeds only when both replies are valid.
-   Otherwise the run is queued again with a retry time (connection errors, timeouts and
-   429/5xx, up to the try limit) or failed with a code from `contract.py`.
+   Otherwise the run is queued again with a retry time (connection errors, timeouts,
+   429/5xx and a full model-call cap, up to the try limit) or failed with a code from
+   `contract.py`.
 
 Every try writes an attempt record. Raw replies go there, never into the logs.
 """

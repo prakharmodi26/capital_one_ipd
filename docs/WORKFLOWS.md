@@ -117,8 +117,8 @@ Every reply is checked for a normal stop reason, the full schema, and every
 criterion of the pinned card answered exactly once. A reply that fails the
 check fails the run at once as `model_output_invalid`, or
 `model_output_too_long` when it was cut off. There is no automatic repair or
-re-ask (ADR 0011). Only connection errors, timeouts and 429/5xx are retried
-automatically, up to 3 tries in total.
+re-ask (ADR 0011). Only connection errors, timeouts, 429/5xx and a full
+model-call cap (ADR 0017) are retried automatically, up to 3 tries in total.
 
 In live mode the result opens a chat with the AI agent about the picture. Its
 first message presents the analysis and the answer to whatever the user asked in

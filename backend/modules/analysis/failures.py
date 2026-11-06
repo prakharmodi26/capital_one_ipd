@@ -4,7 +4,8 @@ The codes, their fixed safe messages and `can_retry` live in `contract.py`, beca
 documents them. This module adds what only the worker needs.
 """
 
-# Only these are tried again by themselves: connection errors, timeouts and 429/5xx.
+# Only these are tried again by themselves: connection errors, timeouts, 429/5xx and a full
+# model-call cap.
 AUTOMATIC_RETRY_CODES = frozenset(
     {"model_unreachable", "model_timeout", "model_busy", "model_error"}
 )

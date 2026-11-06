@@ -464,7 +464,7 @@ until the run succeeded.
 | --- | --- | --- |
 | `model_unreachable` | Could not connect | true |
 | `model_timeout` | The call timed out | true |
-| `model_busy` | 429 or 503 | true |
+| `model_busy` | 429 or 503, or every model-call slot stayed taken (ADR 0017) | true |
 | `model_error` | Other 5xx | true |
 | `model_output_invalid` | The reply broke the schema | true |
 | `model_output_too_long` | The reply was cut off | false |

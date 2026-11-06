@@ -104,8 +104,9 @@ ownership boundaries.
 - Check every reply (normal stop reason, full schema with Pydantic and JSON
   Schema, every criterion answered exactly once). A failed check fails the run
   at once. There is no repair or re-ask (ADR 0011).
-- On a connection error, timeout or 429/5xx, record the attempt and put the run
-  back on `queued` with a retry time instead of waiting inside the worker.
+- On a connection error, timeout, 429/5xx or a full model-call cap, record the
+  attempt and put the run back on `queued` with a retry time instead of waiting
+  inside the worker.
 - Sanitize output.
 - Write immutable results and failure attempts transactionally through the
   Django ORM.
@@ -253,8 +254,8 @@ Live and bulk submissions use one pipeline:
 11. Sanitize the output.
 12. Apply the pinned backend decision policy, when one exists (none yet).
 13. Commit the successful run or an immutable failure attempt. A transient
-    failure (connection, timeout, 429/5xx) puts the run back on `queued` with a
-    retry time, up to 3 tries in total.
+    failure (connection, timeout, 429/5xx, a full model-call cap) puts the run
+    back on `queued` with a retry time, up to 3 tries in total.
 
 Live jobs receive higher queue priority than bulk jobs. Running work is never
 preempted.

@@ -50,8 +50,9 @@ The following are decided:
 - Every reply is checked (stop reason, full schema, every criterion answered
   exactly once). A reply that fails the check fails the run at once. There is
   no repair attempt and no re-ask, because identical requests return identical
-  replies. Only connection errors, timeouts and 429/5xx are retried
-  automatically, up to 3 tries in total, by putting the run back on the queue.
+  replies. Only connection errors, timeouts, 429/5xx and a full model-call cap
+  are retried automatically, up to 3 tries in total, by putting the run back on
+  the queue.
 - Every failed run carries one of ten fixed `error_code` values, a fixed safe
   message and `can_retry`.
 - The model reports no confidence number. The adapter reads the probabilities of
@@ -495,8 +496,8 @@ Never accept a partial model payload as a successful analysis: the run succeeds
 only when both replies pass.
 
 **Automatic retries** are for transport failures only: a connection error
-(`model_unreachable`), a timeout (`model_timeout`), 429 or 503 (`model_busy`) or
-another 5xx (`model_error`). The attempt is recorded, the run goes back to
+(`model_unreachable`), a timeout (`model_timeout`), a 429, a 503 or a full
+model-call cap (`model_busy`), or another 5xx (`model_error`). The attempt is recorded, the run goes back to
 `queued` with a `retry_at` time (defaults 10 s then 30 s, with small random
 jitter) and no worker waits. At most 3 tries in total. If one call already
 succeeded, only the failed call is redone. When tries run out the run fails with
