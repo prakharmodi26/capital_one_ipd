@@ -257,8 +257,7 @@ delete individual messages.
 | --- | --- |
 | `id` | Batch identifier. |
 | `name` | Display name. Set at creation; rename comes later. |
-| `notes` | Optional notes; edited later. |
-| `status` | Draft, queued, processing, cancelling, or completed. |
+| `notes` (**planned**) | Optional notes; arrive with notes editing. |
 | `context` | Context given at start, at most 2,000 characters. Copied onto every run. Blank when none was given. |
 | `guideline_version` | Pinned at start together with `started_at`: both are null while a draft and both set after. |
 | `created_by` | Creator. |
@@ -267,17 +266,19 @@ delete individual messages.
 | `cancel_requested_at` | When a cancel was asked for. Cleared when failed photos are retried afterwards, so an old cancel never applies to the retried work. It only matters while a photo still runs. |
 | `created_at` | Creation time. |
 
-`status`, `progress` and `finished_at` are not stored. `finished_at` is the last
-`finished_at` of the batch's runs while the batch is completed.
+`status` (draft, queued, processing, cancelling or completed), `progress` and
+`finished_at` are not stored. `finished_at` is the last `finished_at` of the
+batch's runs while the batch is completed.
 
 Membership is represented by submissions with `batch_id`, plus rejected items.
 It becomes immutable when processing starts. A batch holds at most 1,000 photo
-records, accepted and rejected together. Progress (queued, processing,
-succeeded, failed, cancelled counts) derives from the runs' durable states,
-never from queue contents. The batch status and `finished_at` derive from the
-photos' durable states too, from each photo's latest run: a started batch is
-`completed`, with `finished_at` set, when no photo is queued or processing (every photo is succeeded, failed,
-cancelled or rejected). Retrying failed photos, all of them (retry failures) or
+records by default (`BATCH_MAX_PHOTOS`), accepted and rejected together.
+Progress (queued, processing, succeeded, failed, cancelled counts) derives from
+the runs' durable states, never from queue contents. The batch status and
+`finished_at` derive from the photos' durable states too, from each photo's
+latest run: a started batch is `completed`, with `finished_at` set, when no
+photo is queued or processing (every photo is succeeded, failed, cancelled or
+rejected). Retrying failed photos, all of them (retry failures) or
 one (a single-photo retry), puts them back to `queued`, so the batch reads
 `processing` again and `finished_at` is cleared until no photo is queued or
 processing again. A single-photo retry is refused while the batch is
@@ -371,7 +372,7 @@ policy does. Never overload verdict values to represent processing state.
 | Analysis attempt | None after completion. |
 | Review event | None (table unused until review returns). |
 | Chat message | None. |
-| Batch | Status and the start fields (context, pinned guideline) once; notes later; membership only while draft. |
+| Batch | The start fields (`started_at`, context, pinned guideline) once; `cancel_requested_at` and `version`; notes later; membership only while draft. |
 | Rejected batch item | None. |
 | Audit event | None. |
 | Deletion request | State transitions for restore or purge. |
@@ -384,7 +385,7 @@ policy does. Never overload verdict values to represent processing state.
 - Review transitions validated in the same transaction as aggregate version.
 - Primary run must belong to the same submission and be successful.
 - Batch membership cannot change after `started_at` is set.
-- A batch holds at most 1,000 photo records.
+- A batch holds at most `BATCH_MAX_PHOTOS` photo records (1,000 by default).
 - An attempt number is unique within its run, and only the holder of a run's
   claim token can save its result.
 - A purge cannot remove a blob referenced by a retained submission.
