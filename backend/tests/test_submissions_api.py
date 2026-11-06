@@ -338,3 +338,17 @@ def test_an_uploaded_photo_is_listed_with_its_uploader_and_can_be_read_back(
     thumbnail = ben.get(f"{API}/submissions/{ids['submission_id']}/thumbnail")
     assert thumbnail["Content-Type"] == "image/jpeg"
     assert b"".join(thumbnail.streaming_content).startswith(b"\xff\xd8")
+
+
+def test_an_uploaded_photo_detail_names_its_uploader(world, with_active_guideline):
+    ana = sign_in(world, world.ana)
+    ben = sign_in(world, world.ben)
+    response = ana.post(
+        f"{API}/submissions", {"file": upload("dock.png", image_bytes(), "image/png")}
+    )
+    assert response.status_code == 202
+    submission_id = response.json()["data"]["submission_id"]
+
+    for client in (ana, ben):
+        detail = client.get(f"{API}/submissions/{submission_id}").json()["data"]
+        assert detail["uploaded_by"] == {"id": str(world.ana.pk), "username": "ana"}
