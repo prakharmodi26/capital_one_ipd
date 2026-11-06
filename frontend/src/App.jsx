@@ -3,25 +3,28 @@ import { Route, Routes } from "react-router";
 import { RedirectIfAuthenticated, RequireAuth, RequireRole } from "./auth/guards";
 import { AppShell } from "./layout/AppShell";
 import { NAV_ITEMS } from "./navigation";
+import { AnalyzePage } from "./pages/AnalyzePage";
+import { BatchPage } from "./pages/BatchPage";
+import { BatchesPage } from "./pages/BatchesPage";
 import { GuidelinesPage } from "./pages/GuidelinesPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { RequestAccessPage } from "./pages/RequestAccessPage";
+import { RunPage } from "./pages/RunPage";
 import { AccessRequestsPage } from "./pages/AccessRequestsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
 import { useServerStatus } from "./server/context";
 import { ServerBanner } from "./server/ServerStatus";
 
-// Which component renders each nav path. Placeholders get replaced as the
-// backlog items for each view land.
+// Which component renders each nav path.
 const PAGES = {
   "/": <OverviewPage />,
-  "/analyze": <PlaceholderPage title="Analyze image" description="Upload a JPEG or PNG and check it against the active guidelines." />,
-  "/batches": <PlaceholderPage title="Bulk analysis" description="Upload many images at once and track their progress." />,
-  "/history": <PlaceholderPage title="History" description="Every submitted image, its status, and its verdict." />,
+  "/analyze": <AnalyzePage />,
+  "/batches": <BatchesPage />,
+  "/history": <HistoryPage />,
   "/guidelines": <GuidelinesPage />,
   "/settings": <SettingsPage />,
   "/admin/users": <UsersPage />,
@@ -53,6 +56,9 @@ export function AppRoutes() {
           <Route element={<RequireAuth />}>
             <Route path="/" element={<AppShell />}>
               {NAV_ITEMS.map(routeFor)}
+              {/* Detail views reached from the lists above; they have no nav entry of their own. */}
+              <Route path="analyze/:runId" element={<RunPage />} />
+              <Route path="batches/:batchId" element={<BatchPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>

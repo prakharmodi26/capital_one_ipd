@@ -54,7 +54,8 @@ src/
 
 To add a view: add an entry to `NAV_SECTIONS` in `src/navigation.js` (set
 `roles: ["admin"]` for admin-only) and map its path to a component in
-`PAGES` in `src/App.jsx`.
+`PAGES` in `src/App.jsx`. A view reached from a list (a photo's result, one
+batch) has no nav entry; give it a `<Route>` next to the nav routes in `App.jsx`.
 
 ## Pages that work so far
 
@@ -69,3 +70,24 @@ To add a view: add an entry to `NAV_SECTIONS` in `src/navigation.js` (set
   them.
 - **Access requests** (`/admin/access-requests`): admins only. Approve or
   reject requests.
+- **Analyze image** (`/analyze`): upload one JPEG or PNG with optional context
+  (at most 2,000 characters). It opens the photo's analysis page. A 429 says how
+  many seconds to wait (`Retry-After`).
+- **Analysis** (`/analyze/:runId`): the live status of one photo (try N of M,
+  waiting to retry), then the validated result: the photo summary, an answer
+  and confidence for every criterion of the guideline's answer card, the mood,
+  and what pinned the run. A failed run shows its failure code and a Retry
+  button (for the photo's uploader or an admin). Every try is listed; admins
+  also see the raw model replies.
+- **Bulk analysis** (`/batches`, `/batches/:batchId`): start a batch, add photos
+  (four at a time; a rate limit is waited out by itself; a bad file is listed as
+  rejected with the reason), start it with optional context, then watch the
+  progress. The batch creator or an admin can cancel it, retry its failed photos
+  or retry one photo. A banner says when photos wait for the model. Zip upload
+  is not built: the backend takes only photos.
+- **History** (`/history`): every photo that has a run, newest first, with
+  filters for file name, status, uploader, source (live or batch), guideline
+  version and a date range. The filters live in the URL, so a view can be shared
+  or linked (the batch screen links to its own photos with `?batch_id=`).
+- **Overview** (`/`): the five newest analyses, linking to their result, and the
+  active guideline.
