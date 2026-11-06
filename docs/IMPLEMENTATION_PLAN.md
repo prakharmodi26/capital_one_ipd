@@ -211,7 +211,7 @@ their tests.
 - Model training or fine-tuning.
 - Corporate single sign-on.
 - External service credentials and integration documentation.
-- Webhooks, ZIP upload, and campaign/project metadata.
+- Webhooks, server-side ZIP upload, and campaign/project metadata.
 - Multi-brand tenancy.
 
 ## Cross-cutting test matrix

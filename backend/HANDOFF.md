@@ -53,7 +53,7 @@ before the logic exists, so the frontend can build against the final shapes now
 | 2.5 Baseline models and migrations | Done. 10 models; migrations run on an empty DB and are safe to re-run. |
 | Shared API plumbing | Done. Request IDs, response and error envelopes, pagination, OpenAPI. |
 | Local Postgres, Redis, MinIO | Compose file at `infra/docker/compose.yaml`. |
-| Stub endpoints for the frontend | Done. 18 paths, listed below. |
+| Stub endpoints for the frontend | Done. Listed below. |
 | 2.8 Logging and readiness | Done. Every log line is JSON with a request ID. Every request gets one summary line. Passwords and tokens are hidden. New `GET /api/v1/ready` checks the database. The final endpoint review happens once the endpoints have real logic. | 
 | Access requests | Done. People can ask for an account from the login page. An admin approves or rejects it in the app. Approving makes a normal user with the password they picked. The admin never sees it. No email. |
 
