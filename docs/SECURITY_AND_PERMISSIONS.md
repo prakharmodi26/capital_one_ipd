@@ -102,8 +102,7 @@ Keep these values outside source control:
 - Session secrets.
 - Database and Redis credentials.
 - Object-storage credentials.
-- Vision-model API credentials (`VISION_MODEL_API_KEY`; `QWEN_API_KEY` until the
-  rename, ADR 0016).
+- Vision-model API credentials (`VISION_MODEL_API_KEY`, ADR 0016).
 
 Validate required environment variables at process startup. Never send
 privileged credentials to the browser or include them in logs, errors, queue

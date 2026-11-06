@@ -28,9 +28,10 @@ The official `minio/minio` and `minio/mc` images were removed from Docker Hub in
   set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME` and
   `BOOTSTRAP_ADMIN_PASSWORD`; it does nothing if an admin already exists):
   `uv run python manage.py bootstrap_admin`. User management, access requests,
-  guidelines and uploads also use real database rows. The analysis, history and
-  batch endpoints still return fixed fake data in their final shapes. See
-  "Stubs and the final contract" in `docs/API_CONTRACT.md`.
+  guidelines, uploads, the thumbnail and the analysis run endpoints (detail,
+  status, attempts, retry) also use real database rows. The submission reads,
+  history and batch endpoints still return fixed fake data in their final
+  shapes. See "Stubs and the final contract" in `docs/API_CONTRACT.md`.
 
 ## Run the workers
 
@@ -65,15 +66,15 @@ another model. Postgres holds every run and decides; Redis only carries run ids.
 On Windows, Celery's default pool does not work. Add `--pool=solo` (one task at
 a time per worker process) for local development.
 
-The target design (ADR 0012) differs from this in three ways, and arrives with
-the analysis pipeline pull request. The live worker runs 2 photos at once and the
-batch worker 6 (settings). One **scheduling process** replaces the `celery beat`
-sweep: it sends due retries, tops up the batch queue fairly between users,
-resends runs that were never claimed, and recovers runs whose worker crashed.
-And a shared Redis cap limits all model calls to 16 at once with 4 kept for live
-photos. A backend Dockerfile and Compose services for the API, both workers and
-the scheduler follow, so one `docker compose up` starts the product. Until then,
-run the commands above.
+On macOS the default pool can stop at start with `ValueError: not enough values
+to unpack (expected 3, got 0)`. Put `FORKED_BY_MULTIPROCESSING=1` in front of the
+`celery` command.
+
+Still to come from ADR 0012, each in its own change: the scheduler tops up the
+batch queue fairly between users once batches exist; a shared Redis cap limits
+all model calls to 16 at once with 4 kept for live photos; and a backend
+Dockerfile with Compose services for the API, both workers and the scheduler, so
+one `docker compose up` starts the product. Until then, run the commands above.
 
 ## Check it
 

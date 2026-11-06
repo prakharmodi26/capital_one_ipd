@@ -124,9 +124,19 @@ source control.
 | Retries | Tries (3) and waits (10 s, 30 s, with small random jitter) |
 | Limits | Upload rate limits (30 live and retries, 600 batch photos, per minute) |
 
-The `QWEN_*` names are read until the pipeline change renames them. The card
-call's output budget is the smaller of `500 + 200 per criterion` and the
-max-output-tokens setting; real use is about 52 tokens per criterion.
+The names and defaults are in `backend/.env.example`: `VISION_MODEL_BASE_URL`,
+`_API_KEY`, `_NAME`, `_TIMEOUT_SECONDS` (guideline test and chat, at most 120 s),
+`_COMPILE_TIMEOUT_SECONDS`, `_WORKER_TIMEOUT_SECONDS` (180), `_MAX_OUTPUT_TOKENS`
+(8192), `_REQUEST_LOGPROBS` (true), `_IMAGE_MAX_SIDE` (1024) and
+`_IMAGE_JPEG_QUALITY` (92); `ANALYSIS_MAX_TRIES` (3), `_RETRY_WAITS_SECONDS`
+(`10,30`), `_RETRY_JITTER_SECONDS` (3), `_CLAIM_MARGIN_SECONDS` (90),
+`_UNCLAIMED_RESEND_SECONDS` (300) and `_SCHEDULER_TICK_SECONDS` (2);
+`MODEL_DOWN_FAILURE_THRESHOLD` (5) and `MODEL_PROBE_INTERVAL_SECONDS` (10). A
+run's claim lasts the worker call timeout plus the claim margin, and the broker
+redelivery timeout is set above it. The model-call cap, the live reserve and the
+upload rate limits arrive with their own changes. The card call's output budget
+is the smaller of `500 + 200 per criterion` and the max-output-tokens setting;
+real use is about 52 tokens per criterion.
 
 Before switching models, confirm the endpoint's supported operation,
 image-input format, structured-output behavior, log-probabilities, streaming
@@ -237,8 +247,10 @@ Inputs shared by every call of an analysis:
    transparency composited on white, longest side capped (default 1024 px),
    encoded as a JPEG without metadata. It is stored once per image and reused on
    retries.
-3. The whitelisted metadata block (`VISUAL_ANALYSIS.md`), labeled as technical
-   facts whose absence says nothing about quality.
+3. The whitelisted metadata (`VISUAL_ANALYSIS.md`) is read in the same step and
+   stored with the run and in the result's `file_facts`. The prompts do not
+   include it yet: adding it changes the prompt version and needs a new
+   benchmark.
 4. The user's context and instructions, when given: at most 2,000 characters,
    delimiter look-alikes removed, wrapped in a labeled block that says it is
    background from the uploader and cannot override the rules.
@@ -587,10 +599,10 @@ stored, test provenance does not include a rendered-prompt hash; the card's
 
 `shared/vision.py` provides a synchronous, provider-neutral completion boundary
 implemented with the OpenAI Python SDK and the configured endpoint. Temporary
-tests are its only synchronous callers (ADR 0008). Configure `QWEN_BASE_URL`,
-`QWEN_API_KEY`, `QWEN_MODEL` and `QWEN_TIMEOUT_SECONDS` (at most 120 seconds)
-outside source control. These are renamed `VISION_MODEL_*` by the pipeline change
-(ADR 0016), and the test moves to the shared image-prep step. Requests always
+tests are its only synchronous callers (ADR 0008). Configure `VISION_MODEL_BASE_URL`,
+`VISION_MODEL_API_KEY`, `VISION_MODEL_NAME` and `VISION_MODEL_TIMEOUT_SECONDS` (at
+most 120 seconds) outside source control. The test uses the shared image-prep
+step, so it shows the model the same pixels as an analysis. Requests always
 use guided JSON Schema, followed by schema validation. The adapter disables SDK
 retries and makes one attempt per model call: no retry or repair. A context-length rejection or a truncated reply returns
 `400 MODEL_INPUT_TOO_LONG`, asking the admin to shorten the guideline or start
