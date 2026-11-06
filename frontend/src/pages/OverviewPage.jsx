@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { fetchRecentAnalyses, fetchReviewCount } from "../api/dashboard";
+import { fetchRecentAnalyses } from "../api/dashboard";
 import { fetchActiveGuideline } from "../api/guidelines";
 import { useAuth } from "../auth/context";
 
-const VERDICT_LABELS = { aligned: "Aligned", not_aligned: "Not aligned", needs_review: "Needs review" };
-const STATUS_LABELS = { queued: "Queued", processing: "Processing", failed: "Failed", cancelled: "Cancelled" };
+// There is no verdict yet: the result is an answer card and a photo summary, so a photo is
+// either still being analyzed or analyzed.
+const STATUS_LABELS = {
+  queued: "Queued",
+  processing: "Analyzing",
+  succeeded: "Analyzed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+};
 
 function describe(item) {
-  if (item.effective_verdict) return VERDICT_LABELS[item.effective_verdict] ?? item.effective_verdict;
   return STATUS_LABELS[item.status] ?? item.status;
 }
 
@@ -19,9 +25,9 @@ export function OverviewPage() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchRecentAnalyses(), fetchReviewCount(), fetchActiveGuideline()])
-      .then(([recent, reviewCount, guideline]) => {
-        if (!cancelled) setData({ recent, reviewCount, guideline });
+    Promise.all([fetchRecentAnalyses(), fetchActiveGuideline()])
+      .then(([recent, guideline]) => {
+        if (!cancelled) setData({ recent, guideline });
       })
       .catch(() => {
         if (!cancelled) setError("We couldn't load the dashboard. Try again in a moment.");
@@ -66,17 +72,6 @@ export function OverviewPage() {
                 ))}
               </ul>
             )}
-          </div>
-
-          <div className="panel" aria-label="Waiting for review">
-            <div className="panel-header">
-              <h2>Waiting for review</h2>
-              <Link to="/review">Open queue</Link>
-            </div>
-            <p className="stat-value" aria-label="Items waiting for review">
-              {data.reviewCount}
-            </p>
-            <p className="muted small">{data.reviewCount === 1 ? "item needs" : "items need"} a decision.</p>
           </div>
 
           <div className="panel" aria-label="Active guideline">

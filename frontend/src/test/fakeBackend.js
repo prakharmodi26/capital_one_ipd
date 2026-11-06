@@ -217,13 +217,12 @@ export function installFakeBackend({
       if (new_password.length < 10) return error(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ field: "new_password", message: "Ensure this field has at least 10 characters." }]);
       return new Response(null, { status: 204 });
     }
-    if (path.startsWith("/history") || path.startsWith("/review-queue")) {
+    if (path.startsWith("/history")) {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
-      const items = [
-        { id: "s1", original_filename: "harbor.png", status: "succeeded", effective_verdict: "aligned" },
-        { id: "s2", original_filename: "storefront.png", status: "succeeded", effective_verdict: "needs_review" },
+      const data = [
+        { id: "s1", original_filename: "harbor.png", status: "succeeded" },
+        { id: "s2", original_filename: "storefront.png", status: "succeeded" },
       ];
-      const data = path.startsWith("/review-queue") ? items.filter((i) => i.effective_verdict === "needs_review") : items;
       return json(200, { data, pagination: { page: 1, page_size: 25, total_items: data.length, total_pages: 1 } });
     }
     if (path.startsWith("/guidelines/answer-cards")) {
