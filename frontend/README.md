@@ -47,7 +47,7 @@ src/
   api/          fetch wrapper (envelopes, CSRF, errors) and auth calls
   auth/         AuthProvider, useAuth, route guards
   layout/       App shell (sidebar, top bar), icons, logo
-  pages/        Views; placeholders until their backlog items land
+  pages/        Views
   navigation.js The views, their nav labels, and which roles may see them
   App.jsx       Routes built from navigation.js
 ```
