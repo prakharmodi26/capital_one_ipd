@@ -495,14 +495,18 @@ attempt has:
 
 `POST /analysis-runs/{id}/retry` takes no body and returns `202` with the run's
 status (now `queued`, `try_count` 0, no error). It accepts any failed run,
-whatever its `can_retry`. It keeps the run's pinned versions, puts the same run on the live queue, and counts against the caller's
-live upload limit. Attempts are never edited; a new try is appended.
+whatever its `can_retry`. It keeps the run's pinned versions, puts the same run
+on the live queue, and counts against the caller's live upload limit. Attempts
+are never edited; a new try is appended. A retried photo of a `completed` batch
+is `queued` again, so its batch reads `processing` with a null `finished_at`
+until every photo is terminal again.
 
 | Status | Code | When |
 | --- | --- | --- |
 | `403` | `FORBIDDEN` | The caller is neither the photo's uploader nor an admin. |
 | `404` | `NOT_FOUND` | No such run. |
 | `409` | `RUN_NOT_FAILED` | The run is not failed. A second press lands here, because the first moved the run to `queued`. |
+| `409` | `BATCH_CANCELLING` | The photo is in a batch that is `cancelling`, as for retry failures. |
 | `429` | `RATE_LIMITED` | Over 30 live uploads and retries per minute. Carries `Retry-After`. |
 
 Reanalysis with current settings (a new run) is separate and not built yet.
@@ -549,8 +553,12 @@ draft), `waiting_for_model` and `progress`.
 
 - `status`: `draft`, `queued` (started, nothing running yet), `processing`,
   `cancelling` (cancel was pressed while photos still run) or `completed`.
-  A batch is completed when every photo is succeeded, failed or cancelled, and
-  goes back to `processing` when failed photos are retried.
+  The status and `finished_at` derive from the photos' durable states. A batch
+  is completed, with `finished_at` set, when every photo is succeeded, failed or
+  cancelled. Retrying failed photos, all of them (retry failures) or one
+  (`POST /analysis-runs/{id}/retry`), puts them back to `queued`, so the batch
+  reads `processing` again and `finished_at` is null; both are set again when
+  every photo is terminal.
 - `progress` counts the photo records: `total`, `accepted`, `rejected`,
   `queued` (including photos waiting to retry), `processing`, `succeeded` (the
   "done" count), `failed` and `cancelled`. Counts derive from durable states,

@@ -52,7 +52,10 @@ class AnalysisRunRetryView(APIView):
             202: RunStatusSerializer,
             403: error_response("FORBIDDEN: only the photo's uploader or an admin may retry."),
             404: NOT_FOUND,
-            409: error_response("RUN_NOT_FAILED (not failed, or already retried)."),
+            409: error_response(
+                "RUN_NOT_FAILED (not failed, or already retried), or BATCH_CANCELLING "
+                "(the photo's batch is cancelling)."
+            ),
             429: error_response("RATE_LIMITED, with a Retry-After header (live upload limit)."),
         },
     )
@@ -64,6 +67,9 @@ class AnalysisRunRetryView(APIView):
             raise PermissionDenied()
         if run["status"] != "failed":
             raise Conflict("RUN_NOT_FAILED", "Only a failed run can be retried.")
+        batch = next((b for b in stubs.BATCHES if b["id"] == submission["batch_id"]), None)
+        if batch and batch["status"] == "cancelling":
+            raise Conflict("BATCH_CANCELLING", "Wait for the batch's cancel to finish first.")
         queued = {
             **run,
             "status": "queued",

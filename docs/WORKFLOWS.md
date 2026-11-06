@@ -152,12 +152,17 @@ unused while upload and submission are one request.
    batch). The UI offers the button only when the run shows `can_retry`; that
    is a hint, not a server rule.
 2. `POST /analysis-runs/{id}/retry` checks the caller, that the run is failed,
-   and the live upload rate limit. It accepts any failed run, whatever its
-   error code.
+   that the photo's batch (if any) is not `cancelling` (`409 BATCH_CANCELLING`,
+   as for retry failures), and the live upload rate limit. It accepts any failed
+   run, whatever its error code.
 3. The run keeps its pinned guideline, card, prompt and schema versions and
    goes to `queued` on the live queue with a fresh budget of tries.
 4. A second press finds the run no longer failed and gets `409`.
-5. A failed run never replaces the primary run: the latest successful run stays
+5. A retried photo of a `completed` batch is `queued` again, so the batch reads
+   `processing` and its `finished_at` is cleared until every photo is terminal
+   again. The batch status and `finished_at` always derive from the photos'
+   durable states.
+6. A failed run never replaces the primary run: the latest successful run stays
    primary until a newer one succeeds.
 
 Retrying a failed photo uses the original versions. **Reanalysis** (not built
@@ -288,6 +293,7 @@ stateDiagram-v2
     cancelling --> completed: Running photos finish
     processing --> completed: Every photo succeeded, failed or cancelled
     completed --> processing: Retry failures
+    completed --> processing: Retry of one failed photo
     completed --> [*]
 ```
 

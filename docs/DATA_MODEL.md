@@ -232,15 +232,20 @@ delete individual messages.
 | `created_by` | Creator. |
 | `version` | Optimistic concurrency value. |
 | `started_at` | Membership-lock time. |
+| `finished_at` (**planned**) | When the batch last became completed. Null while it is not. |
 | `created_at` | Creation time. |
 
 Membership is represented by submissions with `batch_id`, plus rejected items.
 It becomes immutable when processing starts. A batch holds at most 1,000 photo
 records, accepted and rejected together. Progress (queued, processing,
 succeeded, failed, cancelled counts) derives from the runs' durable states,
-never from queue contents. The batch status is `completed` when every accepted
-photo is succeeded, failed or cancelled; it returns to `processing` when failed
-photos are retried. `waiting_for_model` derives from the scheduler's model-down
+never from queue contents. The batch status and `finished_at` derive from the
+photos' durable states too: the batch is `completed`, with `finished_at` set,
+when every accepted photo is succeeded, failed or cancelled. Retrying failed
+photos, all of them (retry failures) or one (a single-photo retry), puts them
+back to `queued`, so the batch reads `processing` again and `finished_at` is
+cleared; both are set again when every photo is terminal. A single-photo retry
+is refused while the batch is `cancelling`, as retry failures is. `waiting_for_model` derives from the scheduler's model-down
 pause.
 
 ### RejectedBatchItem (**planned**)

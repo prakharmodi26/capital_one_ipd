@@ -34,7 +34,10 @@ before the logic exists, so the frontend can build against the final shapes now
   new optional `context` (at most 2,000 characters) but does not store it yet.
 - **Not yet enforced:** `409 NO_ANSWER_CARD` on live uploads and batch starts,
   and `429 RATE_LIMITED`, are in the contract and the schema, and arrive with
-  the pipeline and rate-limit changes.
+  the pipeline and rate-limit changes. `GUIDELINE_REQUIRE_ANSWER_CARD` still
+  defaults to false, so `POST /guidelines/versions` can save a version without
+  an answer card. The pipeline pull request (`fm/cap1-s3-pipeline`, next in the
+  plan) removes that switch, so a guideline is always saved with its card.
 - **Stub rules:** records of `demo_user` count as the caller's own, so a regular
   user can retry them and run the batch actions; records of `teammate` are not
   theirs, so only an admin can act on them and a regular user gets `403`. A new
@@ -159,7 +162,7 @@ behavior.
 | `GET /analysis-runs/{id}` | signed in | Full run: state, provenance, result with one answer per criterion. |
 | `GET /analysis-runs/{id}/status` | signed in | Light state for polling. No queue position. |
 | `GET /analysis-runs/{id}/attempts` | signed in | Each try. Admins also get the model request id and raw replies. |
-| `POST /analysis-runs/{id}/retry` | uploader or admin | 202 with the status, for any failed run. 409 `RUN_NOT_FAILED`. |
+| `POST /analysis-runs/{id}/retry` | uploader or admin | 202 with the status, for any failed run. 409 `RUN_NOT_FAILED`, or `BATCH_CANCELLING` when the photo's batch is cancelling. |
 | `GET /history` | signed in | Started photos, newest first, with the filters in `docs/API_CONTRACT.md`. A bad value returns 400. |
 
 ### Batches

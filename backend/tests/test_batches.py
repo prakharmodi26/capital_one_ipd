@@ -260,6 +260,18 @@ def test_retry_failures_reopens_a_completed_batch(admin):
     assert batch["progress"]["failed"] == 0 and batch["progress"]["queued"] == 2
 
 
+def test_no_retry_of_a_batch_photo_while_its_batch_is_cancelling(user, monkeypatch):
+    photos = stubs.BATCH_PHOTOS[stubs.BATCH_PROCESSING_ID]
+    run_id = next(p["run_id"] for p in photos if p["status"] == "failed")
+    assert user.post(f"{API}/analysis-runs/{run_id}/retry").status_code == 202
+    batch = next(b for b in stubs.BATCHES if b["id"] == stubs.BATCH_PROCESSING_ID)
+    monkeypatch.setitem(batch, "status", "cancelling")
+    one = user.post(f"{API}/analysis-runs/{run_id}/retry")
+    assert one.status_code == 409 and error_code(one) == "BATCH_CANCELLING"
+    every = user.post(f"{API}/batches/{stubs.BATCH_PROCESSING_ID}/retry-failures")
+    assert every.status_code == 409 and error_code(every) == "BATCH_CANCELLING"
+
+
 def test_retry_failures_is_409_when_there_is_nothing_to_retry(user, admin):
     draft = user.post(f"{API}/batches/{stubs.BATCH_DRAFT_ID}/retry-failures")
     assert draft.status_code == 409 and error_code(draft) == "BATCH_NOT_STARTED"
