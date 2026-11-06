@@ -11,8 +11,6 @@ theirs: only an admin may act on them, which lets the frontend see the 403 path 
 """
 
 import base64
-import functools
-import io
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -540,13 +538,3 @@ def _attempts(run):
 
 
 ATTEMPTS = {run["id"]: _attempts(run) for run in RUNS}
-
-
-@functools.cache
-def thumbnail_bytes():
-    """A small valid JPEG, served as the stub display thumbnail."""
-    from PIL import Image
-
-    buffer = io.BytesIO()
-    Image.new("RGB", (320, 240), (122, 150, 172)).save(buffer, "JPEG", quality=80)
-    return buffer.getvalue()
