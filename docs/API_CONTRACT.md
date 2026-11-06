@@ -29,22 +29,22 @@ Two endpoints tell you if the server is OK. Neither needs you to be logged in.
 | Endpoint | Question it answers | Answer |
 | --- | --- | --- |
 | `GET /api/v1/health` | Is the server running? | Always `200 {"status": "ok"}` while it's up. |
-| `GET /api/v1/ready` | Can it actually do work right now? | `200` if the database answers, `503` if it doesn't. |
+| `GET /api/v1/ready` | Can it actually do work right now? | `200` if the database and the image storage answer, `503` if either doesn't. |
 
 `/ready` when everything works (200):
 
 ```json
-{"status": "ok", "checks": {"database": "ok"}}
+{"status": "ok", "checks": {"database": "ok", "storage": "ok"}}
 ```
 
 `/ready` when the database is down (503):
 
 ```json
-{"status": "unavailable", "checks": {"database": "error"}}
+{"status": "unavailable", "checks": {"database": "error", "storage": "ok"}}
 ```
 
 The response only says which check failed. The reason goes to the server logs.
-Checks for Redis and file storage get added once the app uses them.
+There is no Redis check yet. The Docker Compose healthcheck of the API uses `/ready`.
 
 ## Response envelope
 
@@ -122,9 +122,9 @@ is stored with the run, and a run is queued), `GET /submissions`,
 `GET /submissions/{id}/download`, `GET /submissions/{id}/thumbnail` and the four
 analysis-run endpoints (run, status, attempts and retry). All of them read the
 database, and a submission, a history row and a batch photo carry `uploaded_by`.
-The fixed stub runs stay readable under their ids only because the stub batch photos
-link to them. `429 RATE_LIMITED` on live uploads and retries arrives with the
-batches change. Stubbed now: every batch endpoint. The stub batch endpoints and
+The fixed stub runs (`backend/HANDOFF.md`) stay readable under their ids while the
+stub batch photos still link to stub runs. `429 RATE_LIMITED` on live uploads and
+retries arrives with the batches change. Stubbed now: every batch endpoint. The stub batch endpoints and
 the retry of a stub run enforce the real permission rule against the fake data;
 `demo_user` records count as the caller's own and `teammate` records do not, so a
 regular user sees both the success path and `403`. Not built and not in the
