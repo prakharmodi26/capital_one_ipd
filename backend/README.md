@@ -45,7 +45,6 @@ the shell before `docker compose`:
 | --- | --- | --- |
 | `LIVE_WORKER_CONCURRENCY` | 2 | Photos the live worker processes at once. |
 | `BATCH_WORKER_CONCURRENCY` | 6 | Photos the batch worker processes at once. |
-| `MODEL_CALL_CAP`, `MODEL_CALL_LIVE_RESERVE` | 16, 4 | See "Model calls" below. |
 | `API_WORKERS` | 2 | API server processes. |
 | `API_PORT`, `WEB_PORT` | 8000, 8080 | Host ports of the API and the web app. |
 | `POSTGRES_PORT`, `REDIS_PORT`, `MINIO_PORT`, `MINIO_CONSOLE_PORT` | 5432, 6379, 9000, 9001 | Host ports of the data services. |
@@ -54,9 +53,11 @@ the shell before `docker compose`:
 To change a count, edit `backend/.env` (for example `BATCH_WORKER_CONCURRENCY=3`) and run
 `docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d`. Compose
 recreates the services that read `backend/.env` (all the backend ones), and a setting reaches
-a service only that way, so run it after every change, including `MODEL_CALL_CAP`. A busier
-model needs a higher concurrency, not more worker containers, and the model-call cap keeps
-the model from being overloaded either way.
+a service only that way, so run it after every change. The model-call cap
+(`MODEL_CALL_CAP` and `MODEL_CALL_LIVE_RESERVE`, 16 and 4, see "Model calls" below) and the
+other backend settings are read from `backend/.env` only; setting them in the shell has no
+effect. A busier model needs a higher concurrency, not more worker containers, and the
+model-call cap keeps the model from being overloaded either way.
 
 ### For development: infrastructure in Docker, the backend on your machine
 
