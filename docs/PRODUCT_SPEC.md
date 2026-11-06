@@ -13,6 +13,12 @@ schema remain evolving contracts. The team will version them and refine them
 during implementation. Open questions are listed in
 `research/answer-card-research.md`; they are not decisions.
 
+**Current scope (Sprint 3).** The product ends at a validated answer card and
+photo summary: no verdict, no per-criterion Passed/Failed, and no human-review
+queue for now (`decisions/0015-verdict-human-review-and-measurements-deferred.md`).
+Sections marked *deferred* describe the target for when verdicts and review
+return. Pixel measurements are built last.
+
 ## Reference prototype
 
 `prototype/` is the prototype built for this product. It runs the whole
@@ -28,9 +34,9 @@ The Brand Image Alignment Platform accepts photographs and evaluates them
 against the active brand guideline. Each guideline version carries an answer
 card, a list of criteria generated from the guideline text and reviewed by an
 admin; every photo is scored on every criterion. The platform stores the image
-and structured analysis, displays the result in shared history, can route
-uncertain cases to a shared human-review queue once a decision policy exists,
-and provides a shared chat for follow-up questions.
+and structured analysis, displays the result in shared history, and provides a
+shared chat for follow-up questions. Once a decision policy exists it can route
+uncertain cases to a shared human-review queue (deferred).
 
 The platform advises and records. It does not publish images, approve external
 campaigns, or trigger downstream actions.
@@ -40,9 +46,9 @@ campaigns, or trigger downstream actions.
 - Give users a consistent, explainable assessment of brand alignment: a score
   and a reason for each criterion of the guideline, and a short description of
   the photo.
-- Minimize harmful false approvals by routing uncertainty to human review.
-  Experiments show the model approves most photos that break a rule, so scores
-  are advice and triage until calibration data exists.
+- Minimize harmful false approvals. Experiments show the model approves most
+  photos that break a rule, so scores are advice until calibration data exists;
+  routing uncertainty to human review is deferred with the verdict.
 - Support interactive single-image work and durable bulk processing.
 - Preserve complete provenance for guideline, model, prompt, schema, and human
   decisions.
@@ -52,7 +58,7 @@ campaigns, or trigger downstream actions.
 
 ## Non-goals
 
-- Hosting, tuning, or operating the Qwen model.
+- Hosting, tuning, or operating the vision model.
 - Managing evaluation or training datasets in the application database.
 - Fine-tuning a model.
 - Supporting multiple companies or brands in one deployment.
@@ -65,7 +71,8 @@ campaigns, or trigger downstream actions.
   the context a user gives with an image.
 - Inferring protected traits such as race, gender, or age from faces.
 - Email or Slack notifications in the MVP.
-- Webhooks, ZIP uploads, or bulk verdict overrides.
+- Webhooks, server-side ZIP uploads (a zip is opened in the browser), or bulk
+  verdict overrides.
 
 ## Terminology
 
@@ -79,11 +86,13 @@ campaigns, or trigger downstream actions.
 | Must pass | A separate flag on a criterion that is a hard requirement. |
 | Photo summary | The fixed, unscored description of every photo: content, vibe and mood, sentiment, mood words. |
 | Context | Instructions and information a user gives with a submission. |
-| Analysis run | One attempt to analyze one submission with pinned versions. |
-| Computed verdict | Backend-derived `aligned`, `not_aligned`, or `needs_review`. |
-| Current verdict | Latest valid human decision, or computed verdict if none exists. |
+| Analysis run | One analysis of one submission with pinned versions. It has one or more tries. |
+| Attempt | One try of a run: its outcome, error code, latency and raw model replies. Never edited. |
+| Computed verdict | Backend-derived `aligned`, `not_aligned`, or `needs_review`. Deferred. |
+| Current verdict | Latest valid human decision, or computed verdict if none exists. Deferred. |
 | Submission | A live or batch record that owns independent history and deletion. |
-| Review event | Immutable human transition from one verdict to another. |
+| Review event | Immutable human transition from one verdict to another. Deferred. |
+| Rejected photo | A file sent to a draft batch that failed the upload checks; recorded with its reason, nothing stored. |
 | Primary run | Latest successful analysis run for a submission. |
 | Shared chat | Conversation attached to one analysis run and visible to all users. |
 
@@ -96,15 +105,18 @@ A user can:
 - Sign in and sign out.
 - Upload live images and create bulk batches.
 - See and download every active image.
-- See every analysis, current verdict, and visible review trail.
+- See every analysis and every batch.
 - Ask questions in the shared chat.
 - Reanalyze an image.
-- Resolve an item whose current verdict is `needs_review`.
-- Retry analyses they are allowed to view.
+- Retry a failed photo they uploaded.
+- Start, cancel and retry the failed photos of a batch they created, and upload
+  into their own draft batch.
+- Resolve an item whose current verdict is `needs_review` (deferred).
 
 A user cannot:
 
-- Change `aligned` or `not_aligned` after a human has resolved it.
+- Change `aligned` or `not_aligned` after a human has resolved it (deferred).
+- Retry a failed photo or change a batch that someone else made.
 - Edit image or batch metadata reserved for administrators.
 - Manage users or guidelines.
 - Delete records.
@@ -116,8 +128,9 @@ An admin has all user capabilities and can:
 - Create, deactivate, and reset passwords for users.
 - Edit, test, activate, export, import, and roll back guidelines.
 - Edit allowed image and batch metadata.
-- Change any verdict, including returning it to `needs_review`.
-- View complete administrative audit information and raw model responses.
+- Retry any failed photo and upload into, start, cancel or retry any batch.
+- Change any verdict, including returning it to `needs_review` (deferred).
+- View complete administrative audit information and raw model replies.
 - Schedule deletion, restore records during the grace period, and manage the
   recently deleted view.
 
@@ -141,7 +154,8 @@ An admin has all user capabilities and can:
 - The editor supports exporting Markdown for portability.
 - Unsaved edits and tests are temporary.
 - The admin can test a candidate with an uploaded JPEG or PNG and a temporary
-  chat without adding it to ordinary history.
+  chat without adding it to ordinary history. The test answers the answer card
+  generated from that text; text without a card needs its card generated first.
 - Closing or refreshing the editor discards temporary test results and chat.
 - `Save and use` creates an immutable version and activates it atomically.
 - Concurrent stale saves fail with a conflict warning.
@@ -173,32 +187,50 @@ database schema changes for every criterion change.
    instructions and context (see Instructions and context).
 2. The system validates and stores the image.
 3. The system creates an asynchronous, high-priority analysis job and pins the
-   active guideline version at submission time.
-4. The UI displays durable progress and polls or subscribes for completion.
-5. The worker calls the provided Qwen API, validates the result, and retries an
-   invalid response up to two times.
-6. The backend computes and stores the verdict.
-7. The UI opens the result and its shared chat, which opens with the analysis
+   active guideline version at submission time. It refuses the upload when the
+   active version has no answer card (`NO_ANSWER_CARD`) or the user is over the
+   upload rate limit (30 live uploads and retries per minute).
+4. The UI displays durable progress and polls for completion.
+5. The worker calls the provided vision model twice in parallel (the card and
+   the photo summary) and checks every reply. A broken or cut-off reply fails
+   the run at once; there is no automatic repair. A connection error, timeout or
+   429/5xx puts the run back on the queue with a retry time, up to 3 tries in
+   total.
+6. The UI opens the result and its shared chat, which opens with the analysis
    and the answer to the user's instructions (see Shared chat).
 
-If all attempts fail, the run becomes `failed` and remains manually retryable.
-A partial or invalid analysis never becomes a successful result.
+If the run fails, it becomes `failed` with a stable error code, a safe message
+and whether a retry is likely to help, and the uploader or an admin can retry it. A
+partial or invalid analysis never becomes a successful result.
 
 ## Bulk analysis
 
-- A batch accepts up to 1,000 JPEG/PNG files, each at most 20 MB.
-- Browser multi-select is supported; ZIP upload is deferred.
-- A draft batch can accept more images.
-- Once processing starts, membership is fixed.
-- Users can rename a batch, edit its notes, retry failed items, and cancel
-  pending items according to their permissions. Admins control protected
-  metadata.
-- Invalid files become per-item failures and do not block valid files.
-- Live jobs have priority over queued bulk jobs but never interrupt running
-  inference.
-- Cancelling a batch cancels pending work; running analyses finish.
-- The batch reports aggregate and per-item progress.
-- Results support filtering plus flattened CSV and lossless JSON export.
+- A batch is a draft that takes up to 1,000 photo records. The browser uploads
+  one photo per request, a few at a time, and opens zip files itself; the server
+  never accepts a zip.
+- A photo is accepted when it is a real JPEG or PNG, at most 20 MB and 40 MP,
+  that decodes. Any other file is recorded on the batch as a rejected photo with
+  its reason, so it still shows after a refresh. Invalid files never block valid
+  ones.
+- Start, with optional context, pins the active guideline, locks membership and
+  queues every accepted photo. It is refused when there are no accepted photos
+  or the active guideline has no answer card.
+- Batch photos share the workers fairly between users: round-robin, oldest batch
+  first within a user. Live jobs have priority over queued batch jobs but never
+  interrupt running inference.
+- While the model is down, batch photos wait without using up their tries and
+  the batch says it is waiting for the model.
+- Cancelling a batch cancels queued and waiting photos at once; running analyses
+  finish. The creator or an admin can retry the failed photos, which go back
+  through the fair rotation.
+- Everyone can see every batch. Only the creator or an admin can upload into,
+  start, cancel or retry a batch.
+- The batch reports progress derived from the photos' durable states (queued,
+  processing, succeeded, failed, cancelled) and lists its photos with their
+  status. A batch is completed when no photo is queued or processing (every
+  photo is succeeded, failed, cancelled or rejected).
+- Batch lists are newest first and can be filtered by creator and status.
+- Renaming a batch, editing its notes, and CSV and JSON export come later.
 - Email completion notification is a stretch feature, not an MVP requirement.
 
 ## Instructions and context
@@ -211,8 +243,9 @@ A partial or invalid analysis never becomes a successful result.
   as a live event; they never change the guideline version, the answer card,
   criterion definitions, output schema, or verdict policy, and they do not replace
   what is visible.
-- The text is optional, at most 2,000 characters, stored with the analysis
-  provenance, and shown with the result.
+- The text is optional, at most 2,000 characters, stored with each analysis run
+  and shown with the result. A reply to the user answers from what is visible
+  and never judges pass or fail.
 
 ## Analysis result
 
@@ -224,7 +257,9 @@ Every successful analysis includes:
 - One answer for each criterion of the pinned answer card: a score (100, 75, 50,
   25 or 0 percent) or "Can't assess" or "N/A", the criterion's weight and
   must-pass flag, and one evidence sentence that refers to people, objects,
-  locations, or whole-image qualities by description. The UI may show one small
+  locations, or whole-image qualities by description. The run stores the
+  probability of every possible answer and the chosen answer's confidence (null
+  when the model gives no log-probabilities); the UI may show one small
   uncalibrated confidence number per answer.
 - Mood words: for each word pair of the guideline, present, absent or unclear.
 - The photo's file facts (format, size, whether it has camera data or a color
@@ -232,18 +267,24 @@ Every successful analysis includes:
 - No overall verdict until a decision policy is decided. Results show scores and
   weights only.
 - Complete provenance described in `AI_INTEGRATION.md`.
+- A failed run shows its error code, a safe message, the try it reached and
+  whether a retry is likely to help, and everyone can see its attempts. Raw model
+  replies are shown to admins only.
 
-Measurements computed in code are stored with the run. Whether to show them is an
-open question. The MVP does not require bounding boxes or coordinate annotations.
+Pixel measurements computed in code are built last, after a separate go-ahead
+(ADR 0015). When they exist they are stored with the run, returned for optional
+display, and never sent to the model; until then the fields are empty. The MVP
+does not require bounding boxes or coordinate annotations.
 
 The exact criteria come from each guideline's card and the decision rules are
 evolving. The stable outer envelope and version discriminator must allow old and
 new results to be read together.
 
-## Human review
+## Human review (deferred)
 
 This section applies once a decision policy produces verdicts. Until then there is
-no `needs_review` queue.
+no `needs_review` queue, no review endpoints and no review screens
+(`decisions/0015-verdict-human-review-and-measurements-deferred.md`).
 
 - Live and bulk results with current verdict `needs_review` enter one shared
   review tab.
@@ -265,16 +306,20 @@ no `needs_review` queue.
 ## Reanalysis and run history
 
 - Any user may explicitly reanalyze an accessible submission.
-- Retrying a failed run uses its original pinned versions.
+- Retrying a failed run uses its original pinned versions and the same run. Only
+  the photo's uploader or an admin may retry it, it goes to the live queue, and
+  it counts against the live upload rate limit. A run that is not failed, or a
+  second press, is refused.
 - Reanalyzing with current settings creates a new run using the current active
   guideline and current prompt/schema versions.
-- Each run has its own review events and shared chat.
+- Each run has its own shared chat (and its own review events, once review
+  exists).
 - Human decisions never transfer between runs.
-- The latest successful run becomes primary and supplies the displayed current
-  verdict.
+- The latest successful run becomes primary and supplies the displayed result
+  (and the current verdict, once verdicts exist).
 - A newer failed run remains in history but does not replace the previous
   successful primary run.
-- Users can open older runs, their verdict histories, and their chats.
+- Users can open older runs, their attempts, and their chats.
 
 ## Shared chat
 
@@ -298,26 +343,26 @@ no `needs_review` queue.
 
 ## History and search
 
-- Every user can see every non-deleted submission, batch, analysis, verdict,
-  and shared chat.
-- History uses server-side pagination.
-- Filters include filename, current verdict, processing status, uploader, date
-  range, batch, guideline version, and failed criterion.
+- Every user can see every non-deleted submission, batch, analysis, and shared
+  chat.
+- History comes from the database, newest first, with server-side pagination.
+  Each row shows who uploaded it.
+- Filters are filename contains, processing status, uploader, date range, batch,
+  guideline version, and live or batch. Verdict and failed-criterion filters wait
+  for verdicts.
 - Users can download original images.
 - Users cannot edit image metadata; admins may edit supported display metadata.
 - All timestamps are stored in UTC and rendered in the user's local timezone.
 
 ## Duplicate handling
 
-- Duplicate detection initially uses SHA-256 of exact original file bytes.
+- Duplicate detection of the stored file uses SHA-256 of exact original file
+  bytes, so storage can keep one physical object.
 - Recompressed or otherwise byte-different photographs are not duplicates.
-- Result reuse requires matching image hash, guideline version, model version,
-  prompt-template version, output-schema version, decision-policy version, and
-  measurement-pack version.
-- The UI identifies a reused analysis in technical metadata.
-- Each upload still creates an independent submission, analysis record, chat,
-  review history, and deletion lifecycle.
-- A reused analysis records its origin but does not share mutable records.
+- A result is never reused. Every upload, retry and reanalysis calls the model
+  (`decisions/0013-no-duplicate-result-reuse.md`).
+- Each upload creates an independent submission, analysis record, chat, and
+  deletion lifecycle (and review history, once review exists).
 - The storage layer may keep one physical image object while active records
   reference it. It removes the object only when no retained record needs it.
 
@@ -343,8 +388,9 @@ no `needs_review` queue.
 - The system verifies decoded content rather than trusting extension or MIME
   headers.
 - It reads whitelisted metadata from the original, normalizes orientation,
-  generates an inference derivative and display thumbnail, and strips EXIF
-  metadata from derivatives.
+  generates an inference derivative and a display thumbnail (about 320 px, made
+  at upload), and strips EXIF metadata from derivatives. One shared image-prep
+  step feeds the analysis worker and the admin guideline test.
 - It preserves the original for viewing and download until permanent deletion.
 - It preserves the original filename as metadata and uses generated storage
   keys internally.
@@ -352,11 +398,19 @@ no `needs_review` queue.
 ## Error handling
 
 - Failed uploads and jobs have stable error categories and safe user messages.
-- Users may retry failed analysis jobs.
+  A failed run carries one of ten error codes (for example `model_busy`,
+  `model_output_too_long`, `image_missing`), a fixed safe message, and whether a
+  retry is likely to help (`can_retry`,
+  `decisions/0011-analysis-worker-pipeline.md`).
+- The uploader or an admin may retry any failed photo. `can_retry` only decides
+  whether the UI offers Retry.
 - Retrying does not mutate the failed attempt.
-- Queue and worker retries must be idempotent at the run-attempt level.
+- Queue and worker retries must be idempotent at the run-attempt level; only the
+  worker that holds a run's claim may save its result.
 - Model timeouts and malformed output must not create successful or partial
-  analyses.
+  analyses. Malformed or cut-off output fails the run at once; it is not
+  repaired.
+- Uploads over a per-user rate limit return `429 RATE_LIMITED` with `Retry-After`.
 - Stale concurrent writes return conflicts rather than overwrite newer state.
 
 ## Deferred capabilities
@@ -370,7 +424,10 @@ no `needs_review` queue.
 - Idempotency keys for external callers.
 - Email completion notifications.
 - Webhooks and Slack notifications.
-- ZIP uploads and campaign metadata.
-- Bulk human verdict changes.
+- Server-side ZIP uploads and campaign metadata.
+- The decision policy, the verdict and human review (queue, review events,
+  verdict filters), and bulk human verdict changes.
+- Pixel measurements (built last, after a separate go-ahead).
+- Batch rename, notes editing and CSV/JSON export.
 - Multi-company or multi-brand tenancy.
 

@@ -1,9 +1,10 @@
 # Brand Image Alignment Platform
 
 An internal web application that analyzes photographs against a company's brand
-guidelines. The system stores every submitted image, produces a structured
-analysis, routes uncertain cases to human review, and supports follow-up chat
-about each result.
+guidelines. The system stores every submitted image, scores it on every
+criterion of the guideline's answer card, writes a short photo summary, and
+supports follow-up chat about each result. Verdicts and routing uncertain cases
+to human review are deferred until a decision policy exists.
 
 The browser app is called **Alignly**. To run it locally, see
 [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
@@ -11,10 +12,12 @@ The browser app is called **Alignly**. To run it locally, see
 ## MVP capabilities
 
 - Email and password authentication with `user` and `admin` roles.
-- Live and bulk JPEG/PNG analysis through a provided on-premises Qwen3-VL API.
+- Live and bulk JPEG/PNG analysis through a provided OpenAI-compatible vision
+  model (today an on-premises Qwen3-VL).
 - Versioned Markdown brand guidelines with temporary testing and rollback.
-- Backend-calculated verdicts: `aligned`, `not_aligned`, or `needs_review`.
-- Shared history, human-review queue, append-only review trail, and shared chat.
+- Shared history, batches, and shared chat.
+- Deferred: backend-calculated verdicts (`aligned`, `not_aligned`, or
+  `needs_review`), the human-review queue, and the append-only review trail.
 - PostgreSQL metadata, S3-compatible image storage, and Redis-backed jobs.
 - Dockerized development and deployment artifacts.
 
@@ -27,9 +30,10 @@ The browser app is called **Alignly**. To run it locally, see
 - S3-compatible object storage, with MinIO for local development.
 - Pydantic for versioned model contracts and Pillow for image processing.
 - OpenAI Python SDK behind a provider-neutral adapter for the provided
-  Qwen3-VL endpoint.
-- vLLM as the externally managed serving layer for the provided Qwen3-VL
-  endpoint.
+  vision-model endpoint.
+- vLLM as the externally managed serving layer for the provided endpoint
+  (today Qwen3-VL); any capable vision model behind an OpenAI-compatible API
+  can replace it.
 - pytest and pytest-django for backend automated testing.
 
 ## Documentation
@@ -56,4 +60,5 @@ safety boundaries are decided, but their final content will be refined while
 the team builds and tests the MVP.
 
 Evaluation datasets, fine-tuning, corporate SSO, external clients, webhooks,
-email notifications, ZIP uploads, and multi-brand tenancy are outside the MVP.
+email notifications, server-side ZIP uploads (the browser opens a zip itself),
+and multi-brand tenancy are outside the MVP.

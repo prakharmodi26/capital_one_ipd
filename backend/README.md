@@ -27,14 +27,16 @@ The official `minio/minio` and `minio/mc` images were removed from Docker Hub in
 - Sign-in is real. Create the first admin once (prompts for the password, or
   set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME` and
   `BOOTSTRAP_ADMIN_PASSWORD`; it does nothing if an admin already exists):
-  `uv run python manage.py bootstrap_admin`. User management, access requests
-  and guidelines also use real database rows. Analysis endpoints still return
-  fixed fake data. See "Sprint 1 stubs" in `docs/API_CONTRACT.md`.
+  `uv run python manage.py bootstrap_admin`. User management, access requests,
+  guidelines and uploads also use real database rows. The analysis, history and
+  batch endpoints still return fixed fake data in their final shapes. See
+  "Stubs and the final contract" in `docs/API_CONTRACT.md`.
 
 ## Run the workers
 
-Live and bulk analysis share one pipeline on two queues. Run a dedicated live
-worker so a quick job never waits behind a batch:
+Live and bulk analysis share one pipeline on two queues (`live` and `bulk`, the
+batch queue). Run a dedicated live worker so a quick job never waits behind a
+batch:
 
 ```bash
 uv run celery -A config worker -Q live -n live@%h --concurrency 2
@@ -44,6 +46,16 @@ uv run celery -A config beat    # periodic sweep that re-sends lost queued runs
 
 On Windows, Celery's default pool does not work. Add `--pool=solo` (one task at
 a time per worker process) for local development.
+
+The target design (ADR 0012) differs from this in three ways, and arrives with
+the analysis pipeline pull request. The live worker runs 2 photos at once and the
+batch worker 6 (settings). One **scheduling process** replaces the `celery beat`
+sweep: it sends due retries, tops up the batch queue fairly between users,
+resends runs that were never claimed, and recovers runs whose worker crashed.
+And a shared Redis cap limits all model calls to 16 at once with 4 kept for live
+photos. A backend Dockerfile and Compose services for the API, both workers and
+the scheduler follow, so one `docker compose up` starts the product. Until then,
+run the commands above.
 
 ## Check it
 

@@ -18,6 +18,7 @@ from modules.analysis import provisional_test_contract as contract
 from modules.guidelines import cards
 from modules.guidelines import services as guidelines
 from shared.api.exceptions import (
+    Conflict,
     InvalidAnswerCard,
     ModelBudgetError,
     ModelServiceError,
@@ -69,7 +70,13 @@ def normalize_image(upload) -> tuple[str, str]:
             normalized.paste(rgba, mask=rgba)
             output = io.BytesIO()
             normalized.save(output, format="JPEG")
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+        SyntaxError,
+        Image.DecompressionBombError,
+    ):
         raise UnsupportedMediaType(
             upload.content_type, "Choose a valid JPEG or PNG image."
         ) from None
@@ -111,7 +118,7 @@ def context_messages(markdown, image_url, instruction):
 
 
 def resolve_card(markdown, answer_card):
-    """The card to test with, and where it came from. (None, None) means no card yet.
+    """The card to test with, and where it came from. 409 NO_ANSWER_CARD when there is none.
 
     A card sent with the request wins. Otherwise the newest saved version whose card
     was generated from exactly this text is used. The view calls this, because it
@@ -125,7 +132,9 @@ def resolve_card(markdown, answer_card):
         return card, "Unsaved candidate"
     version = guidelines.version_with_card_for(markdown)
     if version is None:
-        return None, None
+        raise Conflict(
+            "NO_ANSWER_CARD", "This guideline text has no answer card. Generate it first."
+        )
     return cards.normalize_card(version.answer_card), f"Version {version.sequence}"
 
 
@@ -150,56 +159,20 @@ def card_preview(card, source, image_url, adapter):
             "answers": answers,
             "mood": mood,
         },
-        # Each criterion is scored on its own. No overall verdict (ADR 0010).
-        "computed_verdict": None,
         "provenance": {
             "guideline": source,
             "guideline_hash": card["guideline_hash"],
             "prompt_version": card_analysis.PROMPT_VERSION,
             "schema_version": card["card_version"],
-            "policy_version": None,
             "requested_model": reply.requested_model,
             "returned_model": reply.returned_model,
         },
     }
 
 
-def analyze(*, actor, markdown, upload, adapter: VisionAdapter, card=None, card_source=None):
+def analyze(*, actor, markdown, upload, adapter: VisionAdapter, card, card_source):
     image_url, image_hash = normalize_image(upload)
-    if card is not None:
-        analysis = card_preview(card, card_source, image_url, adapter)
-        context = signing.dumps(
-            {
-                "actor": str(actor),
-                "image_hash": image_hash,
-                "markdown": markdown,
-                "analysis": analysis,
-            },
-            salt=SALT,
-        )
-        return {"analysis": analysis, "context": context}
-    # No card for this text yet: the provisional test-v0 preview.
-    messages = context_messages(markdown, image_url, contract.ANALYZE)
-    result, reply = complete(adapter, messages, contract.TestAnalysis)
-    analysis = {
-        "result": result.model_dump(),
-        "computed_verdict": contract.preview_verdict(result),
-        "provenance": {
-            "guideline": "Unsaved candidate",
-            "guideline_hash": hashlib.sha256(markdown.encode()).hexdigest(),
-            "prompt_version": contract.VERSION,
-            "schema_version": contract.VERSION,
-            "policy_version": contract.VERSION,
-            "prompt_hash": hashlib.sha256(
-                json.dumps(
-                    [contract.SYSTEM, contract.ANALYZE, contract.TestAnalysis.model_json_schema()],
-                    sort_keys=True,
-                ).encode()
-            ).hexdigest(),
-            "requested_model": reply.requested_model,
-            "returned_model": reply.returned_model,
-        },
-    }
+    analysis = card_preview(card, card_source, image_url, adapter)
     # The editor holds this signed context; the server retains no test resource.
     context = signing.dumps(
         {"actor": str(actor), "image_hash": image_hash, "markdown": markdown, "analysis": analysis},

@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from modules.analysis import temporary_tests
 from shared.api.auth import IsAdminRole
+from shared.api.error_schema import error_response
 from shared.api.exceptions import PayloadTooLarge
 from shared.vision import QwenAdapter
 
@@ -55,7 +56,16 @@ class TemporaryTestView(APIView):
         request.upload_handlers = [MemoryOnlyUpload(request)]
         return super().initialize_request(request, *args, **kwargs)
 
-    @extend_schema(request=TestInput, responses={200: TestOutput})
+    @extend_schema(
+        request=TestInput,
+        responses={
+            200: TestOutput,
+            409: error_response(
+                "NO_ANSWER_CARD: no answer card was sent and no saved version has one for "
+                "this text. Generate the answer card first."
+            ),
+        },
+    )
     def post(self, request):
         serializer = TestInput(data=request.data)
         serializer.is_valid(raise_exception=True)

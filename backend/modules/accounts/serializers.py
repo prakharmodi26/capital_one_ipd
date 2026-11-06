@@ -19,6 +19,13 @@ class UserSerializer(serializers.Serializer):
     deactivated_at = serializers.DateTimeField(allow_null=True)
 
 
+class UserRefSerializer(serializers.Serializer):
+    """Who did something: the id and the immutable username."""
+
+    id = serializers.UUIDField()
+    username = serializers.CharField()
+
+
 class MeSerializer(UserSerializer):
     """A person's own record: the public fields plus their profile."""
 

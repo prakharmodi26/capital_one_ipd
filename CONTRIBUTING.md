@@ -43,12 +43,13 @@ Test behavior at the lowest useful level:
 
 - Unit tests for domain policies and state machines.
 - Integration tests for PostgreSQL, Redis queues, and object storage.
-- Contract tests for the Qwen adapter and versioned model output.
+- Contract tests for the vision-model adapter and versioned model output.
 - API tests for authentication, authorization, validation, and concurrency.
 - End-to-end tests for critical live, review, batch, and deletion workflows.
 
-Do not call the real Qwen service in ordinary automated tests. Use a faithful
-adapter stub with success, malformed-response, timeout, and failure fixtures.
+Do not call the real vision-model service in ordinary automated tests. Use a
+faithful adapter stub with success, malformed-response, timeout, and failure
+fixtures.
 
 ## Logging
 

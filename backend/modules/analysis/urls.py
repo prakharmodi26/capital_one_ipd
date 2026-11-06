@@ -8,4 +8,6 @@ urlpatterns = [
     path("guidelines/tests/messages", TemporaryTestChatView.as_view()),
     path("analysis-runs/<uuid:run_id>", views.AnalysisRunDetailView.as_view()),
     path("analysis-runs/<uuid:run_id>/status", views.AnalysisRunStatusView.as_view()),
+    path("analysis-runs/<uuid:run_id>/attempts", views.AnalysisRunAttemptsView.as_view()),
+    path("analysis-runs/<uuid:run_id>/retry", views.AnalysisRunRetryView.as_view()),
 ]

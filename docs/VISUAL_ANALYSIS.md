@@ -1,7 +1,14 @@
 # Visual analysis design
 
-This document defines what happens to an image before and around the Qwen
-analysis call. `AI_INTEGRATION.md` defines the model contract. The decision to
+This document defines what happens to an image before and around the model
+analysis calls. `AI_INTEGRATION.md` defines the model contract.
+
+**Status (Sprint 3).** The shared image-prep step, the stored model copy, the
+thumbnail and the whitelisted metadata are built with the analysis worker. The
+**measurement pack is deferred**: it is built last, after a separate go-ahead
+(`decisions/0015-verdict-human-review-and-measurements-deferred.md`). Until then
+the run's measurement fields are empty. Everything below about measurements
+describes the design that will be built then. The decision to
 use this design is recorded in `decisions/0007-hybrid-measured-and-model-analysis.md`.
 Evidence behind the choices is in `research/literature-review.md`.
 
@@ -34,27 +41,29 @@ cross-check is an open question.
 ```mermaid
 flowchart TD
     U[Upload JPEG or PNG] --> V[Validate decoded image, store original, SHA-256]
+    V --> TH[Display thumbnail, about 320 px]
     V --> P[Prepare: orientation, sRGB, alpha on white]
     V --> M[Read whitelisted metadata from the original]
-    P --> D[Model derivative: at most 1024 px JPEG, no metadata]
-    P --> A[Measurement pack on the same prepared pixels]
-    D --> C[Qwen card call: criteria and mood words]
-    D --> S[Qwen summary call: fixed photo summary]
+    P --> D[Model copy: capped longest side JPEG, no metadata, stored once]
+    P -.->|deferred| A[Measurement pack on the same prepared pixels]
+    D --> C[Card call: criteria and mood words]
+    D --> S[Summary call: fixed photo summary]
     M --> C
     M --> S
     X[User context and instructions] --> C
     X --> S
-    C --> P1[Parse and validate, up to two repairs]
+    C --> P1[Check every reply: stop reason, schema, every criterion once]
     S --> P1
     P1 --> P2[Sanitize strings]
-    P2 --> ST[Store result, measurements, provenance]
-    A --> ST
+    P2 --> ST[Store result and provenance]
+    A -.-> ST
     ST --> UI[Show summary, response to the user, criterion scores, mood words]
 ```
 
-The card call and the summary call run in parallel, and the measurement pack
-runs beside them. Everything runs in the Celery worker. No stage adds a service to
-the deployment.
+The card call and the summary call run in parallel. A reply that fails the checks
+fails the run at once; there is no repair (ADR 0011). The measurement pack, when
+it is built, runs beside them. Everything runs in the Celery worker. No stage adds
+a service to the deployment.
 
 ### Stage details
 
@@ -63,20 +72,25 @@ the deployment.
    sRGB, composite transparency on white, and keep that one prepared raster as
    the source for both the model derivative and the measurements. Two separate
    pipelines produced sideways images and different pixels in an earlier design.
-   Compute aspect ratio after orientation is applied.
-3. **Model derivative.** Downsample to at most 1024 px on the longest side (never
-   upscale), encode as JPEG, and strip all metadata.
+   Compute aspect ratio after orientation is applied. This one step is shared by
+   the analysis worker and the admin guideline test, so both see the same pixels
+   (ADR 0011).
+3. **Model derivative.** Downsample to a capped longest side (default 1024 px, a
+   setting; never upscale), encode as JPEG (quality is a setting), and strip all
+   metadata. The copy is stored once per image, keyed by the prep version, and
+   reused on retries. A display thumbnail of about 320 px is made at upload and
+   served by `GET /submissions/{id}/thumbnail`.
 4. **Metadata.** Read from the original before stripping. See below. Missing
    metadata is normal and is never a negative signal: the portal's own example
    images carry none.
-5. **Measurement pack.** Computed on the prepared raster downsampled to at most
+5. **Measurement pack (deferred).** Computed on the prepared raster downsampled to at most
    512 px. Output is one JSON object with a value, unit, definition and
    limitation per measurement, tagged with the pack version. Images smaller than
    the analysis size are flagged because sharpness, edge and noise values then
    differ in scale from larger images. Values are stored with the run and are not
    sent to the model.
 6. **Model calls.** See `AI_INTEGRATION.md` (card call and summary call).
-7. **Post-processing.** Validate, sanitize, store.
+7. **Post-processing.** Check every reply, sanitize, store.
 
 A subject-grounding call and measurements that need a subject box are not part of
 this pipeline (see Deferred and excluded).
@@ -110,6 +124,13 @@ Rules:
   credentials. This is intended for derivatives.
 
 ## Measurement pack
+
+**Deferred (ADR 0015).** Built last, after a separate go-ahead; `numpy`,
+`opencv-contrib-python-headless` and `scikit-image` are accepted at that time,
+not before. Until then the API returns null for the run's `measurements` and
+`measurement_pack_version`. The measurements are computed on the same prepared
+image the model sees, stored with the run, returned for optional display, and
+never sent to the model.
 
 Libraries are all permissive: Pillow, NumPy, OpenCV (`opencv-contrib-python-headless`,
 required for the saliency module), and scikit-image. No library here loads
@@ -194,7 +215,7 @@ A cross-check would compare Qwen's answers with the stored measurements and flag
 disagreement for a person. It is not part of the first version: the measurements
 that were tested did not improve answers, and rules such as "well lit while the
 shadow share is high" need thresholds that only labeled data can set. If adopted
-it runs after validation, never triggers a repair attempt, and uses thresholds
+it runs after validation, never triggers a retry, and uses thresholds
 calibrated during evaluation. Candidate checks:
 
 - "Well lit" while the shadow share is high, or "dark" while the mean luminance is high.

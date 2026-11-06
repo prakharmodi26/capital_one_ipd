@@ -177,7 +177,7 @@ def test_no_tokens_means_no_confidence():
 
 
 class CardAdapter:
-    """Fake Qwen for the image test: a card answer, then a photo summary."""
+    """Fake Qwen for the image test: a card answer, a photo summary and a chat answer."""
 
     def __init__(self, scores=None, summary=SUMMARY):
         self.scores = scores or {i: "100" for i in FIELD_IDS}
@@ -193,25 +193,9 @@ class CardAdapter:
             if isinstance(self.summary, Exception):
                 raise self.summary
             return ModelReply(json.dumps(self.summary), "fake-qwen", "fake-qwen-returned")
-        # Anything else is the provisional test-v0 call.
+        # Anything else is a chat message.
         return ModelReply(
-            json.dumps(
-                {
-                    "schema_version": "test-v0",
-                    "summary": "Fine.",
-                    "characteristics": [
-                        {
-                            "name": "Lighting",
-                            "status": "pass",
-                            "explanation": "Bright.",
-                            "evidence": ["Daylight"],
-                            "uncertainty_reason": None,
-                        }
-                    ],
-                }
-            ),
-            "fake-qwen",
-            "fake-qwen-returned",
+            '{"answer": "The first criterion scored lower."}', "fake-qwen", "fake-qwen-returned"
         )
 
 
@@ -243,7 +227,7 @@ def test_image_test_uses_the_saved_card_and_shows_confidence(admin, qwen):
     analysis = response.json()["data"]["analysis"]
     result = analysis["result"]
     assert result["mode"] == "answer_card"
-    assert analysis["computed_verdict"] is None  # no overall verdict
+    assert "computed_verdict" not in analysis  # no overall verdict
     assert analysis["provenance"]["guideline"] == "Version 1"
     assert analysis["provenance"]["schema_version"] == cards.CARD_VERSION
     assert [a["id"] for a in result["answers"]] == FIELD_IDS
@@ -285,13 +269,13 @@ def test_a_sent_card_for_other_text_is_refused(admin, qwen):
     assert qwen.calls == []
 
 
-def test_text_without_a_card_falls_back_to_the_provisional_preview(admin, qwen):
+def test_text_without_a_card_is_refused(admin, qwen):
     save(admin, card=SAMPLE_CARD)
     response = run_test(admin, markdown="# Something else\n- Use daylight.")
-    assert response.status_code == 200
-    analysis = response.json()["data"]["analysis"]
-    assert "mode" not in analysis["result"]
-    assert analysis["provenance"]["schema_version"] == "test-v0"
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "NO_ANSWER_CARD"
+    assert "Generate it first" in response.json()["error"]["message"]
+    assert qwen.calls == []
 
 
 def test_a_failed_summary_keeps_the_criteria(admin, qwen):
@@ -316,14 +300,9 @@ def test_a_broken_card_answer_is_a_model_error(admin, qwen, monkeypatch):
     assert response.json()["error"]["code"] == "MODEL_UNAVAILABLE"
 
 
-def test_chat_works_on_a_card_result(admin, qwen, monkeypatch):
+def test_chat_works_on_a_card_result(admin, qwen):
     save(admin, card=SAMPLE_CARD)
     preview = run_test(admin).json()["data"]
-
-    def chat_reply(messages, schema, **kwargs):
-        return ModelReply('{"answer": "The first criterion scored lower."}', "q", "q")
-
-    monkeypatch.setattr(qwen, "complete", chat_reply)
     response = admin.post(
         f"{TESTS}/messages",
         {

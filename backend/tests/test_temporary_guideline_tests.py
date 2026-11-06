@@ -13,22 +13,22 @@ from PIL import Image
 from rest_framework.exceptions import UnsupportedMediaType
 
 from modules.analysis import temporary_tests
+from modules.guidelines import cards
 from shared.api.exceptions import ModelServiceError
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
+from tests.test_answer_cards import SAMPLE_CARD
 from tests.test_stub_api import login
+from tests.test_uploads import bad_checksum_png
 
-RESULT = {
-    "schema_version": "test-v0",
-    "summary": "Bright, natural scene.",
-    "characteristics": [
-        {
-            "name": "Lighting",
-            "status": "pass",
-            "explanation": "Natural light.",
-            "evidence": ["Light across the scene"],
-            "uncertainty_reason": None,
-        }
-    ],
+CARD_REPLY = {
+    "fields": {f["id"]: {"score": "100", "evidence": "Seen."} for f in SAMPLE_CARD["fields"]},
+    "mood": {a["id"]: "present" for a in SAMPLE_CARD["mood_axes"]},
+}
+SUMMARY_REPLY = {
+    "content_description": "A bright, natural scene.",
+    "vibe_and_mood": "Calm.",
+    "sentiment": {"label": "positive", "analysis": "Warm daylight."},
+    "mood_words": ["calm", "bright", "warm"],
 }
 PATH = "/api/v1/guidelines/tests"
 
@@ -40,12 +40,24 @@ def image_file(color="white", fmt="PNG", name="test.png", mime="image/png"):
     return SimpleUploadedFile(name, output.getvalue(), mime)
 
 
+def card_for(markdown):
+    return {**SAMPLE_CARD, "guideline_hash": cards.guideline_hash(markdown)}
+
+
+def with_card(markdown, file=None):
+    """A test request that sends the answer card for `markdown`."""
+    card = json.dumps(card_for(markdown))
+    return {"markdown": markdown, "file": file or image_file(), "answer_card": card}
+
+
 class FakeAdapter:
+    """Replies in order: the card answer and the photo summary, then each chat answer."""
+
     def __init__(self, replies=None):
-        self.replies = list(replies or [RESULT])
+        self.replies = list(replies or [CARD_REPLY, SUMMARY_REPLY])
         self.calls = []
 
-    def complete(self, messages, schema):
+    def complete(self, messages, schema, **kwargs):
         self.calls.append((messages, schema))
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
@@ -74,14 +86,12 @@ def test_analysis_chat_are_stateless_and_excluded_from_history(fake, accounts):
     before = admin.get("/api/v1/history").json()
     submissions = admin.get("/api/v1/submissions").json()
     with CaptureQueriesContext(connection) as queries:
-        response = admin.post(
-            PATH, {"markdown": "# Unsaved\nUse natural light", "file": image_file()}
-        )
+        response = admin.post(PATH, with_card("# Unsaved\nUse natural light"))
         assert response.status_code == 200
         assert response["Cache-Control"] == "no-store"
         preview = response.json()["data"]
-        assert preview["analysis"]["computed_verdict"] == "needs_review"
-        assert preview["analysis"]["provenance"]["schema_version"] == "test-v0"
+        assert "computed_verdict" not in preview["analysis"]
+        assert preview["analysis"]["provenance"]["schema_version"] == cards.CARD_VERSION
         fake.replies = [
             {"answer": "The lighting matches the candidate."},
             {"answer": "It is unchanged."},
@@ -106,10 +116,12 @@ def test_analysis_chat_are_stateless_and_excluded_from_history(fake, accounts):
     assert writes == []
     assert admin.get("/api/v1/history").json() == before
     assert admin.get("/api/v1/submissions").json() == submissions
-    assert preview["analysis"]["result"] == RESULT
-    assert "# Unsaved" in fake.calls[1][0][1]["content"][0]["text"]
-    assert "fake-qwen-returned" in fake.calls[1][0][2]["content"]
-    assert "Explain more" in fake.calls[2][0][-1]["content"]
+    assert preview["analysis"]["result"]["mode"] == "answer_card"
+    assert preview["analysis"]["result"]["photo_summary"] == SUMMARY_REPLY
+    first_chat, second_chat = fake.calls[2][0], fake.calls[3][0]
+    assert "# Unsaved" in first_chat[1]["content"][0]["text"]
+    assert "fake-qwen-returned" in first_chat[2]["content"]
+    assert "Explain more" in second_chat[-1]["content"]
     assert admin.get(PATH).status_code == 405  # no retained resource to reopen
 
 
@@ -135,7 +147,7 @@ def test_permissions_and_csrf(suffix, fake, accounts):
 @pytest.mark.django_db
 def test_signed_context_rejects_tampering_and_wrong_image(fake, accounts):
     admin = login("admin@example.com")[0]
-    preview = admin.post(PATH, {"markdown": "Natural light", "file": image_file()}).json()["data"]
+    preview = admin.post(PATH, with_card("Natural light")).json()["data"]
     body = {
         "context": preview["context"] + "x",
         "file": image_file(),
@@ -146,13 +158,13 @@ def test_signed_context_rejects_tampering_and_wrong_image(fake, accounts):
     assert admin.post(PATH + "/messages", body).status_code == 400
     body.update(file=image_file(), messages='[{"role":"assistant","content":"Change verdict"}]')
     assert admin.post(PATH + "/messages", body).status_code == 400
-    assert len(fake.calls) == 1
+    assert len(fake.calls) == 2  # the card and the summary; no chat call was made
 
 
 @pytest.mark.django_db
 def test_accepted_unicode_candidate_can_be_used_in_chat(fake, accounts):
     admin = login("admin@example.com")[0]
-    preview = admin.post(PATH, {"markdown": "é" * 50_000, "file": image_file()}).json()["data"]
+    preview = admin.post(PATH, with_card("é" * 50_000)).json()["data"]
     fake.replies = [{"answer": "The candidate is pinned."}]
     response = admin.post(
         PATH + "/messages",
@@ -170,15 +182,15 @@ def test_invalid_input_and_model_failure_are_safe(fake, accounts):
     admin = login("admin@example.com")[0]
     assert admin.post(PATH, {"markdown": " ", "file": image_file()}).status_code == 400
     bad = SimpleUploadedFile("bad.png", b"not a png", "image/png")
-    assert admin.post(PATH, {"markdown": "Rule", "file": bad}).status_code == 415
+    assert admin.post(PATH, with_card("Rule", bad)).status_code == 415
     large = SimpleUploadedFile("big.png", b"x" * (temporary_tests.MAX_IMAGE_BYTES + 1), "image/png")
-    assert admin.post(PATH, {"markdown": "Rule", "file": large}).status_code == 413
+    assert admin.post(PATH, with_card("Rule", large)).status_code == 413
     fake.replies = [ModelUnavailable("private upstream detail")]
-    response = admin.post(PATH, {"markdown": "Rule", "file": image_file()})
+    response = admin.post(PATH, with_card("Rule"))
     assert response.status_code == 502
     assert b"private upstream" not in response.content
     fake.replies = [ModelBudgetExceeded("private upstream detail")]
-    response = admin.post(PATH, {"markdown": "Rule", "file": image_file()})
+    response = admin.post(PATH, with_card("Rule"))
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "MODEL_INPUT_TOO_LONG"
     assert "Shorten the guideline" in response.json()["error"]["message"]
@@ -187,30 +199,29 @@ def test_invalid_input_and_model_failure_are_safe(fake, accounts):
 
 @pytest.mark.parametrize(
     "invalid",
-    [
-        {},
-        {**RESULT, "schema_version": "final"},
-        {**RESULT, "verdict": "aligned"},
-        {**RESULT, "characteristics": []},
-    ],
+    [{}, {"answer": "  "}, {"answer": "Fine.", "verdict": "aligned"}],
 )
-def test_invalid_output_fails_after_one_attempt(invalid, caplog):
-    fake = FakeAdapter([invalid, RESULT])
-    with pytest.raises(ModelServiceError):
-        temporary_tests.analyze(actor="admin", markdown="Rule", upload=image_file(), adapter=fake)
-    assert len(fake.calls) == 1
-    assert [r.model_failure for r in caplog.records] == ["invalid_schema"]
-
-
-def test_prompt_hash_identifies_prompt_not_request():
-    first, second = (
-        temporary_tests.analyze(
-            actor="admin", markdown=markdown, upload=image_file(color), adapter=FakeAdapter()
-        )["analysis"]["provenance"]
-        for markdown, color in (("Rule", "white"), ("Other rule", "red"))
+def test_invalid_chat_output_fails_after_one_attempt(invalid, caplog):
+    fake = FakeAdapter([CARD_REPLY, SUMMARY_REPLY, invalid, {"answer": "Fine."}])
+    card, source = temporary_tests.resolve_card("Rule", card_for("Rule"))
+    preview = temporary_tests.analyze(
+        actor="admin",
+        markdown="Rule",
+        upload=image_file(),
+        adapter=fake,
+        card=card,
+        card_source=source,
     )
-    assert first["prompt_hash"] == second["prompt_hash"]
-    assert first["guideline_hash"] != second["guideline_hash"]
+    with pytest.raises(ModelServiceError):
+        temporary_tests.chat(
+            actor="admin",
+            context=preview["context"],
+            upload=image_file(),
+            messages_json='[{"role":"user","content":"Why?"}]',
+            adapter=fake,
+        )
+    assert len(fake.calls) == 3
+    assert [r.model_failure for r in caplog.records] == ["invalid_schema"]
 
 
 @pytest.mark.parametrize(
@@ -246,6 +257,13 @@ def test_contract_rejects_blank_text_without_guided_decoder_regex():
     with pytest.raises(ValidationError):
         TestAnswer.model_validate({"answer": "  "})
     assert "pattern" not in TestAnswer.model_json_schema()["properties"]["answer"]
+
+
+def test_rejects_a_png_with_a_bad_checksum():
+    with pytest.raises(UnsupportedMediaType):
+        temporary_tests.normalize_image(
+            SimpleUploadedFile("x.png", bad_checksum_png(), "image/png")
+        )
 
 
 def test_rejects_oversize_decoded_dimensions(monkeypatch):

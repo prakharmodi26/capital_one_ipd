@@ -59,6 +59,15 @@ def image_bytes(fmt="PNG", color="white", size=(30, 20)):
     return output.getvalue()
 
 
+def bad_checksum_png():
+    """A PNG that opens fine but whose IDAT checksum is wrong, so Pillow's verify fails."""
+    data = bytearray(image_bytes())
+    start = data.index(b"IDAT")
+    length = int.from_bytes(data[start - 4 : start], "big")
+    data[start + 4 + length] ^= 0xFF
+    return bytes(data)
+
+
 def upload(name="photo.png", data=None, content_type="image/png"):
     return SimpleUploadedFile(name, data if data is not None else image_bytes(), content_type)
 
@@ -143,8 +152,9 @@ def test_upload_needs_an_active_guideline(user):
         ("photo.gif", image_bytes("GIF"), "image/gif"),  # not allowed at all
         ("photo.png", image_bytes()[:40], "image/png"),  # cut off part way
         ("photo.jpg", noisy_jpeg()[:2000], "image/jpeg"),  # header fine, pixels cut off
+        ("photo.png", bad_checksum_png(), "image/png"),  # a chunk checksum is wrong
     ],
-    ids=["header_only", "wrong_format", "gif", "truncated_png", "truncated_jpeg"],
+    ids=["header_only", "wrong_format", "gif", "truncated_png", "truncated_jpeg", "bad_crc"],
 )
 def test_files_that_are_not_real_images_are_refused(
     user, active_guideline, name, data, content_type

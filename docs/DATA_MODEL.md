@@ -14,19 +14,25 @@
 The Django models and migrations become the executable database authority after
 scaffolding. This document defines required semantics and ownership.
 
+Sprint 3 decisions (ADRs 0011 to 0016) change several entities below. Fields
+marked **planned** are described here for the contract and arrive with the
+migrations of the pull request that stores them. Nothing in this document adds a
+migration by itself.
+
 ## Entity overview
 
 ```mermaid
 erDiagram
     User ||--o{ Session : has
     User ||--o{ Submission : uploads
-    User ||--o{ ReviewEvent : creates
+    User ||--o{ ReviewEvent : creates_when_review_returns
     User ||--o{ ChatMessage : writes
     User ||--o{ AuditEvent : acts
     GuidelineVersion ||--o{ AnalysisRun : governs
     GuidelineVersion ||--o{ GuidelineActivation : activated
     ImageBlob ||--o{ Submission : referenced_by
     Batch ||--o{ Submission : groups
+    Batch ||--o{ RejectedBatchItem : records
     Submission ||--o{ AnalysisRun : contains
     AnalysisRun ||--o{ AnalysisAttempt : attempts
     AnalysisRun ||--o{ ReviewEvent : reviewed_by
@@ -93,6 +99,9 @@ Represents reusable physical content:
 - Original object key.
 - Derived object keys.
 - MIME type, size, width, height, and normalized orientation metadata.
+- The key of the prepared model copy, written once per image and reused on
+  retries, and the key of the display thumbnail (about 320 px, made at upload),
+  both in `derived_keys` and tagged with the image-prep version (**planned**).
 - Creation and final purge state.
 
 Do not expose object keys as public URLs. Serve image content through authorized
@@ -107,7 +116,7 @@ An independent product record for one uploaded image.
 | --- | --- |
 | `id` | Submission identifier. |
 | `source` | `live` or `batch`. |
-| `batch_id` | Optional owning batch. |
+| `batch_id` | Optional owning batch (a foreign key to `Batch` once the batch entity exists; a plain UUID until then). A photo in a draft batch has a submission but no run. |
 | `image_blob_id` | Physical image reference. |
 | `original_filename` | Preserved display/export filename. |
 | `uploaded_by` | User who created it. |
@@ -116,43 +125,88 @@ An independent product record for one uploaded image.
 | `created_at` | Creation time. |
 
 A duplicate live and batch upload creates two submissions even if both point
-to one `ImageBlob`.
+to one `ImageBlob`, and each is analyzed on its own: results are never reused
+(ADR 0013). The API shows `uploaded_by` as the user's id and immutable username.
 
 ### AnalysisRun
 
 One independent analysis of a submission:
 
-- Processing status and timestamps.
+- Processing status and timestamps. A run waiting to retry is `queued` with
+  `retry_at` set.
 - Pinned guideline version (which pins the answer card).
-- The user's context and instructions, exactly as submitted (empty when none).
+- `context` (**planned**): the user's context and instructions, exactly as
+  submitted, at most 2,000 characters (null or empty when none). For a batch it
+  is the context given at start, stored on every run.
+- Try accounting (**planned**): the number of tries started in the current round
+  and the maximum (3). A manual retry resets the round; attempts keep counting.
+- Queue state (**planned**), all written from PostgreSQL time: `retry_at` (when
+  the next try is due), a "sent to queue" mark (when the scheduling process last
+  sent it), a claim token and a claim expiry (set when a worker claims the run;
+  only the holder may save). Cancel needs no flag: a queued run becomes
+  `cancelled` at once, a sent but unclaimed run fails its claim, and a running
+  run finishes.
+- Failure (**planned**): `error_code` (one of the ten codes in ADR 0011). The
+  safe message and `can_retry` derive from the code; they are not stored per run.
 - Prompt-template version and rendered-prompt hash.
-- Output-schema version.
-- Decision-policy version and snapshot/reference.
+- Output-schema version and the result version.
 - Requested and returned model identifier/version.
 - Model request parameters safe for storage.
+- Image-prep version used (**planned**).
 - Measurement-pack version, measurement values and the whitelisted metadata used
-  (stored, not sent to the model).
+  (stored, not sent to the model). The measurement values and pack version stay
+  empty until the measurement work lands (ADR 0015).
 - Validated versioned result document: the photo summary (and response to the
   user), one answer per card criterion (score token, numeric score or none,
-  evidence, probabilities if stored), and the mood words.
-- Backend-computed verdict, once a decision policy exists (none yet).
-- Current effective verdict or enough information to derive it efficiently.
-- `reused_from_analysis_id`, when applicable.
-- Aggregate version for review concurrency.
+  evidence, the probability of every answer and the chosen answer's confidence;
+  the last two null without log-probabilities), and the mood words.
+- `computed_verdict`, `effective_verdict` and the decision-policy version:
+  columns that exist from the first sprint and stay empty. The API does not
+  expose them (ADR 0015).
+- `reused_from_analysis_id`: exists, unused. Results are never reused
+  (ADR 0013).
+- Aggregate version for concurrent writes.
 
-The validated result and computed verdict are immutable after success. The
-effective verdict changes only by appending a review event transactionally.
+The validated result is immutable after success. A run is terminal once it is
+`succeeded` or `cancelled`; `failed` is not terminal, because a retry moves it
+back to `queued`. The queue-state, try and failure fields change only while the
+run is not terminal, each change in a transaction, and only through these
+writers:
+
+- a worker: the atomic claim (moves the run from `queued` to `processing`, sets
+  the claim token and expiry, and starts a new try), then, as the claim holder
+  only, the outcome of that try;
+- the scheduling process: sending, resending and abandoned tries;
+- the API, for these writes only:
+  - a live upload creates its queued run and sends it to the live queue;
+  - a manual retry of one photo (`POST /analysis-runs/{id}/retry`) moves a
+    failed run back to `queued` with a fresh round of tries and sends it to the
+    live queue;
+  - batch start creates a queued run for every accepted photo;
+  - batch cancel moves the batch's queued and retry-waiting runs to `cancelled`;
+  - batch retry failures moves every failed run of the batch back to `queued`
+    with a fresh round of tries, for the fair rotation.
+
+The effective verdict, once verdicts exist, changes only by appending a review
+event transactionally.
 
 ### AnalysisAttempt
 
-Append-only execution record containing attempt number, start/end timestamps,
-outcome, safe error category, response-validation errors, model request ID,
-latency, and restricted raw response. Raw responses are admin-only and must not
-enter ordinary logs.
+Append-only execution record, one per try, containing the attempt number (counts
+up for the life of the run), start/end timestamps, outcome (`running`,
+`succeeded`, `failed`, `retry_scheduled` or `abandoned`), the failure code,
+response-validation errors, model request ID, latency, and the restricted raw
+replies of the two calls (**planned**: one field each for the card and summary
+reply). Raw replies are admin-only and must not enter ordinary logs. The
+existing `error_category` and single `raw_response` columns are superseded by the
+code and the two replies; the migration that stores them decides how. Attempt rows are
+never edited after the try ends.
 
 ### ReviewEvent
 
-Append-only human decision event:
+**Deferred (ADR 0015).** The table exists from the first sprint and stays empty;
+no endpoint reads or writes it. When review returns it is the append-only human
+decision event:
 
 - Analysis run ID.
 - Actor user ID.
@@ -183,16 +237,48 @@ delete individual messages.
 | Field | Purpose |
 | --- | --- |
 | `id` | Batch identifier. |
-| `name` | Admin-editable display name. |
-| `notes` | Optional admin-editable notes. |
+| `name` | Display name. Set at creation; rename comes later. |
+| `notes` | Optional notes; edited later. |
 | `status` | Draft, queued, processing, cancelling, or completed. |
+| `context` (**planned**) | Context given at start, at most 2,000 characters. Copied onto every run. |
+| `guideline_version` (**planned**) | Pinned at start. Null while a draft. |
 | `created_by` | Creator. |
 | `version` | Optimistic concurrency value. |
 | `started_at` | Membership-lock time. |
+| `finished_at` (**planned**) | When the batch last became completed. Null while it is not. |
 | `created_at` | Creation time. |
 
-Membership is represented by submissions with `batch_id`. It becomes immutable
-when processing starts. Progress derives from submission/run states.
+Membership is represented by submissions with `batch_id`, plus rejected items.
+It becomes immutable when processing starts. A batch holds at most 1,000 photo
+records, accepted and rejected together. Progress (queued, processing,
+succeeded, failed, cancelled counts) derives from the runs' durable states,
+never from queue contents. The batch status and `finished_at` derive from the
+photos' durable states too: a started batch is `completed`, with `finished_at`
+set, when no photo is queued or processing (every photo is succeeded, failed,
+cancelled or rejected). Retrying failed photos, all of them (retry failures) or
+one (a single-photo retry), puts them back to `queued`, so the batch reads
+`processing` again and `finished_at` is cleared until no photo is queued or
+processing again. A single-photo retry is refused while the batch is
+`cancelling`, as retry failures is. `waiting_for_model` derives from the
+scheduler's model-down pause.
+
+### RejectedBatchItem (**planned**)
+
+A file sent to a draft batch that failed the upload checks (ADR 0014). It has no
+image and no submission, so it needs its own record:
+
+| Field | Purpose |
+| --- | --- |
+| `id` | Identifier. |
+| `batch_id` | Owning batch. |
+| `filename` | Original filename, escaped metadata only. |
+| `size_bytes` | Size as received. |
+| `rejection_code` | `unsupported_type`, `too_large`, `too_many_pixels` or `unreadable`. |
+| `rejection_message` | A fixed safe sentence for the code. |
+| `uploaded_by` | User who sent it. |
+| `created_at` | Creation time. |
+
+Rejected items are immutable. They are deleted with their batch.
 
 ### AuditEvent
 
@@ -220,8 +306,8 @@ object storage or the server session. Closing or refreshing discards it.
 
 - Identity and ownership.
 - Role and permission boundaries.
-- Processing status.
-- Computed and current verdict.
+- Processing status, try count, retry time, claim and error code.
+- Computed and current verdict (columns kept, unused until verdicts exist).
 - Version references.
 - Review transitions.
 - Batch membership.
@@ -232,8 +318,8 @@ object storage or the server session. Closing or refreshing discards it.
 
 - Parsed guideline definition.
 - The answer card.
-- Criterion answers (scores, evidence, probabilities if stored), photo summary
-  and mood words.
+- Criterion answers (scores, evidence, probabilities), photo summary and mood
+  words.
 - Textual evidence.
 - Uncertainty details.
 - Model usage/provenance extensions.
@@ -245,9 +331,10 @@ rewriting provenance.
 
 ## Processing status and verdict are separate
 
-An analysis may be `queued`, `processing`, `succeeded`, `failed`, or
-`cancelled`. Only a successful analysis can have a verdict, and no verdict exists until a decision policy does. Never overload verdict
-values to represent processing state.
+An analysis may be `queued`, `processing`, `succeeded`, `failed`, or `cancelled`.
+Waiting to retry is `queued` with a retry time, not a separate status. Only a
+successful analysis can have a verdict, and no verdict exists until a decision
+policy does. Never overload verdict values to represent processing state.
 
 ## Immutability matrix
 
@@ -258,10 +345,12 @@ values to represent processing state.
 | Guideline activation | None. |
 | Submission | Primary run pointer and admin-managed display metadata. |
 | Successful analysis result | None. |
+| Analysis run (not `succeeded` or `cancelled`; `failed` is not terminal) | Status, try count, retry time, queue and claim fields, error code. |
 | Analysis attempt | None after completion. |
-| Review event | None. |
+| Review event | None (table unused until review returns). |
 | Chat message | None. |
-| Batch | Name/notes before deletion; membership only while draft. |
+| Batch | Status and the start fields (context, pinned guideline) once; notes later; membership only while draft. |
+| Rejected batch item | None. |
 | Audit event | None. |
 | Deletion request | State transitions for restore or purge. |
 
@@ -273,6 +362,9 @@ values to represent processing state.
 - Review transitions validated in the same transaction as aggregate version.
 - Primary run must belong to the same submission and be successful.
 - Batch membership cannot change after `started_at` is set.
+- A batch holds at most 1,000 photo records.
+- An attempt number is unique within its run, and only the holder of a run's
+  claim token can save its result.
 - A purge cannot remove a blob referenced by a retained submission.
 - Restricted raw response access enforced in the API.
 
