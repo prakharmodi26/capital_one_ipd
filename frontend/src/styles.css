@@ -724,6 +724,12 @@ ul {
     gap: 0.85rem;
 }
 
+/* A field with a hint or error is taller than its neighbours. Keep every label and
+   input at its natural size at the top, so inputs line up and the note hangs below. */
+.form-grid > .field {
+    align-content: start;
+}
+
 .field select {
     font: inherit;
     font-weight: 400;

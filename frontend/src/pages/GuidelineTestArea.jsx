@@ -101,15 +101,13 @@ export function GuidelineTestArea({ markdown, card, onClose }) {
         <>
           <div className="test-result">
             <h3>Temporary analysis result</h3>
-            {test.analysis.result.mode === "answer_card"
-              ? <CardResult result={test.analysis.result} />
-              : <ProvisionalResult result={test.analysis.result} />}
+            <CardResult result={test.analysis.result} />
             <p className="muted small">{test.analysis.provenance.guideline ?? "Unsaved candidate"} · {test.analysis.provenance.schema_version} · {test.analysis.provenance.returned_model}</p>
             {(markdown !== test.markdown || card !== test.card) && <p className="form-notice">The draft or its answer card has changed. Run another test to use your latest edits. This chat uses the tested candidate.</p>}
           </div>
           <div>
             <h3>Temporary test chat</h3>
-            <p className="muted small">Ask about this test result. Chat cannot change the analysis or verdict.</p>
+            <p className="muted small">Ask about this test result. Chat cannot change the analysis.</p>
             <ol className="test-conversation" aria-label="Temporary test conversation" aria-live="polite" ref={conversation}>
               {messages.map((message, i) => <li key={i} className={`test-message ${message.role}`}>
                 <strong>{message.role === "user" ? "You" : "Assistant"}</strong>
@@ -129,23 +127,6 @@ export function GuidelineTestArea({ markdown, card, onClose }) {
       )}
     </section>
   );
-}
-
-function ProvisionalResult({ result }) {
-  return <>
-    <p className="form-notice">Provisional preview · Needs review. This guideline has no saved answer card yet, so the old test format is used.</p>
-    <p>{result.summary}</p>
-    <ul className="test-characteristics">
-      {result.characteristics.map((item, index) => (
-        <li key={index}>
-          <h4>{item.name} <span className="badge">{item.status}</span></h4>
-          <p>{item.explanation}</p>
-          <ul>{item.evidence.map((evidence, i) => <li key={i}>{evidence}</li>)}</ul>
-          {item.uncertainty_reason && <p className="muted">Uncertainty: {item.uncertainty_reason}</p>}
-        </li>
-      ))}
-    </ul>
-  </>;
 }
 
 const ANSWER_LABELS = { cannot_assess: "Can't assess", not_applicable: "N/A" };
@@ -182,6 +163,8 @@ function testError(error) {
   if (error.status === 403) return "Only admins can test guidelines. Reload to check your access.";
   if (error.code === "MODEL_INPUT_TOO_LONG") return error.message;
   if (error.code === "INVALID_ANSWER_CARD") return "The answer card does not match this guideline. Generate it again.";
+  if (error.code === "NO_ANSWER_CARD") return "This guideline has no answer card yet. Generate one first.";
+  if (error.code === "MODEL_BUSY") return "The model is busy right now. Try again in a moment.";
   if (error.status === 400) return "The test input was invalid. Check the image and guideline, or run a new test.";
   return "We couldn't complete the test. Please try again.";
 }

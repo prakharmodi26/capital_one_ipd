@@ -11,10 +11,15 @@ vi.mock("../api/guidelineTests", () => ({ runGuidelineTest: vi.fn(), sendTestMes
 const preview = {
   context: "signed-test-context",
   analysis: {
-    result: { summary: "A naturally lit scene.", characteristics: [
-      { name: "Lighting", status: "pass", explanation: "Soft light.", evidence: ["Light on the table"], uncertainty_reason: null },
-    ] },
-    provenance: { schema_version: "test-v0", returned_model: "fake-qwen" },
+    result: {
+      mode: "answer_card",
+      photo_summary: { content_description: "A naturally lit scene.", vibe_and_mood: "Calm." },
+      answers: [
+        { id: "light", name: "Bright natural light", weight: "high", must_pass: true, answer: "100", score: 100, confidence: null, evidence: "Soft light on the table." },
+      ],
+      mood: [],
+    },
+    provenance: { guideline: "Unsaved candidate", schema_version: "card-meta-2", returned_model: "fake-qwen" },
   },
 };
 const image = () => new File(["fake-image"], "scene.png", { type: "image/png" });
@@ -52,7 +57,7 @@ it("tests the unsaved candidate, chats with pinned context, and discards everyth
   expect(runGuidelineTest.mock.calls[0][0]).toBe("Prefer natural light.");
   expect(runGuidelineTest.mock.calls[0][1]).toBe(CARD);
   expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
-  expect(screen.getByText(/Provisional preview/)).toHaveTextContent("Needs review");
+  expect(screen.getByText(/Suggestion only/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Edit draft" }));
   expect(screen.getByText(/The draft or its answer card has changed/)).toBeInTheDocument();
   for (const question of ["Why this lighting?", "What could improve?"]) {
@@ -153,7 +158,6 @@ it("shows each answer-card criterion with its score and confidence, and no overa
   expect(rows[1]).not.toHaveTextContent("confidence");
   expect(screen.getByText("A person reads by a window.")).toBeInTheDocument();
   expect(screen.getByText(/Suggestion only/)).toBeInTheDocument();
-  expect(screen.queryByText(/Provisional preview/)).not.toBeInTheDocument();
   expect(screen.getByText(/Version 3 · card-meta-2/)).toBeInTheDocument();
 });
 it("runs only with an answer card, and says when the tested card has changed", async () => {
@@ -169,4 +173,21 @@ it("runs only with an answer card, and says when the tested card has changed", a
   expect(screen.queryByText(/has changed/)).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Edit card" }));
   expect(screen.getByText(/The draft or its answer card has changed/)).toBeInTheDocument();
+});
+
+it("says when the model is busy, for the test and for a chat question", async () => {
+  const busy = { status: 503, code: "MODEL_BUSY", message: "Busy." };
+  runGuidelineTest.mockRejectedValueOnce(busy);
+  const user = userEvent.setup();
+  render(<Harness />);
+  await user.upload(screen.getByLabelText(/Test image/), image());
+  await user.click(screen.getByRole("button", { name: "Run test analysis" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("The model is busy right now. Try again in a moment.");
+
+  await user.click(screen.getByRole("button", { name: "Run test analysis" }));
+  await screen.findByText("A naturally lit scene.");
+  sendTestMessage.mockRejectedValueOnce(busy);
+  await user.type(screen.getByRole("textbox", { name: "Question about the test" }), "Why?");
+  await user.click(screen.getByRole("button", { name: "Send message" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("The model is busy right now.");
 });
