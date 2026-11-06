@@ -21,6 +21,7 @@ describe("dashboard", () => {
     expect(within(recent).getByText("harbor.png")).toBeInTheDocument();
     expect(within(recent).getByText("storefront.png")).toBeInTheDocument();
     expect(within(recent).getAllByText("Analyzed")).toHaveLength(2);
+    expect(within(recent).getByRole("link", { name: "harbor.png" })).toHaveAttribute("href", expect.stringMatching(/^\/analyze\/run-/));
     expect(screen.queryByLabelText("Waiting for review")).not.toBeInTheDocument();
     expect(within(screen.getByLabelText("Active guideline")).getByText("Version 1")).toBeInTheDocument();
   });
