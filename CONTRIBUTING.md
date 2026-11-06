@@ -56,7 +56,8 @@ fixtures.
 Every log line is one line of JSON, printed to the terminal. Each line has the
 time, the level, where it came from, and a `request_id`. All lines from the
 same request share the same `request_id`, so you can search for one ID and see
-everything that happened during that request.
+everything that happened during that request. The Celery workers are the
+exception: Celery prints its own plain-text lines there, with only the message.
 
 On top of that, every request gets one summary line from the `access` logger:
 what was called, what status came back, how long it took, and who called it.

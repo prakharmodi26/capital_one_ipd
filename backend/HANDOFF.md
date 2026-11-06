@@ -34,7 +34,14 @@ before the logic exists, so the frontend can build against the final shapes now
   `GET /submissions/{id}/thumbnail` and `GET /analysis-runs/{id}`, `/status`,
   `/attempts` and `POST /analysis-runs/{id}/retry`. A worker really analyzes each
   upload; poll the status endpoint. A stored run is read from the database; the
-  fixed stub runs below stay readable under their ids.
+  fixed stub runs below, and the stub runs the batch photos link to, stay readable
+  under their ids.
+- **Now real (data and Docker):** `GET /submissions`, `/submissions/{id}`,
+  `/submissions/{id}/runs` and `GET /history` read the database, with `uploaded_by`
+  and the history filters. Stub photos are gone from all of them, and the download and
+  thumbnail have no stub fallback. `docker compose up` starts the whole product, and a
+  Redis cap limits concurrent model calls (`backend/README.md`, ADR 0017). The admin
+  guideline test answers `503 MODEL_BUSY` when the cap stays full.
 - **Enforced now:** `409 NO_ANSWER_CARD` on live uploads. A guideline version is
   always saved with its answer card (`GUIDELINE_REQUIRE_ANSWER_CARD` is gone).
   `429 RATE_LIMITED` and `409 BATCH_CANCELLING` arrive with the rate-limit and
@@ -65,11 +72,12 @@ not complete the separate backlog 3.2 and 3.5 work.
 
 ## Remaining stub endpoints
 
-The submission reads, history and batch endpoints below return
-**fixed fake data** and do not read or write the database. The shapes come from
-the real serializers, so the contract should not change when the logic is filled
-in. The fake data lives in `shared/stubs.py`. `POST /submissions`, the download,
-the thumbnail and the analysis-run endpoints are real for stored photos.
+The batch endpoints below return **fixed fake data** and do not read or write
+the database. The shapes come from the real serializers, so the contract should
+not change when the logic is filled in. The fake data lives in `shared/stubs.py`
+(its stub submissions, runs and attempts only serve the batch stubs and the fixed
+stub run ids below). The submission reads, history, download, thumbnail and
+analysis-run endpoints are real for stored photos.
 
 Authentication, user management and access requests use the real `User` table.
 Login enforces CSRF before authenticating, rotates the session on success, and
@@ -156,16 +164,16 @@ behavior.
 | Method and path | Access | Notes |
 | --- | --- | --- |
 | `POST /submissions` | signed in | Multipart form with a `file` field and an optional `context`. JPEG or PNG only (415 otherwise), max 20 MB (413). Returns 202 `{submission_id, run_id, status: "queued"}`. Real: stores the photo. |
-| `GET /submissions` | signed in | Paginated, newest first. Photos in a draft batch are left out. |
-| `GET /submissions/{id}` | signed in | One submission with `uploaded_by` and its latest run's state. |
-| `GET /submissions/{id}/runs` | signed in | Paginated runs for that submission. |
-| `GET /submissions/{id}/download` | signed in | The original image. Real for stored uploads; a 1x1 PNG for stub data. |
-| `GET /submissions/{id}/thumbnail` | signed in | A small JPEG, about 320 px, no metadata. Real for stored uploads; a flat colour for stub data. |
+| `GET /submissions` | signed in | Paginated, newest first. Photos in a draft batch are left out. Real. |
+| `GET /submissions/{id}` | signed in | One submission with `uploaded_by` and its latest run's state. Real. |
+| `GET /submissions/{id}/runs` | signed in | Paginated runs for that submission, newest first, each in the run shape. Real. |
+| `GET /submissions/{id}/download` | signed in | The original image. |
+| `GET /submissions/{id}/thumbnail` | signed in | A small JPEG, about 320 px, no metadata. |
 | `GET /analysis-runs/{id}` | signed in | Full run: state, provenance, result with one answer per criterion. Real for stored runs. |
 | `GET /analysis-runs/{id}/status` | signed in | Light state for polling. No queue position. |
 | `GET /analysis-runs/{id}/attempts` | signed in | Each try. Admins also get the model request id and raw replies. |
 | `POST /analysis-runs/{id}/retry` | uploader or admin | 202 with the status, for any failed run. 409 `RUN_NOT_FAILED`, or `BATCH_CANCELLING` when the photo's batch is cancelling. |
-| `GET /history` | signed in | Started photos, newest first, with the filters in `docs/API_CONTRACT.md`. A bad value returns 400. |
+| `GET /history` | signed in | Started photos, newest first, with the filters in `docs/API_CONTRACT.md`. A bad value returns 400. Real. |
 
 ### Batches
 
@@ -184,7 +192,9 @@ All stubs. Everyone can read; the creator or an admin can change.
 
 ### Fake data you can rely on
 
-Submissions and their runs (`...0000000000b1` to `b7`, runs `c1` to `c7`):
+Stub runs (`c1` to `c7`, readable under `/analysis-runs/{id}`) and the stub
+submissions they belong to (`...0000000000b1` to `b7`, which no `/submissions` or
+`/history` endpoint serves any more):
 
 | Submission ID | Filename | Uploaded by | State |
 | --- | --- | --- | --- |
@@ -219,10 +229,10 @@ The 24 criteria in a result are the ones of `prototype/samples/sample-card-v3.js
 - Reanalyze, chat, deletion, audit, batch rename and batch export. They are not
   in the schema.
 - The real logic behind the remaining Sprint 3 stubs and limits: batches (with
-  the fair batch top-up), rate limits, the model-call cap, real submission reads
-  and history, and pixel measurements. See `docs/decisions/0011` to `0016`.
-- Redis and file-storage readiness checks. `/ready` currently checks only the
-  database. Celery queues, CI, structured logging and the Vite proxy exist.
+  the fair batch top-up), upload rate limits, and pixel measurements. See
+  `docs/decisions/0011` to `0017`.
+- A Redis readiness check. `/ready` checks the database and the file storage.
+  Celery queues, CI, structured logging and the Vite proxy exist.
 
 ## Decisions worth knowing
 

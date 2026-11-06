@@ -1,7 +1,44 @@
-# Local development services: Postgres, Redis, and MinIO (S3-compatible storage).
+# Alignly, locally: one `docker compose up` starts the whole product.
+#
 # Start from the repo root (works in PowerShell, macOS, and Linux):
-#   docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d
+#   docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d --build
+# Create the first admin once, then open http://localhost:8080:
+#   docker compose --env-file backend/.env -f infra/docker/compose.yaml \
+#     exec api python manage.py bootstrap_admin
+#
+# The backend services read their settings from backend/.env. The few values that differ
+# inside Docker (the host names of Postgres, Redis and MinIO) are set below and win over the
+# file. Worker counts, ports and the stop grace period are variables with the defaults shown,
+# so they can be set in backend/.env or in the shell without editing this file.
 name: brand-photo
+
+# One image runs the API, both workers, the scheduler and the one-off migrate.
+x-backend-build: &backend-build
+  context: ../../backend
+
+x-backend-environment: &backend-environment
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  REDIS_URL: redis://redis:6379/0
+  STORAGE_BACKEND: s3
+  STORAGE_ENDPOINT_URL: http://minio:9000
+
+# A worker is stopped with this much time to finish its photo. Keep it above the wait for a
+# model-call slot plus the worker's model-call timeout (MODEL_CALL_WAIT_SECONDS plus
+# VISION_MODEL_WORKER_TIMEOUT_SECONDS, 60 + 180 s by default).
+x-worker: &worker
+  build: *backend-build
+  init: true
+  restart: unless-stopped
+  env_file:
+    - ../../backend/.env
+  environment: *backend-environment
+  stop_grace_period: ${WORKER_STOP_GRACE_PERIOD:-300s}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
 
 services:
   postgres:
@@ -72,6 +109,109 @@ services:
           || aws --endpoint-url http://minio:9000 s3api create-bucket --bucket "$$MINIO_BUCKET"
         echo "Bucket ready"
     restart: "no"
+
+  # One-time job: applies the database migrations, then exits. The services below wait for it.
+  migrate:
+    build: *backend-build
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+    env_file:
+      - ../../backend/.env
+    environment: *backend-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: *backend-build
+    command: >-
+      uvicorn config.asgi:application --host 0.0.0.0 --port 8000
+      --workers ${API_WORKERS:-2} --no-access-log
+    init: true
+    restart: unless-stopped
+    env_file:
+      - ../../backend/.env
+    environment: *backend-environment
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # Ready means the database and storage answer, so the API can do real work.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=4)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  # Serves only the live queue, so a photo uploaded by a person never waits behind a batch.
+  live-worker:
+    <<: *worker
+    command: >-
+      celery -A config worker -Q live -n live@%h
+      --concurrency ${LIVE_WORKER_CONCURRENCY:-2} --loglevel INFO
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d live@$$HOSTNAME --timeout 8 > /dev/null"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+
+  # Serves both the batch and the live queue, taking them in turn.
+  batch-worker:
+    <<: *worker
+    command: >-
+      celery -A config worker -Q bulk,live -n batch@%h
+      --concurrency ${BATCH_WORKER_CONCURRENCY:-6} --loglevel INFO
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d batch@$$HOSTNAME --timeout 8 > /dev/null"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+
+  # The scheduling process (ADR 0012). It replaces Celery beat: it sends batch photos and due
+  # retries to the queues, resends lost work and recovers runs whose worker died. Live uploads
+  # keep working without it. It has no port to probe; Docker restarts it if it exits.
+  scheduler:
+    build: *backend-build
+    command: ["python", "manage.py", "run_scheduler"]
+    restart: unless-stopped
+    env_file:
+      - ../../backend/.env
+    environment: *backend-environment
+    stop_grace_period: 20s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  # The production build of the web app. It serves the screens and passes /api to the API,
+  # so the browser sees one origin and the session and CSRF cookies just work.
+  web:
+    build:
+      context: ../../frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres-data:

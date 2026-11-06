@@ -1,9 +1,15 @@
+import fakeredis
 import pytest
 
 
 @pytest.fixture(autouse=True)
-def isolated_cache(settings):
-    """Tests use an in-process cache, so they need no Redis and never share counters."""
+def isolated_cache(settings, monkeypatch):
+    """Tests use an in-process cache and an in-process model-call cap, so they need no Redis
+    and never share counters (or slots) with each other or with a Redis running locally."""
+    from shared import model_cap
+
+    fake = fakeredis.FakeRedis(server=fakeredis.FakeServer(), decode_responses=True)
+    monkeypatch.setattr(model_cap, "_client", lambda: fake)
     from django.core.cache import cache
 
     from shared.storage import MemoryStorage
@@ -23,3 +29,17 @@ def isolated_cache(settings):
     yield
     cache.clear()
     MemoryStorage.objects.clear()
+
+
+@pytest.fixture
+def slots_in_use():
+    """Counts the model-call slots held right now in one of the cap's sets (every slot, unless
+    told otherwise), as an operator would: remove the expired members, then count the rest."""
+    from shared import model_cap
+
+    def count(key=model_cap.SLOTS_KEY):
+        client = model_cap._client()
+        client.zremrangebyscore(key, "-inf", model_cap._server_time(client))
+        return client.zcard(key)
+
+    return count

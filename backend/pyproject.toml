@@ -15,6 +15,7 @@ dependencies = [
     "pillow>=11,<13",
     "psycopg[binary]>=3.3.6",
     "pydantic-settings>=2.15.0",
+    "uvicorn>=0.40",
 ]
 
 [tool.pytest.ini_options]
@@ -37,9 +38,11 @@ ignore = ["DJ008"]  # __str__ only where it aids the admin or debugging
 
 [dependency-groups]
 dev = [
+    "fakeredis>=2.40.0",
     "pytest>=9.1.1",
     "pytest-django>=4.14.0",
     "pytest-env>=1.7.1",
+    "pyyaml>=6.0.3",
     "ruff>=0.16.10",
 ]
 

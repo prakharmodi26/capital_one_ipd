@@ -16,3 +16,13 @@ def card_for(markdown: str) -> dict:
     card = copy.deepcopy(SAMPLE_CARD)
     card["guideline_hash"] = cards.guideline_hash(markdown)
     return card
+
+
+def adapter_factory(adapter):
+    """A stand-in for `QwenAdapter(origin)` that hands out `adapter` and records the origin."""
+
+    def build(origin):
+        adapter.origin = origin
+        return adapter
+
+    return build

@@ -6,8 +6,20 @@ criterion of the guideline's answer card, writes a short photo summary, and
 supports follow-up chat about each result. Verdicts and routing uncertain cases
 to human review are deferred until a decision policy exists.
 
-The browser app is called **Alignly**. To run it locally, see
-[backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
+The browser app is called **Alignly**. It runs locally with Docker, and one command
+starts the whole product (the web app, the API, the live and batch workers, the
+scheduling process, PostgreSQL, Redis and MinIO):
+
+```bash
+cp backend/.env.example backend/.env      # then set the VISION_MODEL_* values in it
+docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d --build
+docker compose --env-file backend/.env -f infra/docker/compose.yaml exec api python manage.py bootstrap_admin
+```
+
+Then open <http://localhost:8080>. Worker counts and ports are settings; see
+[backend/README.md](backend/README.md) ("Run it") for them, for running the backend on your
+machine while the data services stay in Docker, and [frontend/README.md](frontend/README.md)
+for the frontend dev server.
 
 ## MVP capabilities
 
@@ -19,7 +31,7 @@ The browser app is called **Alignly**. To run it locally, see
 - Deferred: backend-calculated verdicts (`aligned`, `not_aligned`, or
   `needs_review`), the human-review queue, and the append-only review trail.
 - PostgreSQL metadata, S3-compatible image storage, and Redis-backed jobs.
-- Dockerized development and deployment artifacts.
+- A backend image, a web image and Compose services that run the whole product locally.
 
 ## Chosen stack
 

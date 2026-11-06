@@ -8,7 +8,7 @@ import { installFakeBackend } from "../test/fakeBackend";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("dashboard", () => {
-  it("shows recent analyses, the review count and the active guideline", async () => {
+  it("shows recent analyses and the active guideline", async () => {
     installFakeBackend({ signedInAs: "user" });
     render(
       <MemoryRouter initialEntries={["/"]}>
@@ -20,7 +20,8 @@ describe("dashboard", () => {
     const recent = await screen.findByLabelText("Recent analyses");
     expect(within(recent).getByText("harbor.png")).toBeInTheDocument();
     expect(within(recent).getByText("storefront.png")).toBeInTheDocument();
-    expect(screen.getByLabelText("Items waiting for review")).toHaveTextContent("1");
+    expect(within(recent).getAllByText("Analyzed")).toHaveLength(2);
+    expect(screen.queryByLabelText("Waiting for review")).not.toBeInTheDocument();
     expect(within(screen.getByLabelText("Active guideline")).getByText("Version 1")).toBeInTheDocument();
   });
 });

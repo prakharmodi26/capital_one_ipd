@@ -22,7 +22,6 @@ const PAGES = {
   "/analyze": <PlaceholderPage title="Analyze image" description="Upload a JPEG or PNG and check it against the active guidelines." />,
   "/batches": <PlaceholderPage title="Bulk analysis" description="Upload many images at once and track their progress." />,
   "/history": <PlaceholderPage title="History" description="Every submitted image, its status, and its verdict." />,
-  "/review": <PlaceholderPage title="Review queue" description="Results the system was unsure about, waiting for a human decision." />,
   "/guidelines": <GuidelinesPage />,
   "/settings": <SettingsPage />,
   "/admin/users": <UsersPage />,

@@ -4,13 +4,15 @@ from celery import shared_task
 
 from modules.guidelines import answer_cards, compiler
 from modules.guidelines.answer_cards import Status
-from shared.vision import ModelBudgetExceeded, ModelUnavailable, QwenAdapter
+from shared.model_cap import CallOrigin
+from shared.vision import ModelBudgetExceeded, ModelBusy, ModelUnavailable, QwenAdapter
 
 logger = logging.getLogger(__name__)
 
 # Safe, fixed messages. Model output and guideline text never reach an error message.
 ERRORS = {
     "too_long": "This guideline is too long for the model. Shorten it and try again.",
+    "model_busy": "The model is busy with other requests. Please try again in a moment.",
     "model_unavailable": "The model could not be reached. Please try again.",
     "invalid_card": "The model did not produce a valid answer card. Please try again.",
     "internal": "Something went wrong while generating the card. Please try again.",
@@ -37,12 +39,14 @@ def compile_answer_card(generation_id: str) -> str | None:
         # Expired, or a duplicate delivery of a generation that already finished.
         return record["status"] if record else None
     try:
-        result = compiler.compile_card(record["markdown"], QwenAdapter())
+        result = compiler.compile_card(record["markdown"], QwenAdapter(CallOrigin.CARD_GENERATION))
     except compiler.CompileFailed as exc:
         # The problems name schema paths and ids, never model prose, so the admin may see them.
         _fail(generation_id, "invalid_card", problems=exc.problems[:20])
     except (ModelBudgetExceeded, ValueError):
         _fail(generation_id, "too_long")
+    except ModelBusy:
+        _fail(generation_id, "model_busy")
     except ModelUnavailable:
         _fail(generation_id, "model_unavailable")
     except Exception:

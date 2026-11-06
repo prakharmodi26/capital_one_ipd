@@ -7,7 +7,7 @@ echoes their values, so a bad secret cannot leak into logs.
 import sys
 from typing import Literal
 
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +26,24 @@ class Env(BaseSettings):
     postgres_port: int = 5432
 
     redis_url: str
+
+    # The shared cap on concurrent model calls (ADR 0012): in total, and how many of those
+    # slots only live photos may use. A call that finds the cap full waits this many seconds
+    # for a slot (the guideline test runs inside a web request, so it waits less) and then
+    # fails as busy. The worker wait must stay inside the margin of a worker's claim on its
+    # run, so a waiting worker is not mistaken for a crashed one.
+    model_call_cap: int = Field(16, ge=1, le=256)
+    model_call_live_reserve: int = Field(4, ge=0)
+    model_call_wait_seconds: float = Field(60, ge=0, le=600)
+    model_call_test_wait_seconds: float = Field(10, ge=0, le=60)
+
+    @field_validator("model_call_live_reserve")
+    @classmethod
+    def _reserve_leaves_room_for_other_calls(cls, value: int, info: ValidationInfo) -> int:
+        cap = info.data.get("model_call_cap")
+        if cap is not None and value >= cap:
+            raise ValueError("must be below MODEL_CALL_CAP, or only live photos could ever run")
+        return value
 
     # Sign-in rate limiting: failed attempts counted per window (seconds).
     login_max_failures_per_account: int = 5  # per email + client IP
@@ -78,6 +96,17 @@ class Env(BaseSettings):
     # scheduler asks the model's /models endpoint every interval until it answers.
     model_down_failure_threshold: int = Field(5, ge=1, le=100)
     model_probe_interval_seconds: float = Field(10, gt=0, le=3600)
+
+    @field_validator("analysis_claim_margin_seconds")
+    @classmethod
+    def _margin_covers_the_wait_for_a_model_slot(cls, value: int, info: ValidationInfo) -> int:
+        wait = info.data.get("model_call_wait_seconds")
+        if wait is not None and value <= wait:
+            raise ValueError(
+                "must be above MODEL_CALL_WAIT_SECONDS, or a worker waiting for a model slot "
+                "would lose its claim on the photo"
+            )
+        return value
 
     @field_validator("analysis_retry_waits_seconds")
     @classmethod

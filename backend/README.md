@@ -4,9 +4,66 @@ Django 5.2 + Django REST Framework. Python 3.12, managed with [uv](https://docs.
 
 ## Run it
 
+### The whole product, with one command
+
+Docker runs everything: Postgres, Redis, MinIO, the API, the live and batch workers,
+the scheduling process and the web app. From the repo root:
+
 ```bash
 cp backend/.env.example backend/.env      # PowerShell: Copy-Item backend/.env.example backend/.env
-docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d   # Postgres, Redis, MinIO
+# Set the vision model in backend/.env: VISION_MODEL_BASE_URL, VISION_MODEL_API_KEY, VISION_MODEL_NAME.
+docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d --build
+docker compose --env-file backend/.env -f infra/docker/compose.yaml exec api python manage.py bootstrap_admin
+```
+
+Open <http://localhost:8080> and sign in with the admin you just made. The API is also
+on <http://localhost:8000>. `docker compose ... ps` shows every service; the API, the
+workers and the web app have healthchecks, and `migrate` and `minio-init` are one-time
+jobs that should show `Exited (0)`. Stop with `docker compose ... down` (add `-v` to
+delete the database, the object storage and the queue too).
+
+What runs, all from `infra/docker/compose.yaml` and the two Dockerfiles
+(`backend/Dockerfile`, `frontend/Dockerfile`):
+
+| Service | What it is |
+| --- | --- |
+| `postgres`, `redis`, `minio`, `minio-init` | The data services. `minio-init` makes the bucket and exits. |
+| `migrate` | Applies the database migrations once, then exits. The rest wait for it. |
+| `api` | Django on uvicorn (an ASGI server), `API_WORKERS` processes. |
+| `live-worker` | Celery on the `live` queue only: a photo a person just uploaded never waits behind a batch. |
+| `batch-worker` | Celery on the `bulk` and `live` queues: batches and live photos, taking the two queues in turn. |
+| `scheduler` | The scheduling process (`manage.py run_scheduler`). There is no Celery beat service. |
+| `web` | The production build of the React app on nginx, with `/api` passed to the API. |
+
+The backend services read `backend/.env`; only the host names of Postgres, Redis and MinIO
+are overridden for Docker. Every long-running service restarts unless stopped.
+
+**Worker counts and ports** are variables with these defaults, set in `backend/.env` or in
+the shell before `docker compose`:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LIVE_WORKER_CONCURRENCY` | 2 | Photos the live worker processes at once. |
+| `BATCH_WORKER_CONCURRENCY` | 6 | Photos the batch worker processes at once. |
+| `API_WORKERS` | 2 | API server processes. |
+| `API_PORT`, `WEB_PORT` | 8000, 8080 | Host ports of the API and the web app. |
+| `POSTGRES_PORT`, `REDIS_PORT`, `MINIO_PORT`, `MINIO_CONSOLE_PORT` | 5432, 6379, 9000, 9001 | Host ports of the data services. |
+| `WORKER_STOP_GRACE_PERIOD` | 300s | How long Docker lets a worker finish its photo on stop. Keep it above `MODEL_CALL_WAIT_SECONDS` plus `VISION_MODEL_WORKER_TIMEOUT_SECONDS`. |
+
+To change a count, edit `backend/.env` (for example `BATCH_WORKER_CONCURRENCY=3`) and run
+`docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d`. Compose
+recreates the services that read `backend/.env` (all the backend ones), and a setting reaches
+a service only that way, so run it after every change. The model-call cap
+(`MODEL_CALL_CAP` and `MODEL_CALL_LIVE_RESERVE`, 16 and 4, see "Model calls" below) and the
+other backend settings are read from `backend/.env` only; setting them in the shell has no
+effect. A busier model needs a higher concurrency, not more worker containers, and the
+model-call cap keeps the model from being overloaded either way.
+
+### For development: infrastructure in Docker, the backend on your machine
+
+```bash
+cp backend/.env.example backend/.env
+docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d postgres redis minio minio-init
 docker compose --env-file backend/.env -f infra/docker/compose.yaml ps -a   # check status
 
 cd backend
@@ -27,18 +84,19 @@ The official `minio/minio` and `minio/mc` images were removed from Docker Hub in
 - Sign-in is real. Create the first admin once (prompts for the password, or
   set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME` and
   `BOOTSTRAP_ADMIN_PASSWORD`; it does nothing if an admin already exists):
-  `uv run python manage.py bootstrap_admin`. User management, access requests,
-  guidelines, uploads, the thumbnail and the analysis run endpoints (detail,
-  status, attempts, retry) also use real database rows. The submission reads,
-  history and batch endpoints still return fixed fake data in their final
-  shapes. See "Stubs and the final contract" in `docs/API_CONTRACT.md`.
+  `uv run python manage.py bootstrap_admin` (in Docker, run it with
+  `docker compose ... exec api`). User management, access requests, guidelines,
+  uploads, the submission list, detail and runs, history, the thumbnail and
+  download, and the analysis run endpoints (detail, status, attempts, retry) use
+  real database rows. Only the batch endpoints still return fixed fake data in
+  their final shapes. See "Stubs and the final contract" in `docs/API_CONTRACT.md`.
 
-## Run the workers
+## Run the workers by hand
 
-Live and bulk analysis share one pipeline on two queues (`live` and `bulk`, the
-batch queue). Run a dedicated live worker so a quick job never waits behind a
-batch, and the scheduling process that sends retries, recovers crashed workers and
-watches the model:
+Docker starts these for you (see above). To run them on your machine instead: live and
+bulk analysis share one pipeline on two queues (`live` and `bulk`, the batch queue). Run
+a dedicated live worker so a quick job never waits behind a batch, and the scheduling
+process that sends retries, recovers crashed workers and watches the model:
 
 ```bash
 uv run celery -A config worker -Q live -n live@%h --concurrency 2
@@ -46,9 +104,9 @@ uv run celery -A config worker -Q bulk,live -n bulk@%h --concurrency 6
 uv run python manage.py run_scheduler
 ```
 
-Worker concurrency is the `--concurrency` flag on each command, not a setting yet.
-2 and 6 suit the current model server (at most 16 model calls at once, 2 + 6
-photos with two calls each). Change them to match another model. Postgres holds
+Worker concurrency is the `--concurrency` flag on each command (in Compose it is
+`LIVE_WORKER_CONCURRENCY` and `BATCH_WORKER_CONCURRENCY`). 2 and 6 suit the current model
+server: 8 photos with two calls each is at most 16 model calls at once. Postgres holds
 every run and decides; Redis only carries run ids.
 
 - **Workers** claim a run atomically, read the photo, make the two model calls
@@ -71,13 +129,31 @@ On macOS the default pool can stop at start with `ValueError: not enough values
 to unpack (expected 3, got 0)`. Put `FORKED_BY_MULTIPROCESSING=1` in front of the
 `celery` command.
 
-Still to come, each in its own change:
+### Model calls
 
-- **Docker services:** a shared Redis cap limits all model calls to 16 at once
-  with 4 kept for live photos; the cap, the live reserve and the worker
-  concurrency become settings; and a backend Dockerfile with Compose services for
-  the API, both workers and the scheduler lets one `docker compose up` start the
-  product. Until then, run the commands above.
+Every call to the vision model, from the analysis worker, answer-card generation and the
+admin guideline test, takes one slot from a shared cap kept in Redis (`shared/model_cap.py`,
+ADR 0017). `MODEL_CALL_CAP` (16) is the total and `MODEL_CALL_LIVE_RESERVE` (4) is how many
+of those slots are kept for live photos. Batch photos, answer-card generation and guideline
+tests share the other slots (12 at the defaults), so they cannot starve a live upload, and live
+calls do not shrink that share while no more of them run than the reserve. A slot is held only
+while the HTTP call runs and expires on its own if its holder dies. When the cap is full a call
+waits for a free slot: up to `MODEL_CALL_WAIT_SECONDS` (60) in a worker, and up to
+`MODEL_CALL_TEST_WAIT_SECONDS` (10) in the guideline test, which answers `503 MODEL_BUSY`. If
+Redis cannot be reached the call goes ahead and a warning is logged; worker concurrency still
+bounds the load. The log line "Model slot taken" carries `slots_in_use` and `slot_cap`; the
+API's JSON logs show them, the workers' plain-text Celery logs only the message.
+To count the slots from outside, remove the expired ones first, then count:
+
+```bash
+redis-cli ZREMRANGEBYSCORE brandphoto:model-call-slots -inf "$(date +%s)"
+redis-cli ZCARD brandphoto:model-call-slots  # every call
+redis-cli ZREMRANGEBYSCORE brandphoto:model-call-shared-slots -inf "$(date +%s)"
+redis-cli ZCARD brandphoto:model-call-shared-slots  # the calls that are not live
+```
+
+Still to come:
+
 - **Batches:** the scheduler tops up the batch queue fairly, round-robin between
   users with the oldest batch first, up to a configured batch capacity, and the
   upload rate limits are enforced. Until then the scheduler sends due batch runs

@@ -193,9 +193,9 @@ database schema changes for every criterion change.
 4. The UI displays durable progress and polls for completion.
 5. The worker calls the provided vision model twice in parallel (the card and
    the photo summary) and checks every reply. A broken or cut-off reply fails
-   the run at once; there is no automatic repair. A connection error, timeout or
-   429/5xx puts the run back on the queue with a retry time, up to 3 tries in
-   total.
+   the run at once; there is no automatic repair. A connection error, timeout,
+   429/5xx or a full model-call cap puts the run back on the queue with a retry
+   time, up to 3 tries in total.
 6. The UI opens the result and its shared chat, which opens with the analysis
    and the answer to the user's instructions (see Shared chat).
 

@@ -1,5 +1,4 @@
 import io
-from datetime import timedelta
 
 from django.http import FileResponse
 from drf_spectacular.types import OpenApiTypes
@@ -12,8 +11,10 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from modules.analysis import presenters as run_presenters
+from modules.analysis.models import AnalysisRun
 from modules.analysis.serializers import AnalysisRunSerializer
-from modules.submissions import services
+from modules.submissions import presenters, queries, services
 from modules.submissions.models import Submission
 from modules.submissions.serializers import (
     HistoryFilterSerializer,
@@ -21,35 +22,25 @@ from modules.submissions.serializers import (
     SubmissionCreateSerializer,
     SubmissionSerializer,
 )
-from shared import stubs
 from shared.api.error_schema import error_response
 from shared.storage import StoredObjectMissing
 
 
-def find_submission(submission_id):
-    sub = next((s for s in stubs.SUBMISSIONS if s["id"] == submission_id), None)
-    if sub is None:
-        raise NotFound()
-    return sub
+class SubmissionListView(ListAPIView):
+    """A list of submissions read from the database and shown in the contract's shape."""
+
+    def list(self, request, *args, **kwargs):
+        page = self.paginate_queryset(self.get_queryset())
+        rows = [presenters.submission_data(submission) for submission in page]
+        return self.get_paginated_response(self.get_serializer(rows, many=True).data)
 
 
-def started_submissions():
-    """Newest first. A photo in a draft batch has no run yet, so it is not in any list."""
-    started = [s for s in stubs.SUBMISSIONS if s["latest_run_id"] is not None]
-    return sorted(started, key=lambda s: s["created_at"], reverse=True)
-
-
-def latest_guideline_id(submission):
-    run = next(r for r in stubs.RUNS if r["id"] == submission["latest_run_id"])
-    return run["provenance"]["guideline_version_id"]
-
-
-class SubmissionListCreateView(ListAPIView):
+class SubmissionListCreateView(SubmissionListView):
     serializer_class = SubmissionSerializer
     parser_classes = [MultiPartParser, FormParser]
 
     def get_queryset(self):
-        return started_submissions()
+        return queries.started_submissions()
 
     @extend_schema(
         request=SubmissionCreateSerializer,
@@ -81,15 +72,32 @@ class SubmissionListCreateView(ListAPIView):
 class SubmissionDetailView(APIView):
     @extend_schema(responses=SubmissionSerializer)
     def get(self, request, submission_id):
-        return Response(SubmissionSerializer(find_submission(submission_id)).data)
+        submission = queries.submissions().filter(pk=submission_id).first()
+        if submission is None:
+            raise NotFound()
+        return Response(SubmissionSerializer(presenters.submission_data(submission)).data)
 
 
 class SubmissionRunsView(ListAPIView):
+    """Every run of one photo, newest first, each in the shape of `GET /analysis-runs/{id}`."""
+
     serializer_class = AnalysisRunSerializer
 
     def get_queryset(self):
-        sub = find_submission(self.kwargs["submission_id"])
-        return [r for r in stubs.RUNS if r["submission_id"] == sub["id"]]
+        submission_id = self.kwargs["submission_id"]
+        if not Submission.objects.filter(pk=submission_id).exists():
+            raise NotFound()
+        return (
+            AnalysisRun.objects.filter(submission_id=submission_id)
+            .select_related("guideline_version")
+            .defer("guideline_version__markdown", "guideline_version__parsed_definition")
+            .order_by("-created_at", "-id")
+        )
+
+    def list(self, request, *args, **kwargs):
+        page = self.paginate_queryset(self.get_queryset())
+        rows = [run_presenters.run_detail(run) for run in page]
+        return self.get_paginated_response(self.get_serializer(rows, many=True).data)
 
 
 class AnyAcceptNegotiation(DefaultContentNegotiation):
@@ -117,9 +125,7 @@ class SubmissionDownloadView(APIView):
             Submission.objects.select_related("image_blob").filter(pk=submission_id).first()
         )
         if submission is None:
-            # Stub data stays readable until the read endpoints use the database (4.12).
-            find_submission(submission_id)
-            return FileResponse(io.BytesIO(stubs.PNG_BYTES), content_type="image/png")
+            raise NotFound()
         try:
             stream = services.open_original(submission)
         except StoredObjectMissing:
@@ -150,8 +156,7 @@ class SubmissionThumbnailView(APIView):
             Submission.objects.select_related("image_blob").filter(pk=submission_id).first()
         )
         if submission is None:
-            find_submission(submission_id)  # stub data stays readable (see the download view)
-            return FileResponse(io.BytesIO(stubs.thumbnail_bytes()), content_type="image/jpeg")
+            raise NotFound()
         try:
             thumbnail = services.thumbnail_of(submission)
         except StoredObjectMissing:
@@ -160,7 +165,7 @@ class SubmissionThumbnailView(APIView):
 
 
 @extend_schema_view(get=extend_schema(parameters=[HistoryFilterSerializer]))
-class HistoryView(ListAPIView):
+class HistoryView(SubmissionListView):
     """Every started photo, newest first. All filters are optional and combine with AND."""
 
     serializer_class = SubmissionSerializer
@@ -168,17 +173,4 @@ class HistoryView(ListAPIView):
     def get_queryset(self):
         filters = HistoryFilterSerializer(data=self.request.query_params)
         filters.is_valid(raise_exception=True)
-        want = filters.validated_data
-        needle = want.get("filename", "").lower()
-        return [
-            s
-            for s in started_submissions()
-            if needle in s["original_filename"].lower()
-            and want.get("status") in (None, s["status"])
-            and want.get("uploaded_by") in (None, s["uploaded_by"]["id"])
-            and want.get("batch_id") in (None, s["batch_id"])
-            and want.get("guideline_version_id") in (None, latest_guideline_id(s))
-            and want.get("source") in (None, s["source"])
-            and s["created_at"] >= want.get("created_from", s["created_at"])
-            and s["created_at"] < want.get("created_to", s["created_at"] + timedelta(seconds=1))
-        ]
+        return queries.history(filters.validated_data)

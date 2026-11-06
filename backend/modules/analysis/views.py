@@ -1,8 +1,8 @@
 """The analysis run endpoints.
 
 A stored run is read from the database. The fixed stub runs of `shared/stubs.py` stay
-readable under their own ids, because the stub submission, history and batch endpoints still
-link to them (they get real data in their own changes).
+readable under their own ids, because the stub batch endpoints still link to them (they get
+real data in their own change).
 """
 
 from drf_spectacular.utils import extend_schema

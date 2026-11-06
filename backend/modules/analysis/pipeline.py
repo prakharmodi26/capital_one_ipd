@@ -6,8 +6,9 @@
    previous try kept is not repeated.
 4. Check: stop reason, full schema, every criterion answered exactly once, sanitized strings.
 5. Save: only the claim holder may write. A run succeeds only when both replies are valid.
-   Otherwise the run is queued again with a retry time (connection errors, timeouts and
-   429/5xx, up to the try limit) or failed with a code from `contract.py`.
+   Otherwise the run is queued again with a retry time (connection errors, timeouts,
+   429/5xx and a full model-call cap, up to the try limit) or failed with a code from
+   `contract.py`.
 
 Every try writes an attempt record. Raw replies go there, never into the logs.
 """
@@ -36,6 +37,7 @@ from modules.analysis.services import is_batch_run
 from modules.guidelines import cards
 from modules.submissions import derivatives
 from modules.submissions.models import Submission
+from shared.model_cap import CallOrigin
 from shared.storage import StorageUnavailable, StoredObjectMissing
 from shared.vision import (
     ModelBudgetExceeded,
@@ -146,7 +148,7 @@ def _failure_for_unavailable(exc: ModelUnavailable) -> AnalysisFailure:
         code = "model_unreachable"
     elif exc.kind == "timeout":
         code = "model_timeout"
-    elif exc.kind == "http" and exc.status_code in (429, 503):
+    elif exc.kind == "busy" or (exc.kind == "http" and exc.status_code in (429, 503)):
         code = "model_busy"
     elif exc.kind == "http" and (exc.status_code or 0) >= 500:
         code = "model_error"
@@ -537,5 +539,6 @@ def process(run_id, adapter: VisionAdapter | None = None) -> str:
         "Analysis try started",
         extra={"run_id": str(run_id), "attempt": claim.attempt_number, "try": claim.try_number},
     )
-    outcome = run_try(run, adapter or QwenAdapter())
+    origin = CallOrigin.BATCH if is_batch_run(run) else CallOrigin.LIVE
+    outcome = run_try(run, adapter or QwenAdapter(origin))
     return save_outcome(claim, outcome)

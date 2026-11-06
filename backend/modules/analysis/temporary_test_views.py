@@ -9,6 +9,7 @@ from modules.analysis import temporary_tests
 from shared.api.auth import IsAdminRole
 from shared.api.error_schema import error_response
 from shared.api.exceptions import PayloadTooLarge
+from shared.model_cap import CallOrigin
 from shared.vision import QwenAdapter
 
 
@@ -64,6 +65,10 @@ class TemporaryTestView(APIView):
                 "NO_ANSWER_CARD: no answer card was sent and no saved version has one for "
                 "this text. Generate the answer card first."
             ),
+            503: error_response(
+                "MODEL_BUSY: every model-call slot stayed taken for the whole wait. "
+                "Carries a Retry-After header."
+            ),
         },
     )
     def post(self, request):
@@ -76,7 +81,7 @@ class TemporaryTestView(APIView):
                 actor=request.user.id,
                 markdown=data["markdown"],
                 upload=data["file"],
-                adapter=QwenAdapter(),
+                adapter=QwenAdapter(CallOrigin.GUIDELINE_TEST),
                 card=card,
                 card_source=source,
             ),
@@ -85,7 +90,16 @@ class TemporaryTestView(APIView):
 
 
 class TemporaryTestChatView(TemporaryTestView):
-    @extend_schema(request=ChatInput, responses={200: ChatOutput})
+    @extend_schema(
+        request=ChatInput,
+        responses={
+            200: ChatOutput,
+            503: error_response(
+                "MODEL_BUSY: every model-call slot stayed taken for the whole wait. "
+                "Carries a Retry-After header."
+            ),
+        },
+    )
     def post(self, request):
         serializer = ChatInput(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -96,7 +110,7 @@ class TemporaryTestChatView(TemporaryTestView):
                 context=data["context"],
                 upload=data["file"],
                 messages_json=data["messages"],
-                adapter=QwenAdapter(),
+                adapter=QwenAdapter(CallOrigin.GUIDELINE_TEST),
             ),
             headers={"Cache-Control": "no-store"},
         )

@@ -1,6 +1,13 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from config.env import Env, load_env
+
+BACKEND = Path(__file__).resolve().parents[1]
 
 OLD_NAMES = ("QWEN_BASE_URL", "QWEN_API_KEY", "QWEN_MODEL", "GUIDELINE_REQUIRE_ANSWER_CARD")
 
@@ -121,8 +128,60 @@ def test_the_claim_outlives_a_model_call_and_the_broker_outlives_the_claim(setti
     )
     visibility = settings.CELERY_BROKER_TRANSPORT_OPTIONS["visibility_timeout"]
     assert visibility > settings.ANALYSIS_CLAIM_TTL_SECONDS
-    assert visibility > settings.VISION_MODEL_COMPILE_TIMEOUT_SECONDS
+    assert visibility > settings.ANSWER_CARD_COMPILE_TRIES * (
+        settings.MODEL_CALL_WAIT_SECONDS + settings.VISION_MODEL_COMPILE_TIMEOUT_SECONDS
+    )
     # Startup settings come from the shell, so check the parsed shape, not the default.
     waits = settings.ANALYSIS_RETRY_WAITS_SECONDS
     assert waits and all(isinstance(wait, float) and wait > 0 for wait in waits)
     assert not hasattr(settings, "CELERY_BEAT_SCHEDULE")
+
+
+def test_the_broker_outlives_a_card_compile_that_waited_for_a_slot(settings):
+    """With a long wait for a model-call slot the compile, not the claim, is the longest task:
+    each of its tries waits for a slot and then calls the model. Settings are read once at
+    startup, so they are loaded fresh in a separate process."""
+    env = os.environ | {
+        "MODEL_CALL_WAIT_SECONDS": "400",
+        "ANALYSIS_CLAIM_MARGIN_SECONDS": "401",
+        "VISION_MODEL_WORKER_TIMEOUT_SECONDS": "180",
+        "VISION_MODEL_COMPILE_TIMEOUT_SECONDS": "600",
+    }
+    code = (
+        "from config import settings; "
+        "print(settings.CELERY_BROKER_TRANSPORT_OPTIONS['visibility_timeout'])"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=BACKEND,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert int(result.stdout.split()[-1]) > settings.ANSWER_CARD_COMPILE_TRIES * (400 + 600)
+
+
+def test_model_call_cap_defaults_to_16_with_4_kept_for_live(monkeypatch):
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
+    env = load_env()
+    assert (env.model_call_cap, env.model_call_live_reserve) == (16, 4)
+
+
+def test_live_reserve_must_leave_room_for_batch_photos(monkeypatch, capsys):
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
+    monkeypatch.setenv("MODEL_CALL_CAP", "4")
+    monkeypatch.setenv("MODEL_CALL_LIVE_RESERVE", "4")
+    with pytest.raises(SystemExit):
+        load_env()
+    assert "MODEL_CALL_LIVE_RESERVE" in capsys.readouterr().err
+
+
+def test_the_wait_for_a_model_slot_must_fit_inside_a_workers_claim(monkeypatch, capsys):
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
+    monkeypatch.setenv("MODEL_CALL_WAIT_SECONDS", "90")
+    monkeypatch.setenv("ANALYSIS_CLAIM_MARGIN_SECONDS", "90")
+    with pytest.raises(SystemExit):
+        load_env()
+    assert "ANALYSIS_CLAIM_MARGIN_SECONDS" in capsys.readouterr().err

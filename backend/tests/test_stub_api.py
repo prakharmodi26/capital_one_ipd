@@ -128,47 +128,6 @@ def test_every_read_endpoint_requires_a_session(path):
 # --- submissions --------------------------------------------------------
 
 
-def test_submission_list_shows_mixed_states_newest_first(user):
-    body = user.get(f"{API}/submissions").json()
-    statuses = {s["status"] for s in body["data"]}
-    assert {"succeeded", "failed", "processing", "queued"} <= statuses
-    assert body["pagination"]["total_items"] == len(body["data"])
-    created = [s["created_at"] for s in body["data"]]
-    assert created == sorted(created, reverse=True)
-
-
-def test_submission_has_uploader_and_no_verdict(user):
-    detail = user.get(f"{API}/submissions/{stubs.SUBMISSION_CONTEXT_ID}").json()["data"]
-    assert detail["uploaded_by"] == {
-        "id": str(stubs.DEMO_USER_ID),
-        "username": "demo_user",
-    }
-    assert detail["status"] == "succeeded" and detail["primary_run_id"]
-    assert not {k for k in detail if "verdict" in k}
-    # The context and the pinned guideline belong to the run, not the submission.
-    assert not {"context", "guideline_version_id", "guideline_sequence"} & set(detail)
-
-
-def test_submission_detail_and_runs(user):
-    runs = user.get(f"{API}/submissions/{stubs.SUBMISSION_SUCCEEDED_ID}/runs").json()
-    assert runs["data"][0]["id"] == str(stubs.RUN_SUCCEEDED_ID)
-    assert user.get(f"{API}/submissions/{stubs.MISSING_ID}").status_code == 404
-
-
-def test_a_failed_submission_carries_the_failure_code(user):
-    detail = user.get(f"{API}/submissions/{stubs.SUBMISSION_TOO_LONG_ID}").json()["data"]
-    assert detail["error_code"] == "model_output_too_long"
-    assert detail["error_message"] and detail["can_retry"] is False
-
-
-def test_the_photos_of_a_draft_batch_are_not_in_any_list(user):
-    ids = {s["id"] for s in user.get(f"{API}/submissions").json()["data"]}
-    draft_photo = next(p for p in stubs.BATCH_PHOTOS[stubs.BATCH_DRAFT_ID] if p["submission_id"])
-    assert str(draft_photo["submission_id"]) not in ids
-    detail = user.get(f"{API}/submissions/{draft_photo['submission_id']}").json()["data"]
-    assert detail["latest_run_id"] is None and detail["status"] is None
-
-
 # Successful uploads are real now (stored in object storage); see tests/test_uploads.py.
 
 
@@ -197,21 +156,6 @@ def test_upload_context_over_2000_characters_is_rejected(user):
     response = user.post(f"{API}/submissions", {"file": png, "context": "x" * 2001})
     assert response.status_code == 400
     assert response.json()["error"]["field_errors"][0]["field"] == "context"
-
-
-def test_download_streams_image_bytes(user):
-    response = user.get(f"{API}/submissions/{stubs.SUBMISSION_SUCCEEDED_ID}/download")
-    assert response.status_code == 200
-    assert response["Content-Type"] == "image/png"
-    assert b"".join(response.streaming_content).startswith(b"\x89PNG")
-
-
-def test_thumbnail_is_a_small_jpeg(user):
-    response = user.get(f"{API}/submissions/{stubs.SUBMISSION_SUCCEEDED_ID}/thumbnail")
-    assert response.status_code == 200
-    assert response["Content-Type"] == "image/jpeg"
-    assert b"".join(response.streaming_content).startswith(b"\xff\xd8")
-    assert user.get(f"{API}/submissions/{stubs.MISSING_ID}/thumbnail").status_code == 404
 
 
 # --- analysis runs -------------------------------------------------------
@@ -385,57 +329,6 @@ def test_retry_of_an_unknown_run_is_404(user):
 
 def test_review_queue_is_gone(user):
     assert user.get(f"{API}/review-queue").status_code == 404
-
-
-def test_history_lists_started_photos_and_filters_by_status(user):
-    everything = user.get(f"{API}/history").json()
-    failed = user.get(f"{API}/history?status=failed").json()
-    assert 0 < len(failed["data"]) < len(everything["data"])
-    assert all(s["status"] == "failed" for s in failed["data"])
-    assert user.get(f"{API}/history?status=bogus").status_code == 400
-
-
-def names(response):
-    return {s["original_filename"] for s in response.json()["data"]}
-
-
-def test_history_filters_by_filename_uploader_and_source(user):
-    assert names(user.get(f"{API}/history?filename=HARBOR")) == {"harbor.png"}
-    mine = user.get(f"{API}/history?uploaded_by={stubs.TEAMMATE_ID}")
-    assert names(mine) >= {"teammate_photo.png"}
-    assert all(s["uploaded_by"]["username"] == "teammate" for s in mine.json()["data"])
-    batch = user.get(f"{API}/history?source=batch").json()["data"]
-    assert batch and all(s["batch_id"] for s in batch)
-    live = user.get(f"{API}/history?source=live").json()["data"]
-    assert live and not any(s["batch_id"] for s in live)
-
-
-def test_history_filters_by_batch_guideline_and_dates(user):
-    in_batch = user.get(f"{API}/history?batch_id={stubs.BATCH_COMPLETED_ID}").json()["data"]
-    assert len(in_batch) == 5 and {s["batch_id"] for s in in_batch} == {
-        str(stubs.BATCH_COMPLETED_ID)
-    }
-    other_guideline = user.get(f"{API}/history?guideline_version_id={stubs.MISSING_ID}")
-    assert other_guideline.json()["data"] == []
-    pinned = user.get(f"{API}/history?guideline_version_id={stubs.GUIDELINE_ID}").json()
-    assert pinned["pagination"] == user.get(f"{API}/history").json()["pagination"]
-    after = user.get(f"{API}/history?created_from=2026-10-04T00:00:00Z").json()["data"]
-    assert after and all(s["created_at"] >= "2026-10-04" for s in after)
-    before = user.get(f"{API}/history?created_to=2026-10-04T00:00:00Z").json()["data"]
-    assert before and all(s["created_at"] < "2026-10-04" for s in before)
-    assert user.get(f"{API}/history?created_from=yesterday").status_code == 400
-
-
-def test_history_filters_combine_with_and(user):
-    response = user.get(
-        f"{API}/history?status=failed&source=batch&batch_id={stubs.BATCH_COMPLETED_ID}"
-    )
-    assert len(response.json()["data"]) == 2
-
-
-def test_history_has_pages(user):
-    page = user.get(f"{API}/history?page_size=3").json()
-    assert len(page["data"]) == 3 and page["pagination"]["total_pages"] > 1
 
 
 # --- OpenAPI contract ---------------------------------------------------
