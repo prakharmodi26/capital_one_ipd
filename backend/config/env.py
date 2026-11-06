@@ -55,6 +55,8 @@ class Env(BaseSettings):
     upload_live_limit: int = Field(30, ge=1)
     upload_batch_limit: int = Field(600, ge=1)
     upload_limit_window_seconds: int = Field(60, ge=1, le=3600)
+    # The most photo records one batch holds, accepted and rejected together.
+    batch_max_photos: int = Field(1000, ge=1)
 
     # How long a sign-in lasts before the user must sign in again (seconds).
     session_lifetime_seconds: int = 8 * 60 * 60

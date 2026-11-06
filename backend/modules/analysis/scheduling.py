@@ -5,7 +5,8 @@ Every run lives in Postgres. Each tick this module:
 1. recovers runs whose worker died (the claim expired): the try is recorded as abandoned,
    then the run is queued again, or failed with `abandoned` after the last try;
 2. probes the model while it is down and resumes sending when it answers;
-3. sends due runs to the queues: new runs the API could not send, retries whose wait is
+3. cancels queued runs left in a batch whose cancel was asked for (`cancel_leftover_runs`);
+4. sends due runs to the queues: new runs the API could not send, retries whose wait is
    over, and runs sent but never claimed. Live runs go to the live queue and are never held
    back. Batch runs go to the bulk queue only up to the queue's capacity, chosen fairly
    between users (`top_up_batch_queue`), and are held back while the model is down.
@@ -32,7 +33,7 @@ from django.db.models.functions import Now, RowNumber
 
 from modules.analysis import health
 from modules.analysis.models import AnalysisAttempt, AnalysisRun
-from modules.analysis.services import queue_for, send_run
+from modules.analysis.services import cancel_queued_runs, queue_for, send_run
 from modules.batches import state as batch_state
 from modules.submissions.models import Submission
 from shared import vision
@@ -43,6 +44,9 @@ BATCH_SIZE = 200
 # Held by the one scheduler that is topping up the bulk queue, so the free-slot count and the
 # sends are never decided by two schedulers at once.
 TOP_UP_LOCK_KEY = 0x62617463  # "batc"
+# How far back the fair order looks for a user's latest batch send. A user who is sending
+# has one inside it; a user without one goes first, like a user who never had a send.
+LAST_SEND_WINDOW_SECONDS = 60 * 60
 
 
 def _ago(seconds: float):
@@ -147,16 +151,40 @@ def _due(*, resend_only: bool = False):
     )
 
 
+def cancel_leftover_runs(*, limit: int = BATCH_SIZE) -> int:
+    """Cancel queued runs of batches whose cancel was asked for. Call it in a transaction.
+
+    A try that ends, or a claim that is recovered, while a cancel is still being saved can
+    queue its run again after the cancel looked for queued runs. Retrying a failed photo, or a
+    batch's failures, clears the cancel in the transaction that queues them again, so any
+    such run is left over.
+    """
+    leftovers = list(
+        AnalysisRun.objects.select_for_update(skip_locked=True, of=("self",))
+        .filter(
+            status=AnalysisRun.Status.QUEUED,
+            submission__batch__cancel_requested_at__isnull=False,
+        )
+        .values_list("pk", flat=True)[:limit]
+    )
+    if not leftovers:
+        return 0
+    cancelled = cancel_queued_runs(AnalysisRun.objects.filter(pk__in=leftovers))
+    logger.warning("Queued runs of a cancelled batch were cancelled", extra={"runs": cancelled})
+    return cancelled
+
+
 # A batch photo takes its turn in the bulk rotation. A photo retried by hand goes to the live
 # queue like any live photo, so it is neither held back nor counted against the bulk capacity.
 IS_LIVE = Q(live_retry=True) | Q(submission__source=Submission.Source.LIVE)
 
 
 def send_due_runs(*, limit: int = BATCH_SIZE) -> int:
-    """Send every due live run, resend batch runs the workers never claimed, and top up the
-    bulk queue. Returns how many messages were sent."""
+    """Cancel what a cancelled batch left queued, send every due live run, resend batch runs
+    the workers never claimed, and top up the bulk queue. Returns how many messages were sent."""
     sent = 0
     with transaction.atomic():
+        cancel_leftover_runs(limit=limit)
         for run in _due().filter(IS_LIVE).order_by("created_at")[:limit]:
             if not send_run(str(run.pk), queue_for(run)):
                 return sent  # the broker is down; try again next tick
@@ -189,8 +217,9 @@ def _fair_order(limit: int) -> list:
 
     Round-robin between users: every user with a waiting photo gets one before anyone gets a
     second. In each round the user whose most recent batch send is oldest goes first (a user
-    who never had a send comes before all), then the one whose batch started first. Within a
-    user the oldest batch goes first, then its oldest photo. The user is the batch's creator.
+    with no send in the last `LAST_SEND_WINDOW_SECONDS` comes before all), then the one whose
+    batch started first. Within a user the oldest batch goes first, then its oldest photo. The
+    user is the batch's creator.
     """
     owner = F("submission__batch__created_by_id")
     started = F("submission__batch__started_at")
@@ -216,7 +245,7 @@ def _fair_order(limit: int) -> list:
     last_send = dict(
         AnalysisRun.objects.exclude(IS_LIVE)
         .filter(
-            sent_to_queue_at__isnull=False,
+            sent_to_queue_at__gte=_ago(LAST_SEND_WINDOW_SECONDS),
             submission__batch__created_by_id__in={row[1] for row in rows},
         )
         .values_list("submission__batch__created_by_id")

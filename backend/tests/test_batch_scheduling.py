@@ -200,6 +200,25 @@ def test_a_user_who_never_had_a_send_goes_before_one_who_just_had_one(sends, cap
     assert send_log(sends, names) == ["B1"]  # not stuck behind A's whole batch
 
 
+@pytest.mark.parametrize(
+    ("sent_ago", "first"),
+    [
+        (scheduling.LAST_SEND_WINDOW_SECONDS - 60, "B1"),  # A's send still counts
+        (scheduling.LAST_SEND_WINDOW_SECONDS + 60, "A2"),  # it does not: A's batch is older
+    ],
+)
+def test_a_send_older_than_the_window_counts_as_no_send(sends, capacity, sent_ago, first):
+    capacity.ANALYSIS_BATCH_QUEUE_CAPACITY = 1
+    a, b = make_user("a"), make_user("b")
+    _, a_runs = make_batch(a, photos=2, started_ago=3 * 60 * 60)
+    _, b_runs = make_batch(b, photos=1, started_ago=60)  # B never had a send
+    set_status(a_runs[0], "succeeded")
+    mark_sent(a_runs[0], sent_ago)
+    names = labels({**named(a_runs, "A"), **named(b_runs, "B")})
+    scheduling.send_due_runs()
+    assert send_log(sends, names) == [first]
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_later_small_batch_interleaves_with_a_big_one_already_running(sends, capacity):
     """Real ticks, one transaction each: B's photos slip in as slots free up, then alternate."""

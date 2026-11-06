@@ -603,10 +603,11 @@ the order they were uploaded, accepted and rejected together:
 **Upload.** A bad file is not an error: the photo is recorded as rejected and the
 response is `201` with `state: "rejected"`, so it still shows after a refresh.
 Errors: `400` (no file), `403`, `404`, `409 BATCH_NOT_DRAFT` (the batch has
-started), `409 BATCH_FULL` (1,000 photo records, accepted and rejected), `429
-RATE_LIMITED` (over 600 batch uploads per minute for this user; `Retry-After`),
-`503 STORAGE_UNAVAILABLE`. Zip files are opened in the browser and never sent to
-the server. The browser sends up to 4 photos at a time.
+started), `409 BATCH_FULL` (1,000 photo records by default, accepted and
+rejected; `BATCH_MAX_PHOTOS`), `429 RATE_LIMITED` (over 600 batch uploads per
+minute for this user; `Retry-After`), `503 STORAGE_UNAVAILABLE`. Zip files are
+opened in the browser and never sent to the server. The browser sends up to 4
+photos at a time.
 
 **Start.** Pins the active guideline, locks membership and queues every
 accepted photo. Errors: `400` (context over the limit), `403`, `404`,

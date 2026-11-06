@@ -113,7 +113,7 @@ class BatchUploadView(APIView):
             201: BatchPhotoSerializer,
             403: NOT_OWNER,
             404: NOT_FOUND,
-            409: error_response("BATCH_NOT_DRAFT, or BATCH_FULL at 1,000 photo records."),
+            409: error_response("BATCH_NOT_DRAFT, or BATCH_FULL at BATCH_MAX_PHOTOS records."),
             429: RATE_LIMITED,
             503: error_response("STORAGE_UNAVAILABLE"),
         },

@@ -160,7 +160,7 @@ photo. Starting a batch only queues its runs in Postgres, so a cancel needs
 nothing removed from Redis. Each photo it sends is logged as `Batch run sent`
 with its run, batch and owner. Upload limits (`UPLOAD_LIVE_LIMIT`,
 `UPLOAD_BATCH_LIMIT`, `UPLOAD_LIMIT_WINDOW_SECONDS`) are counted in Redis per
-user.
+user. `BATCH_MAX_PHOTOS` (default 1,000) caps the photo records of one batch.
 
 ## Check it
 

@@ -123,7 +123,7 @@ outside source control.
 | Image | Size sent to the model (1024 px) and its JPEG quality |
 | Probabilities | Whether to request score probabilities (default on) |
 | Retries | Tries (3) and waits (10 s, 30 s, with small random jitter) |
-| Limits | Upload rate limits (30 live and retries, 600 batch photos, per minute) |
+| Limits | Upload rate limits (30 live and retries, 600 batch photos, per minute); photos per batch (1,000) |
 
 The settings built so far are in `backend/.env.example`: `VISION_MODEL_BASE_URL`,
 `_API_KEY`, `_NAME`, `_TIMEOUT_SECONDS` (guideline test and chat, at most 120 s),
@@ -135,7 +135,7 @@ The settings built so far are in `backend/.env.example`: `VISION_MODEL_BASE_URL`
 photos on the bulk queue at once) and `_SCHEDULER_TICK_SECONDS` (2);
 `MODEL_DOWN_FAILURE_THRESHOLD` (5) and `MODEL_PROBE_INTERVAL_SECONDS` (10);
 `UPLOAD_LIVE_LIMIT` (30), `UPLOAD_BATCH_LIMIT` (600) and
-`UPLOAD_LIMIT_WINDOW_SECONDS` (60). A
+`UPLOAD_LIMIT_WINDOW_SECONDS` (60); `BATCH_MAX_PHOTOS` (1,000 photo records). A
 run's claim lasts the worker call timeout plus the claim margin, and the broker
 redelivery timeout is set above it.
 

@@ -270,6 +270,7 @@ UPLOAD_THROTTLE = {
     "batch_limit": env.upload_batch_limit,
     "window_seconds": env.upload_limit_window_seconds,
 }
+BATCH_MAX_PHOTOS = env.batch_max_photos
 
 # The session is an opaque server-side id sent only in this cookie. It is HttpOnly
 # (scripts cannot read it) and Secure outside local development. SameSite=Lax keeps

@@ -1,7 +1,7 @@
 """Batch actions (ADR 0014).
 
 Each action runs in one transaction under the batch row lock. That lock is what keeps the
-membership still once a batch has started and keeps the 1,000-photo cap exact while a few
+membership still once a batch has started and keeps the photo cap exact while a few
 uploads arrive at once. Whenever an action also touches runs, the batch row is locked first.
 
 Starting only queues the runs. The scheduling process sends them to the workers fairly
@@ -13,6 +13,7 @@ import logging
 import uuid
 from pathlib import Path
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from django.db.models.functions import Now
@@ -27,7 +28,6 @@ from modules.batches.contract import (
     CANCELLING,
     COMPLETED,
     DRAFT,
-    MAX_PHOTOS_PER_BATCH,
     REJECTIONS,
 )
 from modules.batches.models import Batch, RejectedBatchItem
@@ -82,10 +82,10 @@ def _ensure_room(batch: Batch) -> None:
         Submission.objects.filter(batch=batch).count()
         + RejectedBatchItem.objects.filter(batch=batch).count()
     )
-    if records >= MAX_PHOTOS_PER_BATCH:
+    if records >= settings.BATCH_MAX_PHOTOS:
         raise Conflict(
             "BATCH_FULL",
-            f"A batch holds at most {MAX_PHOTOS_PER_BATCH:,} photos, including skipped files.",
+            f"A batch holds at most {settings.BATCH_MAX_PHOTOS:,} photos, including skipped files.",
         )
 
 

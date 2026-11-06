@@ -4,7 +4,6 @@ Plain constants shared by the models, the serializers and the upload service, so
 documents one set of statuses, rejection codes and limits.
 """
 
-MAX_PHOTOS_PER_BATCH = 1000  # accepted and rejected photo records together
 MAX_BATCH_NAME_CHARS = 120
 
 DRAFT, QUEUED, PROCESSING, CANCELLING, COMPLETED = (

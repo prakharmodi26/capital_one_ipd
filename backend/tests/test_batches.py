@@ -15,7 +15,7 @@ from modules.analysis import health, pipeline
 from modules.analysis.models import AnalysisRun, ModelHealth
 from modules.analysis.tasks import run_analysis
 from modules.audit.models import AuditEvent
-from modules.batches import contract, services
+from modules.batches import contract
 from modules.batches.models import Batch, RejectedBatchItem
 from modules.guidelines.models import ActiveGuideline
 from modules.submissions import derivatives
@@ -415,10 +415,6 @@ def test_storage_being_down_is_an_error_not_a_rejection(mine, owner):
 # --- membership lock and the cap ---------------------------------------------------
 
 
-def test_the_cap_is_a_thousand_photo_records_of_either_kind():
-    assert contract.MAX_PHOTOS_PER_BATCH == 1000
-
-
 def test_the_real_cap_takes_the_1000th_photo_and_refuses_the_1001st(mine, owner):
     batch, _ = make_batch(owner, photos=0, started=False)
     blob = shared_blob()
@@ -457,8 +453,8 @@ def test_the_same_photo_twice_makes_two_independent_submissions_and_runs(mine, o
     assert AnalysisRun.objects.filter(submission__batch_id=batch["id"]).count() == 2
 
 
-def test_a_batch_refuses_more_than_the_cap_counting_rejected_files(mine, owner, monkeypatch):
-    monkeypatch.setattr(services, "MAX_PHOTOS_PER_BATCH", 3)
+def test_a_batch_refuses_more_than_the_cap_counting_rejected_files(mine, owner, settings):
+    settings.BATCH_MAX_PHOTOS = 3
     batch, _ = make_batch(owner, photos=0, started=False)
     assert mine.post(f"{API}/batches/{batch.pk}/uploads", photo()).status_code == 201
     assert mine.post(f"{API}/batches/{batch.pk}/uploads", photo("a.txt", b"x", "text/plain"))
@@ -483,13 +479,13 @@ def test_a_started_batch_takes_no_more_photos(mine, owner, guideline):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_uploads_cannot_pass_the_cap_or_the_lock(owner, monkeypatch):
+def test_concurrent_uploads_cannot_pass_the_cap_or_the_lock(owner, settings):
     """Two requests at once must never both take the last place."""
     import threading
 
     from django.db import connection
 
-    monkeypatch.setattr(services, "MAX_PHOTOS_PER_BATCH", 3)
+    settings.BATCH_MAX_PHOTOS = 3
     batch, _ = make_batch(owner, photos=2, started=False)
     ready = threading.Barrier(2)
     results = []
@@ -710,6 +706,30 @@ def test_a_run_whose_worker_crashed_in_a_cancelled_batch_is_cancelled(mine, owne
     assert scheduling.recover_expired_claims() == {"requeued": 0, "failed": 0, "cancelled": 1}
     assert fresh(runs[0]).status == "cancelled"
     assert get(mine, batch.pk)["status"] == "completed"
+
+
+def test_a_retry_saved_while_a_cancel_commits_is_cancelled_by_the_next_scheduler_pass(mine, owner):
+    """The worker read the batch just before the cancel committed, so it queued a retry."""
+    from modules.analysis import scheduling
+    from shared.vision import ModelUnavailable
+
+    batch, runs = make_batch(owner, photos=1)
+    claim = pipeline.claim_run(runs[0].pk)
+    model = FakeModel()
+    model.card.append(ModelUnavailable("timeout"))
+    model.summary.append(ModelUnavailable("timeout"))
+    outcome = pipeline.run_try(AnalysisRun.objects.get(pk=runs[0].pk), model)
+    act(mine, batch.pk, "cancel")  # the photo runs, so the cancel leaves it alone
+    with patch("modules.batches.state.cancel_requested_for_run", return_value=False):
+        assert pipeline.save_outcome(claim, outcome) == "queued"
+    AnalysisRun.objects.filter(pk=runs[0].pk).update(retry_at=timezone.now())  # wait is over
+    with patch.object(run_analysis, "apply_async") as apply_async:
+        assert scheduling.send_due_runs() == 0
+    assert not apply_async.called
+    run = fresh(runs[0])
+    assert run.status == "cancelled" and run.retry_at is None and run.finished_at
+    data = get(mine, batch.pk)
+    assert data["status"] == "completed" and data["progress"]["cancelled"] == 1
 
 
 def test_cancel_refusals(mine, owner):
