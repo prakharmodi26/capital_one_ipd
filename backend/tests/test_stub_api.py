@@ -128,12 +128,6 @@ def test_every_read_endpoint_requires_a_session(path):
 # --- submissions --------------------------------------------------------
 
 
-def test_submission_detail_and_runs(user):
-    runs = user.get(f"{API}/submissions/{stubs.SUBMISSION_SUCCEEDED_ID}/runs").json()
-    assert runs["data"][0]["id"] == str(stubs.RUN_SUCCEEDED_ID)
-    assert user.get(f"{API}/submissions/{stubs.MISSING_ID}").status_code == 404
-
-
 # Successful uploads are real now (stored in object storage); see tests/test_uploads.py.
 
 
@@ -162,21 +156,6 @@ def test_upload_context_over_2000_characters_is_rejected(user):
     response = user.post(f"{API}/submissions", {"file": png, "context": "x" * 2001})
     assert response.status_code == 400
     assert response.json()["error"]["field_errors"][0]["field"] == "context"
-
-
-def test_download_streams_image_bytes(user):
-    response = user.get(f"{API}/submissions/{stubs.SUBMISSION_SUCCEEDED_ID}/download")
-    assert response.status_code == 200
-    assert response["Content-Type"] == "image/png"
-    assert b"".join(response.streaming_content).startswith(b"\x89PNG")
-
-
-def test_thumbnail_is_a_small_jpeg(user):
-    response = user.get(f"{API}/submissions/{stubs.SUBMISSION_SUCCEEDED_ID}/thumbnail")
-    assert response.status_code == 200
-    assert response["Content-Type"] == "image/jpeg"
-    assert b"".join(response.streaming_content).startswith(b"\xff\xd8")
-    assert user.get(f"{API}/submissions/{stubs.MISSING_ID}/thumbnail").status_code == 404
 
 
 # --- analysis runs -------------------------------------------------------

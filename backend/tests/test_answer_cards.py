@@ -9,6 +9,7 @@ import pytest
 
 from modules.guidelines import answer_cards, cards, compiler, tasks
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
+from tests.card_helpers import adapter_factory
 from tests.test_stub_api import login
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -165,7 +166,7 @@ def worker(monkeypatch):
     monkeypatch.setattr(
         tasks.compile_answer_card, "apply_async", lambda args, queue: queued.append((args, queue))
     )
-    monkeypatch.setattr(tasks, "QwenAdapter", lambda: adapter)
+    monkeypatch.setattr(tasks, "QwenAdapter", adapter_factory(adapter))
 
     class Worker:
         def __init__(self):

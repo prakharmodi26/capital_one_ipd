@@ -11,6 +11,7 @@ from modules.analysis.services import enqueue_run, is_batch_run, queue_for
 from modules.analysis.tasks import run_analysis
 from modules.submissions.models import Submission
 from tests.analysis_helpers import FakeModel, make_run
+from tests.card_helpers import adapter_factory
 
 pytestmark = pytest.mark.django_db
 
@@ -69,7 +70,7 @@ def test_the_task_only_hands_the_run_id_to_the_pipeline():
 def test_the_task_skips_runs_that_are_not_queued(monkeypatch):
     run = make_run("live")
     model = FakeModel()
-    monkeypatch.setattr(pipeline, "QwenAdapter", lambda: model)
+    monkeypatch.setattr(pipeline, "QwenAdapter", adapter_factory(model))
     AnalysisRun.objects.filter(pk=run.pk).update(status=AnalysisRun.Status.CANCELLED)
     assert run_analysis(str(run.pk)) == "cancelled"
     assert model.calls == []

@@ -13,6 +13,7 @@ from modules.analysis import card_analysis
 from modules.guidelines import cards
 from modules.guidelines.models import GuidelineActivation, GuidelineVersion
 from shared.vision import ModelReply, ModelUnavailable
+from tests.card_helpers import adapter_factory
 from tests.test_answer_cards import MARKDOWN, SAMPLE_CARD
 from tests.test_stub_api import login
 
@@ -196,7 +197,9 @@ class CardAdapter:
 @pytest.fixture
 def qwen(monkeypatch):
     adapter = CardAdapter()
-    monkeypatch.setattr("modules.analysis.temporary_test_views.QwenAdapter", lambda: adapter)
+    monkeypatch.setattr(
+        "modules.analysis.temporary_test_views.QwenAdapter", adapter_factory(adapter)
+    )
     return adapter
 
 

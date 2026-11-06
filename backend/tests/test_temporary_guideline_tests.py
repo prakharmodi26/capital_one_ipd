@@ -16,6 +16,7 @@ from modules.analysis import temporary_tests
 from modules.guidelines import cards
 from shared.api.exceptions import ModelServiceError
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
+from tests.card_helpers import adapter_factory
 from tests.test_answer_cards import SAMPLE_CARD
 from tests.test_stub_api import login
 from tests.test_uploads import bad_checksum_png
@@ -76,7 +77,9 @@ def accounts(db):
 @pytest.fixture
 def fake(monkeypatch):
     adapter = FakeAdapter()
-    monkeypatch.setattr("modules.analysis.temporary_test_views.QwenAdapter", lambda: adapter)
+    monkeypatch.setattr(
+        "modules.analysis.temporary_test_views.QwenAdapter", adapter_factory(adapter)
+    )
     return adapter
 
 
@@ -376,7 +379,7 @@ def test_adapter_maps_and_logs_provider_errors(
     monkeypatch.setattr("shared.vision.OpenAI", MagicMock(return_value=client))
     with pytest.raises(raised):
         QwenAdapter().complete([{"role": "user", "content": "private-payload"}], {})
-    (record,) = caplog.records
+    (record,) = [r for r in caplog.records if r.getMessage() == "Model call failed"]
     assert record.status_code == status
     assert record.error_class == "APIStatusError"
     assert "private-payload" not in caplog.text

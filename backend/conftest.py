@@ -1,9 +1,15 @@
+import fakeredis
 import pytest
 
 
 @pytest.fixture(autouse=True)
-def isolated_cache(settings):
-    """Tests use an in-process cache, so they need no Redis and never share counters."""
+def isolated_cache(settings, monkeypatch):
+    """Tests use an in-process cache and an in-process model-call cap, so they need no Redis
+    and never share counters (or slots) with each other or with a Redis running locally."""
+    from shared import model_cap
+
+    fake = fakeredis.FakeRedis(server=fakeredis.FakeServer(), decode_responses=True)
+    monkeypatch.setattr(model_cap, "_client", lambda: fake)
     from django.core.cache import cache
 
     from shared.storage import MemoryStorage

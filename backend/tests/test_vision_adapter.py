@@ -167,3 +167,82 @@ def test_the_probe_counts_any_http_answer_below_500_as_the_model_being_up(
 def test_the_probe_is_false_when_nothing_is_configured(settings):
     settings.VISION_MODEL_BASE_URL = ""
     assert vision.model_answers() is False
+
+
+# --- the shared cap on concurrent model calls -----------------------------------------
+
+
+def test_the_call_holds_a_slot_for_the_http_call_only(monkeypatch):
+    from shared import model_cap
+
+    seen = {}
+
+    def create(**kwargs):
+        seen["during"] = model_cap.slots_in_use()
+        return reply_with()
+
+    install(monkeypatch, create=create)
+    QwenAdapter().complete([], {})
+    assert seen["during"] == 1
+    assert model_cap.slots_in_use() == 0
+
+
+def test_the_slot_is_freed_when_the_call_fails(monkeypatch):
+    from shared import model_cap
+
+    install(monkeypatch, create=APIConnectionError(request=REQUEST))
+    with pytest.raises(ModelUnavailable):
+        QwenAdapter().complete([], {})
+    assert model_cap.slots_in_use() == 0
+
+
+def test_the_slot_expires_a_margin_after_the_call_timeout(monkeypatch):
+    from shared import model_cap
+
+    expiry = {}
+
+    def create(**kwargs):
+        ((member, score),) = model_cap._client().zrange(model_cap.SLOTS_KEY, 0, -1, withscores=True)
+        expiry["left"] = score - model_cap._server_time(model_cap._client())
+        return reply_with()
+
+    install(monkeypatch, create=create)
+    QwenAdapter().complete([], {}, timeout=180)
+    assert 180 < expiry["left"] <= 180 + model_cap.HOLD_MARGIN_SECONDS
+
+
+def test_a_full_cap_is_busy_not_an_outage(monkeypatch, settings, caplog):
+    from shared import model_cap
+    from shared.vision import ModelBusy
+
+    settings.MODEL_CALL_CAP = 1
+    settings.MODEL_CALL_LIVE_RESERVE = 0
+    settings.MODEL_CALL_WAIT_SECONDS = 0
+    client, _ = install(monkeypatch, create=lambda **kw: reply_with())
+    with model_cap.model_slot(model_cap.CallOrigin.LIVE, timeout=180):
+        with pytest.raises(ModelBusy) as raised:
+            QwenAdapter().complete([{"role": "user", "content": "private-payload"}], {})
+    assert raised.value.kind == "busy" and not raised.value.outage
+    assert isinstance(raised.value, ModelUnavailable)
+    client.chat.completions.create.assert_not_called()  # the model was never asked
+    assert caplog.records[-1].model_failure == "busy"
+    assert "private-payload" not in str(raised.value)
+
+
+def test_only_batch_calls_give_way_to_the_live_reserve(monkeypatch, settings):
+    from shared import model_cap
+    from shared.vision import ModelBusy
+
+    settings.MODEL_CALL_CAP = 2
+    settings.MODEL_CALL_LIVE_RESERVE = 1
+    settings.MODEL_CALL_WAIT_SECONDS = 0
+    install(monkeypatch, create=lambda **kw: reply_with())
+    with model_cap.model_slot(model_cap.CallOrigin.BATCH, timeout=180):
+        with pytest.raises(ModelBusy):
+            QwenAdapter(model_cap.CallOrigin.BATCH).complete([], {})
+        for origin in (
+            model_cap.CallOrigin.LIVE,
+            model_cap.CallOrigin.CARD_GENERATION,
+            model_cap.CallOrigin.GUIDELINE_TEST,
+        ):
+            assert QwenAdapter(origin).complete([], {}).content

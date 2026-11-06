@@ -141,3 +141,12 @@ def test_live_reserve_must_leave_room_for_batch_photos(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         load_env()
     assert "MODEL_CALL_LIVE_RESERVE" in capsys.readouterr().err
+
+
+def test_the_wait_for_a_model_slot_must_fit_inside_a_workers_claim(monkeypatch, capsys):
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
+    monkeypatch.setenv("MODEL_CALL_WAIT_SECONDS", "90")
+    monkeypatch.setenv("ANALYSIS_CLAIM_MARGIN_SECONDS", "90")
+    with pytest.raises(SystemExit):
+        load_env()
+    assert "ANALYSIS_CLAIM_MARGIN_SECONDS" in capsys.readouterr().err

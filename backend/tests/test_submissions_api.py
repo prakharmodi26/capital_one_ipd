@@ -6,7 +6,11 @@ from datetime import timedelta
 import pytest
 from django.test import Client
 
+from modules.analysis.models import AnalysisRun
+from modules.guidelines.models import ActiveGuideline, GuidelineVersion
+from tests.card_helpers import card_for
 from tests.submission_helpers import Status, World
+from tests.test_uploads import image_bytes, upload
 
 API = "/api/v1"
 ROW_FIELDS = {
@@ -218,3 +222,119 @@ def test_the_list_costs_a_fixed_number_of_queries(world, ben, django_assert_max_
     # session, user, count, rows: the same however many photos there are
     with django_assert_max_num_queries(5):
         assert len(rows(ben.get(f"{API}/history"))) == 6
+
+
+# --- the runs of one photo ----------------------------------------------------------
+
+
+def test_the_runs_of_a_photo_are_newest_first_in_the_run_shape(world, ben):
+    photo = world.add("a.jpg", runs=[(Status.FAILED, 0), (Status.SUCCEEDED, 1)])
+    older, newer = photo.runs.order_by("created_at")
+    older.error_code = "model_timeout"
+    older.save()
+    data = rows(ben.get(f"{API}/submissions/{photo.pk}/runs"))
+    assert [r["id"] for r in data] == [str(newer.pk), str(older.pk)]
+    assert [r["status"] for r in data] == ["succeeded", "failed"]
+    assert all(r["submission_id"] == str(photo.pk) for r in data)
+    assert data[0]["provenance"]["guideline_sequence"] == 2
+    assert data[1]["provenance"]["guideline_sequence"] == 1
+    assert data[1]["error_code"] == "model_timeout" and data[1]["can_retry"] is True
+    assert not {key for run in data for key in run if "verdict" in key}
+
+
+def test_the_runs_of_another_photo_are_not_mixed_in(world, ben):
+    one = world.add("one.jpg", day=1)
+    world.add("two.jpg", day=2)
+    assert len(rows(ben.get(f"{API}/submissions/{one.pk}/runs"))) == 1
+
+
+@pytest.mark.parametrize("suffix", ["runs", "download", "thumbnail"])
+def test_an_unknown_photo_has_no_runs_download_or_thumbnail(world, ben, suffix):
+    assert ben.get(f"{API}/submissions/{uuid.uuid4()}/{suffix}").status_code == 404
+
+
+@pytest.mark.parametrize("suffix", ["runs", "download", "thumbnail"])
+def test_the_photo_endpoints_need_a_session(world, suffix):
+    photo = world.add("a.jpg")
+    assert Client().get(f"{API}/submissions/{photo.pk}/{suffix}").status_code == 401
+
+
+# --- failures on the rows ---------------------------------------------------------------
+
+
+def test_a_failed_photo_carries_the_failure_of_its_latest_run(world, ben):
+    photo = world.add("a.jpg", runs=[(Status.FAILED, 0)])
+    AnalysisRun.objects.filter(submission=photo).update(error_code="model_output_too_long")
+    history = rows(ben.get(f"{API}/history"))[0]
+    detail = ben.get(f"{API}/submissions/{photo.pk}").json()["data"]
+    for row in (history, detail):
+        assert row["error_code"] == "model_output_too_long"
+        assert row["error_message"] and row["can_retry"] is False
+
+
+def test_a_retried_photo_shows_no_failure_while_its_new_run_is_waiting(world, ben):
+    photo = world.add("a.jpg", runs=[(Status.FAILED, 0), (Status.QUEUED, 0)])
+    AnalysisRun.objects.filter(submission=photo, status=Status.FAILED).update(
+        error_code="model_busy"
+    )
+    row = rows(ben.get(f"{API}/submissions"))[0]
+    assert row["status"] == "queued"
+    assert (row["error_code"], row["error_message"], row["can_retry"]) == (None, None, None)
+
+
+# --- a real upload, end to end ------------------------------------------------------------
+
+
+@pytest.fixture
+def with_active_guideline(world):
+    markdown = "# Photos\n- Use daylight."
+    version = GuidelineVersion.objects.create(
+        sequence=3,
+        markdown=markdown,
+        content_hash="c" * 64,
+        contract_version="1",
+        answer_card=card_for(markdown),
+        created_by=world.admin,
+    )
+    ActiveGuideline.objects.create(pk=1, guideline_version=version)
+    return version
+
+
+def test_an_uploaded_photo_is_listed_with_its_uploader_and_can_be_read_back(
+    world, with_active_guideline
+):
+    ana = sign_in(world, world.ana)
+    ben = sign_in(world, world.ben)
+    data = image_bytes()
+    response = ana.post(
+        f"{API}/submissions",
+        {"file": upload("harbor.png", data, "image/png"), "context": "Is it bright enough?"},
+    )
+    assert response.status_code == 202
+    ids = response.json()["data"]
+
+    for client in (ana, ben):  # everyone signed in sees it
+        row = rows(client.get(f"{API}/history"))[0]
+        assert row["id"] == ids["submission_id"] and row["latest_run_id"] == ids["run_id"]
+        assert row["original_filename"] == "harbor.png" and row["source"] == "live"
+        assert row["uploaded_by"] == {"id": str(world.ana.pk), "username": "ana"}
+        assert row["status"] == "queued"
+    assert names(ben.get(f"{API}/history?uploaded_by={world.ana.pk}")) == ["harbor.png"]
+    assert names(ben.get(f"{API}/history?uploaded_by={world.ben.pk}")) == []
+    assert names(ben.get(f"{API}/history?filename=HARB&status=queued&source=live")) == [
+        "harbor.png"
+    ]
+    assert names(ben.get(f"{API}/history?guideline_version_id={with_active_guideline.pk}")) == [
+        "harbor.png"
+    ]
+
+    runs = rows(ben.get(f"{API}/submissions/{ids['submission_id']}/runs"))
+    assert [r["id"] for r in runs] == [ids["run_id"]]
+    assert runs[0]["context"] == "Is it bright enough?"
+    assert runs[0]["provenance"]["guideline_version_id"] == str(with_active_guideline.pk)
+
+    original = ben.get(f"{API}/submissions/{ids['submission_id']}/download")
+    assert b"".join(original.streaming_content) == data
+    thumbnail = ben.get(f"{API}/submissions/{ids['submission_id']}/thumbnail")
+    assert thumbnail["Content-Type"] == "image/jpeg"
+    assert b"".join(thumbnail.streaming_content).startswith(b"\xff\xd8")

@@ -97,6 +97,17 @@ class Env(BaseSettings):
     model_down_failure_threshold: int = Field(5, ge=1, le=100)
     model_probe_interval_seconds: float = Field(10, gt=0, le=3600)
 
+    @field_validator("analysis_claim_margin_seconds")
+    @classmethod
+    def _margin_covers_the_wait_for_a_model_slot(cls, value: int, info: ValidationInfo) -> int:
+        wait = info.data.get("model_call_wait_seconds")
+        if wait is not None and value <= wait:
+            raise ValueError(
+                "must be above MODEL_CALL_WAIT_SECONDS, or a worker waiting for a model slot "
+                "would lose its claim on the photo"
+            )
+        return value
+
     @field_validator("analysis_retry_waits_seconds")
     @classmethod
     def _waits_are_positive_numbers(cls, value: str) -> str:

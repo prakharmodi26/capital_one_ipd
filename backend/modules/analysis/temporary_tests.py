@@ -21,10 +21,11 @@ from shared.api.exceptions import (
     Conflict,
     InvalidAnswerCard,
     ModelBudgetError,
+    ModelBusyError,
     ModelServiceError,
     PayloadTooLarge,
 )
-from shared.vision import ModelBudgetExceeded, ModelUnavailable, VisionAdapter
+from shared.vision import ModelBudgetExceeded, ModelBusy, ModelUnavailable, VisionAdapter
 
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
 MAX_IMAGE_PIXELS = 40_000_000
@@ -80,6 +81,8 @@ def complete(adapter: VisionAdapter, messages, schema):
         reply = adapter.complete(messages, schema.model_json_schema())
     except ModelBudgetExceeded:
         raise ModelBudgetError() from None
+    except ModelBusy:
+        raise ModelBusyError() from None
     except ModelUnavailable:
         raise ModelServiceError() from None
     try:
@@ -134,6 +137,8 @@ def card_preview(card, source, image_url, adapter):
         answers, mood, reply = card_analysis.answer_card(card, image_url, adapter)
     except ModelBudgetExceeded:
         raise ModelBudgetError() from None
+    except ModelBusy:
+        raise ModelBusyError() from None
     except ModelUnavailable:
         raise ModelServiceError() from None
     except card_analysis.AnswerFailed as exc:
