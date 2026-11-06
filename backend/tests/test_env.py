@@ -1,17 +1,26 @@
 import pytest
 
-from config.env import load_env
+from config.env import Env, load_env
+
+OLD_NAMES = ("QWEN_BASE_URL", "QWEN_API_KEY", "QWEN_MODEL", "GUIDELINE_REQUIRE_ANSWER_CARD")
 
 
 @pytest.fixture(autouse=True)
 def isolated_env(monkeypatch, tmp_path):
-    """Start from a complete env and no .env file, so only the test's change matters."""
+    """Start from a complete env and no .env file, so only the test's change matters.
+
+    Every variable the settings read is cleared first, so a value exported in the
+    developer's shell (a real model URL, say) cannot leak into a test.
+    """
     monkeypatch.chdir(tmp_path)
+    for name in [*(field.upper() for field in Env.model_fields), *OLD_NAMES]:
+        monkeypatch.delenv(name, raising=False)
     for key, value in {
         "DJANGO_SECRET_KEY": "x" * 40,
         "POSTGRES_DB": "db",
         "POSTGRES_USER": "u",
         "POSTGRES_PASSWORD": "p",
+        "REDIS_URL": "redis://localhost:6379/0",
     }.items():
         monkeypatch.setenv(key, value)
 
@@ -113,5 +122,7 @@ def test_the_claim_outlives_a_model_call_and_the_broker_outlives_the_claim(setti
     visibility = settings.CELERY_BROKER_TRANSPORT_OPTIONS["visibility_timeout"]
     assert visibility > settings.ANALYSIS_CLAIM_TTL_SECONDS
     assert visibility > settings.VISION_MODEL_COMPILE_TIMEOUT_SECONDS
-    assert settings.ANALYSIS_RETRY_WAITS_SECONDS == [10.0, 30.0]
+    # Startup settings come from the shell, so check the parsed shape, not the default.
+    waits = settings.ANALYSIS_RETRY_WAITS_SECONDS
+    assert waits and all(isinstance(wait, float) and wait > 0 for wait in waits)
     assert not hasattr(settings, "CELERY_BEAT_SCHEDULE")
