@@ -53,8 +53,9 @@ class Env(BaseSettings):
     vision_model_timeout_seconds: float = Field(120, gt=0, le=120)
     # Answer-card generation runs in a worker, not a request, and takes minutes.
     vision_model_compile_timeout_seconds: float = Field(600, gt=0, le=1800)
-    # One analysis model call in the worker. It caps the card call's output budget too.
+    # One analysis model call in the worker.
     vision_model_worker_timeout_seconds: float = Field(180, gt=0, le=1800)
+    # Caps the card call's output budget (the smaller of this and 500 + 200 per criterion).
     vision_model_max_output_tokens: int = Field(8192, ge=256, le=65536)
     # Ask for the log-probabilities that give each score its confidence.
     vision_model_request_logprobs: bool = True
