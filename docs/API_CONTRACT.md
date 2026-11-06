@@ -122,7 +122,8 @@ is stored with the run, and a run is queued), `GET /submissions/{id}/download`,
 `GET /submissions/{id}/thumbnail` and the four analysis-run endpoints (run,
 status, attempts and retry). A stored run is read from the database; the fixed
 stub runs stay readable under their ids because the stub submission, history and
-batch endpoints still link to them. Stubbed now: the submission and history
+batch endpoints still link to them. `429 RATE_LIMITED` on live uploads and
+retries arrives with the batches change. Stubbed now: the submission and history
 reads and every batch endpoint. The stub batch endpoints and the retry of a stub
 run enforce the real permission rule against the fake data; `demo_user` records
 count as the caller's own and `teammate` records do not, so a regular user sees

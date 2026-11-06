@@ -9,10 +9,10 @@ The API contract for the analysis worker, batches and real history is published
 before the logic exists, so the frontend can build against the final shapes now
 (`docs/API_CONTRACT.md`, decision records `docs/decisions/0011` to `0016`).
 
-- **New stub endpoints** (fixed fake data, final shapes): `GET
-  /analysis-runs/{id}/attempts`, `POST /analysis-runs/{id}/retry`, `GET
-  /submissions/{id}/thumbnail`, and every batch endpoint (`/batches`,
-  `/batches/{id}`, `/photos`, `/uploads`, `/start`, `/cancel`, `/retry-failures`).
+- **New endpoints** (final shapes): `GET /analysis-runs/{id}/attempts`, `POST
+  /analysis-runs/{id}/retry` and `GET /submissions/{id}/thumbnail` (now real,
+  see below), and every batch endpoint (`/batches`, `/batches/{id}`, `/photos`,
+  `/uploads`, `/start`, `/cancel`, `/retry-failures`; still fixed fake data).
 - **Changed shapes:** the run now has an answer per criterion of the card (24
   criteria from `prototype/samples/sample-card-v3.json`), `context`, `try_count`,
   `max_tries`, `retry_at`, `error_code`, `error_message`, `can_retry`,
@@ -218,10 +218,9 @@ The 24 criteria in a result are the ones of `prototype/samples/sample-card-v3.js
   policy exists (ADR 0015) and are not in the schema.
 - Reanalyze, chat, deletion, audit, batch rename and batch export. They are not
   in the schema.
-- The real logic behind the Sprint 3 stubs: the analysis worker, retries, the
-  queues and scheduling process, batches, rate limits, the model-call cap, real
-  history, the thumbnail, and pixel measurements. See `docs/decisions/0011` to
-  `0016`.
+- The real logic behind the remaining Sprint 3 stubs and limits: batches (with
+  the fair batch top-up), rate limits, the model-call cap, real submission reads
+  and history, and pixel measurements. See `docs/decisions/0011` to `0016`.
 - Redis and file-storage readiness checks. `/ready` currently checks only the
   database. Celery queues, CI, structured logging and the Vite proxy exist.
 
