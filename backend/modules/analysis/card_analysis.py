@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from django.conf import settings
 from jsonschema import Draft202012Validator
 
+from modules.analysis.contract import MAX_CONTEXT_CHARS
 from modules.guidelines import cards
 from shared.vision import ModelReply, VisionAdapter
 
@@ -66,7 +67,6 @@ RESPONSE_PROMPT = (
     "say whether the photo passes, fails or complies with any guideline or brand rule."
 )
 
-MAX_CONTEXT_CHARS = 2000
 EVIDENCE = {"type": "string", "maxLength": 600}
 CARD_BASE_TOKENS = 500
 CARD_TOKENS_PER_CRITERION = 200
@@ -319,7 +319,7 @@ def read_card_reply(card: dict, reply: ModelReply) -> tuple[list[dict], list[dic
     `answers` keeps the card's order; each item has the criterion's id, name, weight and
     must_pass (read from the card, never from the model), then answer, score (None for
     cannot_assess / not_applicable), confidence (0 to 1 or None), the probability of every
-    score and the evidence.
+    possible answer (None without log-probabilities) and the evidence.
     """
     data = _parse(reply, card_schema(card))
     answers = []
@@ -329,6 +329,11 @@ def read_card_reply(card: dict, reply: ModelReply) -> tuple[list[dict], list[dic
         # Trust the alignment only when it found the same answer the JSON holds.
         if probs and probs["answer"] != parsed["score"]:
             probs = None
+        # Every answer is keyed. One the model did not rank among its top guesses at that
+        # position has a probability too small to matter, so it reads 0.
+        everyone = (
+            {a: probs["distribution"].get(a, 0.0) for a in cards.SCORE5_ANSWERS} if probs else None
+        )
         answers.append(
             {
                 "id": f["id"],
@@ -338,7 +343,7 @@ def read_card_reply(card: dict, reply: ModelReply) -> tuple[list[dict], list[dic
                 "answer": parsed["score"],
                 "score": int(parsed["score"]) if parsed["score"].isdigit() else None,
                 "confidence": probs["probability"] if probs else None,
-                "score_probabilities": probs["distribution"] if probs else None,
+                "score_probabilities": everyone,
                 "evidence": parsed["evidence"],
             }
         )

@@ -6,7 +6,7 @@ from pathlib import Path
 from django.db import transaction
 from rest_framework.exceptions import UnsupportedMediaType
 
-from modules.analysis.card_analysis import MAX_CONTEXT_CHARS
+from modules.analysis.contract import MAX_CONTEXT_CHARS
 from modules.analysis.models import AnalysisRun
 from modules.analysis.services import enqueue_run
 from modules.guidelines.models import ActiveGuideline
@@ -110,5 +110,13 @@ def open_original(submission: Submission):
         raise StoredObjectMissing
     try:
         return get_storage().open(blob.original_key)
+    except StorageUnavailable:
+        raise StorageServiceError() from None
+
+
+def thumbnail_of(submission: Submission) -> bytes:
+    """The display thumbnail, made from the original if a photo stored earlier has none."""
+    try:
+        return derivatives.thumbnail_for(submission.image_blob)
     except StorageUnavailable:
         raise StorageServiceError() from None

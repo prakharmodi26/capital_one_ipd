@@ -65,11 +65,12 @@ class SubmissionListCreateView(ListAPIView):
         },
     )
     def post(self, request):
-        # `context` is validated but not stored yet; the pipeline change stores it with the run.
         data = SubmissionCreateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         submission, run = services.create_live_submission(
-            upload=data.validated_data["file"], actor=request.user
+            upload=data.validated_data["file"],
+            actor=request.user,
+            context=data.validated_data.get("context", ""),
         )
         accepted = {"submission_id": submission.pk, "run_id": run.pk, "status": run.status}
         return Response(
@@ -138,13 +139,24 @@ class SubmissionThumbnailView(APIView):
     @extend_schema(
         responses={
             (200, "image/jpeg"): OpenApiTypes.BINARY,
-            404: error_response("NOT_FOUND: no such submission, or its thumbnail is not made yet."),
+            404: error_response(
+                "NOT_FOUND: no such submission, or its photo is gone from storage."
+            ),
         }
     )
     def get(self, request, submission_id):
         """The display thumbnail (about 320 px, no metadata), shown inline."""
-        find_submission(submission_id)  # stub data only: stored uploads have no thumbnail yet
-        return FileResponse(io.BytesIO(stubs.thumbnail_bytes()), content_type="image/jpeg")
+        submission = (
+            Submission.objects.select_related("image_blob").filter(pk=submission_id).first()
+        )
+        if submission is None:
+            find_submission(submission_id)  # stub data stays readable (see the download view)
+            return FileResponse(io.BytesIO(stubs.thumbnail_bytes()), content_type="image/jpeg")
+        try:
+            thumbnail = services.thumbnail_of(submission)
+        except StoredObjectMissing:
+            raise NotFound() from None
+        return FileResponse(io.BytesIO(thumbnail), content_type="image/jpeg")
 
 
 @extend_schema_view(get=extend_schema(parameters=[HistoryFilterSerializer]))

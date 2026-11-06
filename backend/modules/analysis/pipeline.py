@@ -7,7 +7,7 @@
 4. Check: stop reason, full schema, every criterion answered exactly once, sanitized strings.
 5. Save: only the claim holder may write. A run succeeds only when both replies are valid.
    Otherwise the run is queued again with a retry time (connection errors, timeouts and
-   429/5xx, up to the try limit) or failed with a code from `failures.py`.
+   429/5xx, up to the try limit) or failed with a code from `contract.py`.
 
 Every try writes an attempt record. Raw replies go there, never into the logs.
 """
@@ -29,6 +29,7 @@ from django.db.models import DateTimeField, ExpressionWrapper, F, Max, Q
 from django.db.models.functions import Coalesce, Now
 
 from modules.analysis import card_analysis, health
+from modules.analysis.contract import RESULT_VERSION
 from modules.analysis.failures import AUTOMATIC_RETRY_CODES, AnalysisFailure
 from modules.analysis.models import AnalysisAttempt, AnalysisRun
 from modules.analysis.services import is_batch_run
@@ -46,7 +47,6 @@ from shared.vision import (
 
 logger = logging.getLogger(__name__)
 
-RESULT_VERSION = "result-1"
 CARD, SUMMARY = "card", "summary"
 
 

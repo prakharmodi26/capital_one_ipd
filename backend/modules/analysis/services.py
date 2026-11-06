@@ -124,3 +124,16 @@ def retry_run(run_id, *, actor) -> AnalysisRun:
         )
         enqueue_run(run)
     return run
+
+
+def audit_raw_reply_access(actor, run_id, attempt_numbers: list[int]) -> None:
+    """Record that an admin read the raw model replies of these tries (restricted access)."""
+    request_id = get_request_id()
+    AuditEvent.objects.create(
+        actor=actor,
+        action="analysis.raw_replies_read",
+        target_type="analysis_run",
+        target_id=str(run_id),
+        after={"attempts": attempt_numbers},
+        correlation_id=uuid.UUID(request_id) if request_id else None,
+    )

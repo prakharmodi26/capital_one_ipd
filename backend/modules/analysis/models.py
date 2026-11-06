@@ -72,7 +72,7 @@ class AnalysisRun(models.Model):
     # Only the holder of this token may save a result. It expires if the worker dies.
     claim_token = models.UUIDField(null=True, blank=True)
     claim_expires_at = models.DateTimeField(null=True, blank=True)
-    # Why a failed run failed (modules/analysis/failures.py). The message is fixed per code.
+    # Why a failed run failed (modules/analysis/contract.py). The message is fixed per code.
     error_code = models.CharField(max_length=32, blank=True)
 
     created_at = models.DateTimeField(default=timezone.now, editable=False)

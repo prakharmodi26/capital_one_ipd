@@ -9,7 +9,7 @@ from django.db import close_old_connections
 from django.utils import timezone
 
 from modules.analysis import card_analysis, health, pipeline, scheduling
-from modules.analysis.failures import FAILURES
+from modules.analysis.contract import FAILURES
 from modules.analysis.models import AnalysisAttempt, AnalysisRun
 from modules.analysis.services import cancel_queued_run
 from modules.guidelines import cards
