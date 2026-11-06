@@ -149,6 +149,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-django" },
     { name = "pytest-env" },
+    { name = "pyyaml" },
     { name = "ruff" },
 ]
 
@@ -174,6 +175,7 @@ dev = [
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-django", specifier = ">=4.14.0" },
     { name = "pytest-env", specifier = ">=1.7.1" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "ruff", specifier = ">=0.16.10" },
 ]
 

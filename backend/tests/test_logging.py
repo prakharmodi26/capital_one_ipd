@@ -75,3 +75,14 @@ def test_filter_falls_back_to_the_request_on_the_record():
     RequestIdFilter().filter(record)
 
     assert record.request_id == "abc-123"
+
+
+def test_workers_configure_logging_from_the_project_settings(monkeypatch, settings):
+    from celery.signals import setup_logging
+
+    import config.celery
+
+    applied = []
+    monkeypatch.setattr(config.celery, "dictConfig", applied.append)
+    setup_logging.send(sender=None)
+    assert applied == [settings.LOGGING]

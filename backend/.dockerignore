@@ -1,0 +1,17 @@
+# Secrets and local state never go into the image: settings come from the environment.
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Tests and their fixtures are not needed to run the product.
+tests/
+**/test_*.py
+conftest.py
+
+Dockerfile
+.dockerignore
