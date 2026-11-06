@@ -209,6 +209,8 @@ def _provenance(*, returned=True):
     }
 
 
+LIVE_CREATED = _t(3)  # every live upload and its run
+CLAIM_DELAY = timedelta(seconds=5)  # from queued to claimed
 TRY_TIME = timedelta(seconds=32)
 RETRY_WAITS = [timedelta(seconds=10), timedelta(seconds=30)]  # before tries 2 and 3 (ADR 0011)
 TRANSIENT_CODES = {"model_unreachable", "model_timeout", "model_busy", "model_error"}
@@ -219,9 +221,8 @@ def _try_started(run_started, number):
     return run_started + sum(RETRY_WAITS[: number - 1], TRY_TIME * (number - 1))
 
 
-def _run(run_id, submission_id, status, *, day=3, tries=1, context=None, **extra):
+def _run(run_id, submission_id, status, *, created=LIVE_CREATED, tries=1, context=None, **extra):
     """A run in the final contract shape. `extra` overrides any field."""
-    created = _t(day)
     base = {
         "id": run_id,
         "submission_id": submission_id,
@@ -232,7 +233,7 @@ def _run(run_id, submission_id, status, *, day=3, tries=1, context=None, **extra
         "retry_at": None,
         **NO_FAILURE,
         "created_at": created,
-        "started_at": created + timedelta(seconds=5),
+        "started_at": created + CLAIM_DELAY,
         "finished_at": None,
         "provenance": _provenance(returned=status == "succeeded"),
         "result": None,
@@ -245,7 +246,7 @@ def _run(run_id, submission_id, status, *, day=3, tries=1, context=None, **extra
     return base
 
 
-def _submission(sub_id, run, filename, *, owner=DEMO_USER, batch_id=None, day=3):
+def _submission(sub_id, run, filename, *, owner=DEMO_USER, batch_id=None, created=LIVE_CREATED):
     """A submission whose run fields mirror its latest run. `run=None` is a draft-batch photo."""
     return {
         "id": sub_id,
@@ -260,7 +261,7 @@ def _submission(sub_id, run, filename, *, owner=DEMO_USER, batch_id=None, day=3)
         "error_message": run["error_message"] if run else None,
         "can_retry": run["can_retry"] if run else None,
         "version": 1,
-        "created_at": _t(day),
+        "created_at": created,
     }
 
 
@@ -293,8 +294,7 @@ RUNS = [
         RUN_RETRY_WAIT_ID,
         SUBMISSION_RETRY_WAIT_ID,
         "queued",
-        retry_at=_t(3, 12, 1, 30),
-        started_at=_t(3, 12, 0, 5),
+        retry_at=LIVE_CREATED + CLAIM_DELAY + TRY_TIME + RETRY_WAITS[0],
     ),
     _run(
         RUN_OTHER_FAILED_ID,
@@ -331,8 +331,23 @@ SUBMISSIONS = [
 
 # --- batches ------------------------------------------------------------------
 
+# Each batch is created, filled, then started START_DELAY later; its runs are made at start.
+BATCH_CREATED = {
+    BATCH_DRAFT_ID: _t(4, 9, 30),
+    BATCH_EMPTY_ID: _t(4, 9, 20),
+    BATCH_PROCESSING_ID: _t(4, 9),
+    BATCH_ALL_DONE_ID: _t(3, 9),
+    BATCH_COMPLETED_ID: _t(2, 9),
+}
+START_DELAY = timedelta(minutes=30)
 
-def _rejected(number, filename, code, owner):
+
+def _uploaded(batch_id, number):
+    """Photos are numbered by tens per batch; photo n arrives n % 10 minutes after creation."""
+    return BATCH_CREATED[batch_id] + timedelta(minutes=number % 10)
+
+
+def _rejected(batch_id, number, filename, code, owner):
     return {
         "id": _id(0xF, number),
         "filename": filename,
@@ -346,7 +361,7 @@ def _rejected(number, filename, code, owner):
         "retry_at": None,
         **NO_FAILURE,
         "uploaded_by": owner,
-        "created_at": _t(4, 9, number),
+        "created_at": _uploaded(batch_id, number),
     }
 
 
@@ -354,6 +369,7 @@ def _accepted(batch_id, number, status, *, failure=None, owner=DEMO_USER, starte
     """One accepted batch photo: its submission and (once started) its run join the stub lists."""
     filename = f"batch_photo_{number:02d}.jpg"
     submission_id = _id(0xB, number)
+    uploaded = _uploaded(batch_id, number)
     run = None
     if started:
         extra = failure_fields(failure) if failure else {}
@@ -365,7 +381,7 @@ def _accepted(batch_id, number, status, *, failure=None, owner=DEMO_USER, starte
             _id(0xC, number),
             submission_id,
             status,
-            day=4,
+            created=BATCH_CREATED[batch_id] + START_DELAY,
             tries=tries,
             context=BATCH_CONTEXT,
             result=_result(context=BATCH_CONTEXT) if status == "succeeded" else None,
@@ -373,7 +389,7 @@ def _accepted(batch_id, number, status, *, failure=None, owner=DEMO_USER, starte
         )
         RUNS.append(run)
     SUBMISSIONS.append(
-        _submission(submission_id, run, filename, owner=owner, batch_id=batch_id, day=4)
+        _submission(submission_id, run, filename, owner=owner, batch_id=batch_id, created=uploaded)
     )
     return {
         "id": _id(0xF, number),
@@ -390,7 +406,7 @@ def _accepted(batch_id, number, status, *, failure=None, owner=DEMO_USER, starte
         "error_message": run["error_message"] if run else None,
         "can_retry": run["can_retry"] if run else None,
         "uploaded_by": owner,
-        "created_at": _t(4, 9, number),
+        "created_at": uploaded,
     }
 
 
@@ -408,8 +424,11 @@ def _progress(photos):
     }
 
 
-def _batch(batch_id, name, status, photos, created, *, owner=DEMO_USER, **extra):
+def _batch(batch_id, name, status, photos, *, owner=DEMO_USER, **extra):
     started = status != "draft"
+    created = BATCH_CREATED[batch_id]
+    run_ids = {p["run_id"] for p in photos}
+    finished = [r["finished_at"] for r in RUNS if r["id"] in run_ids]
     base = {
         "id": batch_id,
         "name": name,
@@ -417,8 +436,8 @@ def _batch(batch_id, name, status, photos, created, *, owner=DEMO_USER, **extra)
         "context": BATCH_CONTEXT if started else None,
         "created_by": owner,
         "created_at": created,
-        "started_at": created + timedelta(minutes=30) if started else None,
-        "finished_at": created + timedelta(hours=1) if status == "completed" else None,
+        "started_at": created + START_DELAY if started else None,
+        "finished_at": max(finished) if status == "completed" else None,
         "guideline_version_id": GUIDELINE_ID if started else None,
         "guideline_sequence": GUIDELINE_SEQUENCE if started else None,
         "waiting_for_model": False,
@@ -431,7 +450,7 @@ def _batch(batch_id, name, status, photos, created, *, owner=DEMO_USER, **extra)
 _DRAFT_PHOTOS = [
     _accepted(BATCH_DRAFT_ID, 1, None, started=False),
     _accepted(BATCH_DRAFT_ID, 2, None, started=False),
-    _rejected(3, "notes.pdf", "unsupported_type", DEMO_USER),
+    _rejected(BATCH_DRAFT_ID, 3, "notes.pdf", "unsupported_type", DEMO_USER),
 ]
 _PROCESSING_PHOTOS = [
     _accepted(BATCH_PROCESSING_ID, 11, "succeeded"),
@@ -462,20 +481,17 @@ BATCH_PHOTOS = {
     BATCH_ALL_DONE_ID: _ALL_DONE_PHOTOS,
 }
 BATCHES = [  # newest first
-    _batch(BATCH_DRAFT_ID, "Draft with photos", "draft", _DRAFT_PHOTOS, _t(4, 9, 30)),
-    _batch(BATCH_EMPTY_ID, "Empty draft", "draft", [], _t(4, 9, 20)),
+    _batch(BATCH_DRAFT_ID, "Draft with photos", "draft", _DRAFT_PHOTOS),
+    _batch(BATCH_EMPTY_ID, "Empty draft", "draft", []),
     _batch(
         BATCH_PROCESSING_ID,
         "Spring campaign",
         "processing",
         _PROCESSING_PHOTOS,
-        _t(4, 9),
         waiting_for_model=True,
     ),
-    _batch(BATCH_ALL_DONE_ID, "Winter set", "completed", _ALL_DONE_PHOTOS, _t(3, 9)),
-    _batch(
-        BATCH_COMPLETED_ID, "Autumn shoot", "completed", _COMPLETED_PHOTOS, _t(2, 9), owner=TEAMMATE
-    ),
+    _batch(BATCH_ALL_DONE_ID, "Winter set", "completed", _ALL_DONE_PHOTOS),
+    _batch(BATCH_COMPLETED_ID, "Autumn shoot", "completed", _COMPLETED_PHOTOS, owner=TEAMMATE),
 ]
 
 

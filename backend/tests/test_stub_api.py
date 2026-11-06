@@ -1,6 +1,7 @@
 """Contract tests for the stub endpoints: fixed fake data in the final shapes (no DB rows)."""
 
 import io
+from datetime import datetime, timedelta
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -298,6 +299,12 @@ def test_a_run_waiting_to_retry_is_queued_with_a_retry_time(user):
     data = user.get(f"{API}/analysis-runs/{stubs.RUN_RETRY_WAIT_ID}/status").json()["data"]
     assert data["status"] == "queued" and data["retry_at"] and data["try_count"] == 1
     assert data["error_code"] is None
+    attempts = user.get(f"{API}/analysis-runs/{stubs.RUN_RETRY_WAIT_ID}/attempts").json()["data"]
+    (try_one,) = attempts
+    waited = datetime.fromisoformat(data["retry_at"]) - datetime.fromisoformat(
+        try_one["finished_at"]
+    )
+    assert waited == timedelta(seconds=10)  # the first default wait (ADR 0011)
 
 
 def test_unknown_run_is_404(user):

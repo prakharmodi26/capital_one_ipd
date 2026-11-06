@@ -173,7 +173,9 @@ back to `queued`. The queue-state, try and failure fields change only while the
 run is not terminal, each change in a transaction, and only through these
 writers:
 
-- the claim holder: the outcome of its try;
+- a worker: the atomic claim (moves the run from `queued` to `processing`, sets
+  the claim token and expiry, and starts a new try), then, as the claim holder
+  only, the outcome of that try;
 - the scheduling process: sending, resending and abandoned tries;
 - the API, for these writes only:
   - a live upload creates its queued run and sends it to the live queue;

@@ -126,6 +126,26 @@ def test_a_busy_model_failure_used_every_try(user):
     assert attempts[-1]["finished_at"] == status["finished_at"]
 
 
+def test_batch_times_follow_create_upload_start_and_finish(user):
+    for batch in user.get(f"{API}/batches").json()["data"]:
+        photos = user.get(f"{API}/batches/{batch['id']}/photos").json()["data"]
+        assert all(batch["created_at"] < p["created_at"] for p in photos)
+        for p in (p for p in photos if p["submission_id"]):
+            submission = user.get(f"{API}/submissions/{p['submission_id']}").json()["data"]
+            assert submission["created_at"] == p["created_at"]
+        if not batch["started_at"]:
+            continue
+        assert all(p["created_at"] < batch["started_at"] for p in photos)
+        runs = [
+            user.get(f"{API}/analysis-runs/{p['run_id']}").json()["data"]
+            for p in photos
+            if p["run_id"]
+        ]
+        assert all(r["created_at"] >= batch["started_at"] for r in runs)
+        if batch["status"] == "completed":
+            assert batch["finished_at"] == max(r["finished_at"] for r in runs)
+
+
 def test_batch_photos_join_history_with_the_batch_id(user):
     rows = user.get(f"{API}/history?batch_id={stubs.BATCH_PROCESSING_ID}").json()["data"]
     assert len(rows) == 6 and {r["source"] for r in rows} == {"batch"}
