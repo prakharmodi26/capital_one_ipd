@@ -621,3 +621,18 @@ describe("Markdown import and export", () => {
     expect(await downloads[0].blob.text()).toBe(GUIDELINE_V1.markdown);
   });
 });
+
+describe("live preview", () => {
+  it("updates next to the editor as the admin types", async () => {
+    installFakeBackend({ signedInAs: "admin" });
+    const user = userEvent.setup();
+    openGuidelines();
+    const editor = await screen.findByRole("textbox", { name: /Guideline \(Markdown\)/ });
+    await user.clear(editor);
+    await user.type(editor, "# Hello{Enter}{Enter}- **bold** <b>x</b>");
+    const preview = screen.getByLabelText("Markdown preview");
+    expect(within(preview).getByRole("heading", { name: "Hello" })).toBeInTheDocument();
+    expect(preview.querySelector("li b").textContent).toBe("bold");
+    expect(preview.querySelectorAll("b")).toHaveLength(1); // typed <b> is escaped, not rendered
+  });
+});

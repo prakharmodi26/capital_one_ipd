@@ -9,6 +9,7 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { RequestAccessPage } from "./pages/RequestAccessPage";
 import { AccessRequestsPage } from "./pages/AccessRequestsPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
 
 // Which component renders each nav path. Placeholders get replaced as the
@@ -20,6 +21,7 @@ const PAGES = {
   "/history": <PlaceholderPage title="History" description="Every submitted image, its status, and its verdict." />,
   "/review": <PlaceholderPage title="Review queue" description="Results the system was unsure about, waiting for a human decision." />,
   "/guidelines": <GuidelinesPage />,
+  "/settings": <SettingsPage />,
   "/admin/users": <UsersPage />,
   "/admin/access-requests": <AccessRequestsPage />,
 };

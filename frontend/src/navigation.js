@@ -18,6 +18,10 @@ export const NAV_SECTIONS = [
     ],
   },
   {
+    title: "Account",
+    items: [{ path: "/settings", label: "Settings", icon: "gear", roles: null }],
+  },
+  {
     title: "Administration",
         items: [
       { path: "/admin/users", label: "Users", icon: "users", roles: [ROLES.ADMIN] },

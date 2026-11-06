@@ -11,6 +11,7 @@ import { hasRole, useAuth } from "../auth/context";
 import { GUIDELINE_TEMPLATE } from "../guidelineTemplate";
 import { downloadMarkdown, readMarkdownFile } from "../markdownFile";
 import { ROLES } from "../navigation";
+import { renderMd } from "../renderMd";
 import { AnswerCardSection } from "./AnswerCardSection";
 import { GuidelineTestArea } from "./GuidelineTestArea";
 import { GuidelineWritingHelp } from "./GuidelineWritingHelp";
@@ -241,17 +242,29 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
         </div>
       )}
 
-      <label className="field">
-        <span>Guideline (Markdown)</span>
-        <textarea
-          className="markdown-editor"
-          name="guideline-markdown"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          spellCheck="false"
-          rows={16}
-        />
-      </label>
+      <div className="editor-split">
+        <label className="field">
+          <span>Guideline (Markdown)</span>
+          <textarea
+            className="markdown-editor"
+            name="guideline-markdown"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            spellCheck="false"
+            rows={16}
+          />
+        </label>
+        <div className="field">
+          <span>Preview</span>
+          {draft.trim() ? (
+            <div className="markdown-preview" aria-label="Markdown preview" dangerouslySetInnerHTML={{ __html: renderMd(draft) }} />
+          ) : (
+            <div className="markdown-preview" aria-label="Markdown preview">
+              <span className="muted">Nothing to preview yet.</span>
+            </div>
+          )}
+        </div>
+      </div>
 
       {notice && (
         <p className="form-notice" role="status">
