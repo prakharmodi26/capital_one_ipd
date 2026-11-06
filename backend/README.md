@@ -31,7 +31,7 @@ What runs, all from `infra/docker/compose.yaml` and the two Dockerfiles
 | `migrate` | Applies the database migrations once, then exits. The rest wait for it. |
 | `api` | Django on uvicorn (an ASGI server), `API_WORKERS` processes. |
 | `live-worker` | Celery on the `live` queue only: a photo a person just uploaded never waits behind a batch. |
-| `batch-worker` | Celery on the `bulk` and `live` queues: batches, and live photos when it is idle. |
+| `batch-worker` | Celery on the `bulk` and `live` queues: batches and live photos, taking the two queues in turn. |
 | `scheduler` | The scheduling process (`manage.py run_scheduler`). There is no Celery beat service. |
 | `web` | The production build of the React app on nginx, with `/api` passed to the API. |
 

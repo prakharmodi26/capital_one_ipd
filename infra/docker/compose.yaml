@@ -166,7 +166,7 @@ services:
       retries: 3
       start_period: 30s
 
-  # Serves the batch queue and, when it has nothing else to do, the live queue too.
+  # Serves both the batch and the live queue, taking them in turn.
   batch-worker:
     <<: *worker
     command: >-
