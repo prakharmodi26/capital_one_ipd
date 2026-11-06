@@ -106,6 +106,7 @@ export function installFakeBackend({
 } = {}) {
   let current = signedInAs ? USERS[signedInAs] : null;
   let guidelines = guidelineVersions;
+  let profileName = "";
   const generations = new Map();
   let accounts = Object.values(USERS).map((u) => ({ ...u }));
   const userPath = /^\/users\/([^/?]+)(\/password-reset)?$/;
@@ -203,6 +204,27 @@ export function installFakeBackend({
           provenance: { guideline: "Unsaved candidate", schema_version: card.card_version, returned_model: "fake-qwen" },
         },
       } });
+    }
+    if (path === "/me" && (method === "GET" || method === "PATCH")) {
+      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+      if (method === "PATCH") profileName = JSON.parse(init.body).name ?? profileName;
+      return json(200, { data: { ...current, name: profileName, team: "", preferences: {} } });
+    }
+    if (path === "/me/password" && method === "POST") {
+      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+      const { current_password, new_password } = JSON.parse(init.body);
+      if (current_password !== "password") return error(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ field: "current_password", message: "Your current password is not correct." }]);
+      if (new_password.length < 10) return error(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ field: "new_password", message: "Ensure this field has at least 10 characters." }]);
+      return new Response(null, { status: 204 });
+    }
+    if (path.startsWith("/history") || path.startsWith("/review-queue")) {
+      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
+      const items = [
+        { id: "s1", original_filename: "harbor.png", status: "succeeded", effective_verdict: "aligned" },
+        { id: "s2", original_filename: "storefront.png", status: "succeeded", effective_verdict: "needs_review" },
+      ];
+      const data = path.startsWith("/review-queue") ? items.filter((i) => i.effective_verdict === "needs_review") : items;
+      return json(200, { data, pagination: { page: 1, page_size: 25, total_items: data.length, total_pages: 1 } });
     }
     if (path.startsWith("/guidelines/answer-cards")) {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
