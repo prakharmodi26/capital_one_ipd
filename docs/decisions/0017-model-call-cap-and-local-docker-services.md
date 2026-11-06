@@ -75,7 +75,8 @@ check costs a failing call a moment, not a hang.
 
 **Seeing the slots.** Each slot taken writes one log line, "Model slot taken",
 with the origin, `slots_in_use` (every call), `slot_cap` and the milliseconds
-waited. To count the slots from outside, remove the expired ones first (a dead
+waited as fields. The API's JSON logs show them; the workers' plain-text Celery
+logs show only the message. To count the slots from outside, remove the expired ones first (a dead
 holder's slot stays in a set until the next caller removes it), then count: for
 each of `brandphoto:model-call-slots` (every call) and
 `brandphoto:model-call-shared-slots` (the calls that are not live), run
@@ -87,8 +88,7 @@ on uvicorn, the live worker (`-Q live`, `LIVE_WORKER_CONCURRENCY`, default 2),
 the batch worker (`-Q bulk,live`, `BATCH_WORKER_CONCURRENCY`, default 6), the
 scheduling process and the web app. The images are built from `backend/Dockerfile`
 (uv, non-root, slim) and `frontend/Dockerfile` (the production build on nginx
-with `/api` passed to the API). There is no Celery beat service. Workers log JSON
-like the API, so the fields of the log lines survive.
+with `/api` passed to the API). There is no Celery beat service.
 
 ## Consequences
 
