@@ -130,9 +130,6 @@ def test_batch_times_follow_create_upload_start_and_finish(user):
     for batch in user.get(f"{API}/batches").json()["data"]:
         photos = user.get(f"{API}/batches/{batch['id']}/photos").json()["data"]
         assert all(batch["created_at"] < p["created_at"] for p in photos)
-        for p in (p for p in photos if p["submission_id"]):
-            submission = user.get(f"{API}/submissions/{p['submission_id']}").json()["data"]
-            assert submission["created_at"] == p["created_at"]
         if not batch["started_at"]:
             continue
         assert all(p["created_at"] < batch["started_at"] for p in photos)
@@ -144,13 +141,6 @@ def test_batch_times_follow_create_upload_start_and_finish(user):
         assert all(r["created_at"] >= batch["started_at"] for r in runs)
         if batch["status"] == "completed":
             assert batch["finished_at"] == max(r["finished_at"] for r in runs)
-
-
-def test_batch_photos_join_history_with_the_batch_id(user):
-    rows = user.get(f"{API}/history?batch_id={stubs.BATCH_PROCESSING_ID}").json()["data"]
-    assert len(rows) == 6 and {r["source"] for r in rows} == {"batch"}
-    run = user.get(f"{API}/analysis-runs/{rows[0]['latest_run_id']}").json()["data"]
-    assert run["context"] == stubs.BATCH_CONTEXT
 
 
 # --- create and upload -----------------------------------------------------

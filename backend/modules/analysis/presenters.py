@@ -14,13 +14,17 @@ from modules.analysis.models import AnalysisAttempt, AnalysisRun
 NO_FAILURE = {"error_code": None, "error_message": None, "can_retry": None}
 
 
-def _failure(run: AnalysisRun) -> dict:
+def failure_fields(status: str | None, error_code: str | None) -> dict:
     """The failure fields. Set only for a failed run, with the fixed message of its code."""
-    if run.status != AnalysisRun.Status.FAILED:
+    if status != AnalysisRun.Status.FAILED:
         return NO_FAILURE
-    code = run.error_code if run.error_code in FAILURES else "internal_error"
+    code = error_code if error_code in FAILURES else "internal_error"
     failure = FAILURES[code]
     return {"error_code": code, "error_message": failure.message, "can_retry": failure.can_retry}
+
+
+def _failure(run: AnalysisRun) -> dict:
+    return failure_fields(run.status, run.error_code)
 
 
 def run_state(run: AnalysisRun) -> dict:

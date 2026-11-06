@@ -4,67 +4,14 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from django.utils import timezone
 
-from modules.accounts.models import User
-from modules.analysis.models import AnalysisRun
-from modules.guidelines.models import GuidelineVersion
 from modules.submissions import queries
-from modules.submissions.models import ImageBlob, Submission
-
-pytestmark = pytest.mark.django_db
-Status = AnalysisRun.Status
+from tests.submission_helpers import Status, World
 
 
 @pytest.fixture
-def world():
-    """Two uploaders, two guideline versions and a helper that adds a photo with its runs."""
-    ana = User.objects.create_user(email="ana@example.com", username="ana", password="pw-12345-xyz")
-    ben = User.objects.create_user(email="ben@example.com", username="ben", password="pw-12345-xyz")
-    versions = [
-        GuidelineVersion.objects.create(
-            sequence=n, markdown="# G", content_hash="h" * 64, contract_version="1", created_by=ana
-        )
-        for n in (1, 2)
-    ]
-    blob = ImageBlob.objects.create(
-        sha256="a" * 64,
-        original_key="originals/aa/a",
-        mime_type="image/jpeg",
-        size_bytes=10,
-        width=1,
-        height=1,
-    )
-    start = timezone.now() - timedelta(days=10)
-
-    class World:
-        pass
-
-    world = World()
-    world.ana, world.ben, world.versions, world.start = ana, ben, versions, start
-
-    def add(name, *, day=0, owner=ana, source="live", batch_id=None, runs=((Status.QUEUED, 0),)):
-        """A photo uploaded `day` days after `start`, with runs of (status, guideline index)."""
-        created = start + timedelta(days=day)
-        sub = Submission.objects.create(
-            source=source,
-            batch_id=batch_id,
-            image_blob=blob,
-            original_filename=name,
-            uploaded_by=owner,
-            created_at=created,
-        )
-        for number, (status, version) in enumerate(runs):
-            AnalysisRun.objects.create(
-                submission=sub,
-                status=status,
-                guideline_version=versions[version],
-                created_at=created + timedelta(minutes=number),
-            )
-        return sub
-
-    world.add = add
-    return world
+def world(db):
+    return World()
 
 
 def names(filters=None):

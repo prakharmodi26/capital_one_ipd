@@ -11,7 +11,7 @@ from modules.submissions.models import Submission
 
 
 def with_latest_run(queryset: QuerySet[Submission]) -> QuerySet[Submission]:
-    """Add the latest run's id, status and guideline version to each submission.
+    """Add the latest run's id, status, error code and guideline version to each submission.
 
     They are null for a submission that has no run.
     """
@@ -19,6 +19,7 @@ def with_latest_run(queryset: QuerySet[Submission]) -> QuerySet[Submission]:
     return queryset.annotate(
         latest_run_id=Subquery(newest.values("pk")[:1]),
         latest_status=Subquery(newest.values("status")[:1]),
+        latest_error_code=Subquery(newest.values("error_code")[:1]),
         latest_guideline_version_id=Subquery(newest.values("guideline_version_id")[:1]),
     )
 
