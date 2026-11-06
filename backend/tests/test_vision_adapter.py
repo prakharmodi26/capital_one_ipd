@@ -8,6 +8,7 @@ from openai import APIConnectionError, APIStatusError, APITimeoutError
 from pydantic import SecretStr
 
 from shared import vision
+from shared.model_cap import CallOrigin
 from shared.vision import ModelBudgetExceeded, ModelUnavailable, QwenAdapter
 
 REQUEST = httpx.Request("POST", "https://model.invalid/v1/chat/completions")
@@ -54,7 +55,7 @@ def test_provider_errors_are_classified_without_carrying_any_payload(
 ):
     install(monkeypatch, create=error)
     with pytest.raises(ModelUnavailable) as raised:
-        QwenAdapter().complete([{"role": "user", "content": "private-payload"}], {})
+        QwenAdapter(CallOrigin.LIVE).complete([{"role": "user", "content": "private-payload"}], {})
     assert (raised.value.kind, raised.value.status_code, raised.value.outage) == (
         kind,
         status,
@@ -68,14 +69,14 @@ def test_a_timeout_is_not_mistaken_for_a_plain_connection_error(monkeypatch):
     assert issubclass(APITimeoutError, APIConnectionError)
     install(monkeypatch, create=APITimeoutError(request=REQUEST))
     with pytest.raises(ModelUnavailable) as raised:
-        QwenAdapter().complete([], {})
+        QwenAdapter(CallOrigin.LIVE).complete([], {})
     assert raised.value.kind == "timeout"
 
 
 def test_nothing_is_configured_means_unavailable(settings, caplog):
     settings.VISION_MODEL_BASE_URL = ""
     with pytest.raises(ModelUnavailable) as raised:
-        QwenAdapter().complete([], {})
+        QwenAdapter(CallOrigin.LIVE).complete([], {})
     assert raised.value.kind == "not_configured" and not raised.value.outage
     assert caplog.records[0].model_failure == "not_configured"
 
@@ -92,7 +93,7 @@ def reply_with(finish_reason="stop", content='{"a": 1}', request_id="req-abc"):
 
 def test_the_reply_carries_the_finish_reason_and_the_request_id(monkeypatch):
     install(monkeypatch, create=lambda **kw: reply_with())
-    result = QwenAdapter().complete([], {}, name="x")
+    result = QwenAdapter(CallOrigin.LIVE).complete([], {}, name="x")
     assert result.finish_reason == "stop" and result.request_id == "req-abc"
     assert result.requested_model == "fake-model" and result.returned_model == "fake-model-returned"
 
@@ -100,10 +101,10 @@ def test_the_reply_carries_the_finish_reason_and_the_request_id(monkeypatch):
 @pytest.mark.parametrize("finish_reason", ["length", "content_filter"])
 def test_callers_that_check_the_reply_themselves_get_it_back_unfiltered(monkeypatch, finish_reason):
     install(monkeypatch, create=lambda **kw: reply_with(finish_reason, content="cut off"))
-    result = QwenAdapter().complete([], {}, require_stop=False)
+    result = QwenAdapter(CallOrigin.LIVE).complete([], {}, require_stop=False)
     assert result.finish_reason == finish_reason and result.content == "cut off"
     with pytest.raises(ModelBudgetExceeded if finish_reason == "length" else ModelUnavailable):
-        QwenAdapter().complete([], {})  # request-time callers keep the old behavior
+        QwenAdapter(CallOrigin.LIVE).complete([], {})  # request-time callers keep the old behavior
 
 
 def test_a_missing_request_id_reads_as_empty(monkeypatch):
@@ -111,7 +112,7 @@ def test_a_missing_request_id_reads_as_empty(monkeypatch):
     reply._request_id = None
     reply.id = None
     install(monkeypatch, create=lambda **kw: reply)
-    assert QwenAdapter().complete([], {}).request_id == ""
+    assert QwenAdapter(CallOrigin.LIVE).complete([], {}).request_id == ""
 
 
 def test_without_a_request_id_header_the_completion_id_names_the_call(monkeypatch):
@@ -119,14 +120,14 @@ def test_without_a_request_id_header_the_completion_id_names_the_call(monkeypatc
     reply._request_id = None
     reply.id = "chatcmpl-abc123"
     install(monkeypatch, create=lambda **kw: reply)
-    assert QwenAdapter().complete([], {}).request_id == "chatcmpl-abc123"
+    assert QwenAdapter(CallOrigin.LIVE).complete([], {}).request_id == "chatcmpl-abc123"
 
 
 def test_logprobs_are_only_requested_when_asked_for(monkeypatch):
     client, _ = install(monkeypatch, create=lambda **kw: reply_with())
-    QwenAdapter().complete([], {})
+    QwenAdapter(CallOrigin.LIVE).complete([], {})
     assert "logprobs" not in client.chat.completions.create.call_args.kwargs
-    QwenAdapter().complete([], {}, logprobs=True)
+    QwenAdapter(CallOrigin.LIVE).complete([], {}, logprobs=True)
     kwargs = client.chat.completions.create.call_args.kwargs
     assert kwargs["logprobs"] is True and kwargs["top_logprobs"] == 20
     assert kwargs["temperature"] == 0
@@ -135,7 +136,7 @@ def test_logprobs_are_only_requested_when_asked_for(monkeypatch):
 def test_the_call_uses_the_configured_model_name_and_timeout(monkeypatch, settings):
     client, constructor = install(monkeypatch, create=lambda **kw: reply_with())
     settings.VISION_MODEL_NAME = "another-model"
-    QwenAdapter().complete([], {}, timeout=42)
+    QwenAdapter(CallOrigin.LIVE).complete([], {}, timeout=42)
     assert client.chat.completions.create.call_args.kwargs["model"] == "another-model"
     assert constructor.call_args.kwargs["timeout"] == 42
     assert constructor.call_args.kwargs["max_retries"] == 0
@@ -180,7 +181,7 @@ def test_the_call_holds_a_slot_for_the_http_call_only(monkeypatch, slots_in_use)
         return reply_with()
 
     install(monkeypatch, create=create)
-    QwenAdapter().complete([], {})
+    QwenAdapter(CallOrigin.LIVE).complete([], {})
     assert seen["during"] == 1
     assert slots_in_use() == 0
 
@@ -188,7 +189,7 @@ def test_the_call_holds_a_slot_for_the_http_call_only(monkeypatch, slots_in_use)
 def test_the_slot_is_freed_when_the_call_fails(monkeypatch, slots_in_use):
     install(monkeypatch, create=APIConnectionError(request=REQUEST))
     with pytest.raises(ModelUnavailable):
-        QwenAdapter().complete([], {})
+        QwenAdapter(CallOrigin.LIVE).complete([], {})
     assert slots_in_use() == 0
 
 
@@ -203,7 +204,7 @@ def test_the_slot_expires_a_margin_after_the_call_timeout(monkeypatch):
         return reply_with()
 
     install(monkeypatch, create=create)
-    QwenAdapter().complete([], {}, timeout=180)
+    QwenAdapter(CallOrigin.LIVE).complete([], {}, timeout=180)
     assert 180 < expiry["left"] <= 180 + model_cap.HOLD_MARGIN_SECONDS
 
 
@@ -217,7 +218,9 @@ def test_a_full_cap_is_busy_not_an_outage(monkeypatch, settings, caplog):
     client, _ = install(monkeypatch, create=lambda **kw: reply_with())
     with model_cap.model_slot(model_cap.CallOrigin.LIVE, timeout=180):
         with pytest.raises(ModelBusy) as raised:
-            QwenAdapter().complete([{"role": "user", "content": "private-payload"}], {})
+            QwenAdapter(CallOrigin.LIVE).complete(
+                [{"role": "user", "content": "private-payload"}], {}
+            )
     assert raised.value.kind == "busy" and not raised.value.outage
     assert isinstance(raised.value, ModelUnavailable)
     client.chat.completions.create.assert_not_called()  # the model was never asked

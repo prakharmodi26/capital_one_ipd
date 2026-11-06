@@ -22,7 +22,8 @@ timeout plus a margin, so a wait with no end would look like a crash.
 `shared/model_cap.py`), so every caller is covered with no change in the
 callers' logic: the analysis worker, answer-card generation and the guideline
 test, including its chat messages. The caller says who it is when it builds the
-adapter (`QwenAdapter(origin)`). The origins are `live`, `batch`,
+adapter (`QwenAdapter(origin)`); the origin is required, so no caller reaches the
+live reserve by leaving it out. The origins are `live`, `batch`,
 `card_generation` and `guideline_test`. The analysis worker uses `batch` for a
 run that takes its turn in the bulk rotation and `live` for every other run,
 including a batch photo retried by hand.
@@ -102,9 +103,11 @@ like the API, so the fields of the log lines survive.
   reserve with batch photos. While all 6 batch photos are in flight they wait for
   a batch call to finish, and a guideline test that waits longer than its 10
   seconds answers `503 MODEL_BUSY`.
-- Waiters do not queue in order. Only a live call may use the reserve, so it is
-  never stuck behind batch calls, answer-card generation or guideline tests, but
-  two calls of the other origins waiting for the same slot are served at random.
+- Waiters do not queue in order. Only a live call may use the reserve, so a live
+  call never waits behind batch calls, answer-card generation or guideline tests
+  while no more live calls run than the reserve. The batch worker also serves live
+  photos, so more can run; then a live call may wait behind the other origins. Two
+  calls waiting for the same slot are served at random.
 - The cap is Alignly's own limit. If the model is swapped, change the settings,
   not the code (ADR 0016).
 

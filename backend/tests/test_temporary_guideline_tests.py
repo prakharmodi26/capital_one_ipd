@@ -15,6 +15,7 @@ from rest_framework.exceptions import UnsupportedMediaType
 from modules.analysis import temporary_tests
 from modules.guidelines import cards
 from shared.api.exceptions import ModelServiceError
+from shared.model_cap import CallOrigin
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
 from tests.card_helpers import adapter_factory
 from tests.test_answer_cards import SAMPLE_CARD
@@ -333,7 +334,7 @@ def test_adapter_uses_configured_endpoint_and_guided_json(monkeypatch, settings)
     reply.model = "fake-qwen"
     constructor = MagicMock(return_value=client)
     monkeypatch.setattr("shared.vision.OpenAI", constructor)
-    result = QwenAdapter().complete([], {"type": "object"})
+    result = QwenAdapter(CallOrigin.GUIDELINE_TEST).complete([], {"type": "object"})
     assert result.content == '{"answer":"Hello"}'
     assert constructor.call_args.kwargs["base_url"] == "https://qwen.invalid/v1"
     assert constructor.call_args.kwargs["max_retries"] == 0
@@ -342,10 +343,10 @@ def test_adapter_uses_configured_endpoint_and_guided_json(monkeypatch, settings)
     )
     reply.choices[0].finish_reason = "length"
     with pytest.raises(ModelBudgetExceeded):
-        QwenAdapter().complete([], {})
+        QwenAdapter(CallOrigin.GUIDELINE_TEST).complete([], {})
     reply.choices[0].finish_reason = "content_filter"
     with pytest.raises(ModelUnavailable):
-        QwenAdapter().complete([], {})
+        QwenAdapter(CallOrigin.GUIDELINE_TEST).complete([], {})
 
 
 @pytest.mark.parametrize(
@@ -378,7 +379,9 @@ def test_adapter_maps_and_logs_provider_errors(
     client.chat.completions.create.side_effect = error
     monkeypatch.setattr("shared.vision.OpenAI", MagicMock(return_value=client))
     with pytest.raises(raised):
-        QwenAdapter().complete([{"role": "user", "content": "private-payload"}], {})
+        QwenAdapter(CallOrigin.GUIDELINE_TEST).complete(
+            [{"role": "user", "content": "private-payload"}], {}
+        )
     (record,) = [r for r in caplog.records if r.getMessage() == "Model call failed"]
     assert record.status_code == status
     assert record.error_class == "APIStatusError"

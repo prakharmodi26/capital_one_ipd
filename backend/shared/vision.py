@@ -80,7 +80,7 @@ class QwenAdapter:
     shared cap on concurrent model calls treats it (only live calls may use the live
     reserve)."""
 
-    def __init__(self, origin: CallOrigin = CallOrigin.LIVE) -> None:
+    def __init__(self, origin: CallOrigin) -> None:
         self.origin = origin
 
     def complete(

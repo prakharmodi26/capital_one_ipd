@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from modules.guidelines import answer_cards, cards, compiler, tasks
+from shared.model_cap import CallOrigin
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
 from tests.card_helpers import adapter_factory
 from tests.test_stub_api import login
@@ -132,14 +133,16 @@ def test_adapter_passes_name_tokens_and_timeout(monkeypatch, settings):
     constructor = MagicMock(return_value=client)
     monkeypatch.setattr("shared.vision.OpenAI", constructor)
 
-    QwenAdapter().complete([], {"type": "object"}, name="answer_card", max_tokens=9, timeout=500)
+    QwenAdapter(CallOrigin.CARD_GENERATION).complete(
+        [], {"type": "object"}, name="answer_card", max_tokens=9, timeout=500
+    )
     create = client.chat.completions.create.call_args.kwargs
     assert create["response_format"]["json_schema"]["name"] == "answer_card"
     assert create["max_tokens"] == 9
     assert constructor.call_args.kwargs["timeout"] == 500
 
     # Existing callers keep the old defaults.
-    QwenAdapter().complete([], {"type": "object"})
+    QwenAdapter(CallOrigin.CARD_GENERATION).complete([], {"type": "object"})
     create = client.chat.completions.create.call_args.kwargs
     assert create["response_format"]["json_schema"]["name"] == "test_v0"
     assert create["max_tokens"] == 2048

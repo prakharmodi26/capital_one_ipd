@@ -21,7 +21,7 @@ def card_for(markdown: str) -> dict:
 def adapter_factory(adapter):
     """A stand-in for `QwenAdapter(origin)` that hands out `adapter` and records the origin."""
 
-    def build(origin=None):
+    def build(origin):
         adapter.origin = origin
         return adapter
 
