@@ -4,6 +4,9 @@
 
 export const API_BASE = "/api/v1";
 export const UNAUTHORIZED_EVENT = "alignly:unauthorized";
+// Announced on window so the "can't reach the server" banner can follow the API's health.
+export const SERVER_DOWN_EVENT = "alignly:server-down";
+export const SERVER_UP_EVENT = "alignly:server-up";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -46,17 +49,34 @@ export async function apiFetch(path, { method = "GET", body, silentUnauthorized 
     if (csrf) finalHeaders["X-CSRFToken"] = csrf;
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: upper,
-    headers: finalHeaders,
-    body: payload,
-    credentials: "include",
-    signal,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: upper,
+      headers: finalHeaders,
+      body: payload,
+      credentials: "include",
+      signal,
+    });
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    window.dispatchEvent(new Event(SERVER_DOWN_EVENT));
+    throw new ApiError(0, { code: "SERVER_UNREACHABLE", message: "Can't reach the server." });
+  }
 
-  if (response.status === 204) return null;
+  if (response.status === 204) {
+    window.dispatchEvent(new Event(SERVER_UP_EVENT));
+    return null;
+  }
 
   const json = await response.json().catch(() => null);
+
+  // A 5xx with no API error body came from a proxy or gateway in front of a dead server.
+  if (response.status >= 500 && !json?.error) {
+    window.dispatchEvent(new Event(SERVER_DOWN_EVENT));
+    throw new ApiError(response.status, { code: "SERVER_UNREACHABLE", message: "Can't reach the server." });
+  }
+  window.dispatchEvent(new Event(SERVER_UP_EVENT));
 
   if (!response.ok) {
     if (response.status === 401 && !silentUnauthorized) {

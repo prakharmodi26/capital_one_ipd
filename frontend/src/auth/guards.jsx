@@ -9,7 +9,7 @@ export function FullPageLoader() {
   return (
     <div className="full-page-center" role="status" aria-live="polite">
       <span className="spinner" aria-hidden="true" />
-      <span className="sr-only">Checking your session…</span>
+      <span className="muted">Loading…</span>
     </div>
   );
 }

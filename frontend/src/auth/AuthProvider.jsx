@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchSession, login, logout } from "../api/auth";
 import { UNAUTHORIZED_EVENT } from "../api/client";
+import { useServerStatus } from "../server/context";
 import { AuthContext } from "./context";
 
 // The server session is the source of truth. We only mirror the current user in
 // memory; a page refresh asks the API again via GET /auth/session.
 export function AuthProvider({ children }) {
   const [state, setState] = useState({ status: "loading", user: null, error: null });
+
+  // Pressing Retry on the server banner asks the API about the session again.
+  const { attempt } = useServerStatus();
 
   useEffect(() => {
     let cancelled = false;
@@ -15,13 +19,16 @@ export function AuthProvider({ children }) {
         if (!cancelled) setState({ status: user ? "authenticated" : "anonymous", user, error: null });
       })
       .catch((error) => {
-        // API unreachable: treat as signed out so protected views stay closed.
-        if (!cancelled) setState({ status: "anonymous", user: null, error });
+        // API unreachable: treat as signed out so protected views stay closed. Someone who
+        // is already signed in stays signed in; a dead server doesn't end their session.
+        if (!cancelled) {
+          setState((prev) => (prev.status === "authenticated" ? prev : { status: "anonymous", user: null, error }));
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   // Any API call that comes back 401 means the session ended (expired,
   // deactivated, signed out elsewhere). Drop the user so guards redirect.

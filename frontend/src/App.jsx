@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Route, Routes } from "react-router";
 import { RedirectIfAuthenticated, RequireAuth, RequireRole } from "./auth/guards";
 import { AppShell } from "./layout/AppShell";
@@ -11,6 +12,8 @@ import { RequestAccessPage } from "./pages/RequestAccessPage";
 import { AccessRequestsPage } from "./pages/AccessRequestsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
+import { useServerStatus } from "./server/context";
+import { ServerBanner } from "./server/ServerStatus";
 
 // Which component renders each nav path. Placeholders get replaced as the
 // backlog items for each view land.
@@ -36,19 +39,26 @@ function routeFor(item) {
   );
 }
 export function AppRoutes() {
+  const { attempt } = useServerStatus();
   return (
-    <Routes>
-      <Route element={<RedirectIfAuthenticated />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/request-access" element={<RequestAccessPage />} />
-      </Route>
+    <>
+      <ServerBanner />
+      {/* A new key on Retry restarts the page, so it loads its data again. */}
+      <Fragment key={attempt}>
+        <Routes>
+          <Route element={<RedirectIfAuthenticated />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/request-access" element={<RequestAccessPage />} />
+          </Route>
 
-      <Route element={<RequireAuth />}>
-        <Route path="/" element={<AppShell />}>
-          {NAV_ITEMS.map(routeFor)}
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Route>
-    </Routes>
+          <Route element={<RequireAuth />}>
+            <Route path="/" element={<AppShell />}>
+              {NAV_ITEMS.map(routeFor)}
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Route>
+        </Routes>
+      </Fragment>
+    </>
   );
 }
