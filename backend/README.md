@@ -52,9 +52,11 @@ the shell before `docker compose`:
 | `WORKER_STOP_GRACE_PERIOD` | 240s | How long Docker lets a worker finish its photo on stop. Keep it above `VISION_MODEL_WORKER_TIMEOUT_SECONDS`. |
 
 To change a count, edit `backend/.env` (for example `BATCH_WORKER_CONCURRENCY=3`) and run
-`docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d`; only the
-changed service restarts. More worker containers are never needed for a bigger batch: raise
-the concurrency, and the model-call cap keeps the model from being overloaded.
+`docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d`. Compose
+recreates the services that read `backend/.env` (all the backend ones), and a setting reaches
+a service only that way, so run it after every change, including `MODEL_CALL_CAP`. A busier
+model needs a higher concurrency, not more worker containers, and the model-call cap keeps
+the model from being overloaded either way.
 
 ### For development: infrastructure in Docker, the backend on your machine
 
