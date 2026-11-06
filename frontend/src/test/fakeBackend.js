@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { vi } from "vitest";
+import { createFakeAnalysis } from "./fakeAnalysis";
 
 // Mirrors the Sprint 1 stub accounts and envelopes from backend/HANDOFF.md.
 export const USERS = {
@@ -98,13 +99,17 @@ export const GUIDELINE_V1 = {
  * `guidelineVersions` replaces the stored guideline history (newest first).
  * `cardGeneration` controls answer-card generation: how many status checks stay
  * "running" before it finishes, and an optional `error` to fail with instead.
+ * `analysis` sets how new uploads behave (see fakeAnalysis.js); the returned mock carries the
+ * stateful fake as `fetchMock.analysis` so a test can seed photos and batches.
  */
 export function installFakeBackend({
   signedInAs = null,
   guidelineVersions = [GUIDELINE_V1],
   cardGeneration = { runningChecks: 1, error: null },
+  analysis: analysisOptions,
 } = {}) {
   let current = signedInAs ? USERS[signedInAs] : null;
+  const analysis = createFakeAnalysis({ json, error }, analysisOptions);
   let guidelines = guidelineVersions;
   let profileName = "";
   const generations = new Map();
@@ -133,6 +138,8 @@ export function installFakeBackend({
       current = null;
       return new Response(null, { status: 204 });
     }
+    const analysisResponse = analysis.handle(path, method, init, current);
+    if (analysisResponse) return analysisResponse;
     if (path === "/guidelines/active" && method === "GET") {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
       const active = guidelines.find((g) => g.is_active);
@@ -217,14 +224,6 @@ export function installFakeBackend({
       if (new_password.length < 10) return error(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ field: "new_password", message: "Ensure this field has at least 10 characters." }]);
       return new Response(null, { status: 204 });
     }
-    if (path.startsWith("/history")) {
-      if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
-      const data = [
-        { id: "s1", original_filename: "harbor.png", status: "succeeded" },
-        { id: "s2", original_filename: "storefront.png", status: "succeeded" },
-      ];
-      return json(200, { data, pagination: { page: 1, page_size: 25, total_items: data.length, total_pages: 1 } });
-    }
     if (path.startsWith("/guidelines/answer-cards")) {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
       if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
@@ -295,5 +294,6 @@ export function installFakeBackend({
   });
 
   vi.stubGlobal("fetch", fetchMock);
+  fetchMock.analysis = analysis;
   return fetchMock;
 }

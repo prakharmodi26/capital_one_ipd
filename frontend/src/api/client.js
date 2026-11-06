@@ -11,13 +11,15 @@ export const SERVER_UP_EVENT = "alignly:server-up";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export class ApiError extends Error {
-  constructor(status, { code, message, request_id, field_errors } = {}) {
+  constructor(status, { code, message, request_id, field_errors, retry_after } = {}) {
     super(message || `Request failed with status ${status}`);
     this.name = "ApiError";
     this.status = status;
     this.code = code ?? "UNKNOWN_ERROR";
     this.requestId = request_id ?? null;
     this.fieldErrors = field_errors ?? [];
+    // Seconds to wait, from the Retry-After header of a 429; null when the response had none.
+    this.retryAfter = retry_after ? Number(retry_after) : null;
   }
 }
 
@@ -82,7 +84,7 @@ export async function apiFetch(path, { method = "GET", body, silentUnauthorized 
     if (response.status === 401 && !silentUnauthorized) {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     }
-    throw new ApiError(response.status, json?.error);
+    throw new ApiError(response.status, { ...json?.error, retry_after: response.headers.get("Retry-After") });
   }
   return json;
 }

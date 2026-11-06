@@ -2,21 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { fetchRecentAnalyses } from "../api/dashboard";
 import { fetchActiveGuideline } from "../api/guidelines";
+import { statusLabel } from "../analysisStatus";
 import { useAuth } from "../auth/context";
-
-// There is no verdict yet: the result is an answer card and a photo summary, so a photo is
-// either still being analyzed or analyzed.
-const STATUS_LABELS = {
-  queued: "Queued",
-  processing: "Analyzing",
-  succeeded: "Analyzed",
-  failed: "Failed",
-  cancelled: "Cancelled",
-};
-
-function describe(item) {
-  return STATUS_LABELS[item.status] ?? item.status;
-}
 
 export function OverviewPage() {
   const { user } = useAuth();
@@ -64,12 +51,15 @@ export function OverviewPage() {
               <p className="muted small">No analyses yet.</p>
             ) : (
               <ul className="recent-list">
-                {data.recent.map((item) => (
-                  <li key={item.id}>
-                    <Link to="/history">{item.original_filename}</Link>
-                    <span className="badge">{describe(item)}</span>
-                  </li>
-                ))}
+                {data.recent.map((item) => {
+                  const runId = item.primary_run_id ?? item.latest_run_id;
+                  return (
+                    <li key={item.id}>
+                      <Link to={runId ? `/analyze/${runId}` : "/history"}>{item.original_filename}</Link>
+                      <span className="badge">{statusLabel(item.status)}</span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
