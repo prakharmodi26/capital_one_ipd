@@ -4,10 +4,11 @@ Every call to the vision model takes one slot here, whoever makes it: the analys
 answer-card generation and the admin guideline test. The cap protects the model's latency and
 fairness between callers; it is Alignly's own limit, not a property of one model.
 
-The slots are a Redis sorted set. A member is one running call and its score is the time the
+The slots are Redis sorted sets. A member is one running call and its score is the time the
 slot expires, so a holder that dies (a crashed worker, a lost connection) frees its slot on
-its own once that time passes. Live calls may take any free slot; every other call may take
-a slot only while more than the live reserve is free.
+its own once that time passes. One set holds every call and is kept within the cap. A second
+set holds the calls that are not live and is kept within the cap less the live reserve, so
+those calls share the slots outside the reserve and live calls never shrink that share.
 
 Redis is transient coordination. If it cannot be reached the call goes ahead without a slot
 and a warning is logged: Redis is also the Celery broker, so only tries already running and
@@ -29,6 +30,8 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 SLOTS_KEY = "brandphoto:model-call-slots"
+# The slots of the calls that are not live, a subset of SLOTS_KEY.
+SHARED_SLOTS_KEY = "brandphoto:model-call-shared-slots"
 # How far past the call timeout a slot stays held, so a slow reply is never cut off by expiry.
 HOLD_MARGIN_SECONDS = 30
 # The pause between tries while the cap is full, picked at random so waiters do not move in step.
@@ -61,30 +64,46 @@ def _server_time(client: redis.Redis) -> float:
     return seconds + microseconds / 1_000_000
 
 
-def _limit(origin: CallOrigin) -> int:
-    """The most slots in use for this origin to be allowed in: the cap for live calls, and the
-    cap less the live reserve for every other call."""
+def _limits(origin: CallOrigin) -> dict[str, int]:
+    """The sets this origin's slot joins, each with the most members it may have: every call
+    joins the set of all slots, kept within the cap, and a call that is not live also joins the
+    shared set, kept within the cap less the live reserve."""
     cap = settings.MODEL_CALL_CAP
-    return cap if origin == CallOrigin.LIVE else cap - settings.MODEL_CALL_LIVE_RESERVE
+    if origin == CallOrigin.LIVE:
+        return {SLOTS_KEY: cap}
+    return {SLOTS_KEY: cap, SHARED_SLOTS_KEY: cap - settings.MODEL_CALL_LIVE_RESERVE}
 
 
-def _try_acquire(client: redis.Redis, token: str, limit: int, hold_seconds: float) -> int | None:
-    """Take a slot if the count, with this call, stays within `limit`. Returns the slots in
-    use afterwards, or None when the cap is full.
+def _try_acquire(
+    client: redis.Redis, token: str, origin: CallOrigin, hold_seconds: float
+) -> int | None:
+    """Take a slot if every count, with this call, stays within its limit. Returns the slots
+    in use afterwards, or None when there is no free slot for this origin.
 
     The call adds itself first and then counts, so two callers racing for the last slot cannot
     both get it. They may both back off; they simply try again a moment later.
     """
+    limits = _limits(origin)
     now = _server_time(client)
     pipe = client.pipeline(transaction=True)
-    pipe.zremrangebyscore(SLOTS_KEY, "-inf", now)  # expired slots belong to dead holders
-    pipe.zadd(SLOTS_KEY, {token: now + hold_seconds})
-    pipe.zcard(SLOTS_KEY)
-    in_use = pipe.execute()[-1]
-    if in_use <= limit:
-        return in_use
-    client.zrem(SLOTS_KEY, token)
+    for key in (SLOTS_KEY, SHARED_SLOTS_KEY):
+        pipe.zremrangebyscore(key, "-inf", now)  # expired slots belong to dead holders
+    for key in limits:
+        pipe.zadd(key, {token: now + hold_seconds})
+    for key in limits:
+        pipe.zcard(key)
+    counts = pipe.execute()[-len(limits) :]
+    if all(count <= limit for count, limit in zip(counts, limits.values(), strict=True)):
+        return counts[0]
+    _release(client, token)
     return None
+
+
+def _release(client: redis.Redis, token: str) -> None:
+    pipe = client.pipeline(transaction=True)
+    for key in (SLOTS_KEY, SHARED_SLOTS_KEY):
+        pipe.zrem(key, token)
+    pipe.execute()
 
 
 def _wait_seconds(origin: CallOrigin) -> float:
@@ -103,7 +122,7 @@ def _acquire(
 ) -> int:
     deadline = time.monotonic() + wait_seconds
     while True:
-        in_use = _try_acquire(client, token, _limit(origin), hold_seconds)
+        in_use = _try_acquire(client, token, origin, hold_seconds)
         if in_use is not None:
             return in_use
         if time.monotonic() >= deadline:
@@ -153,7 +172,7 @@ def model_slot(
         yield
     finally:
         try:
-            client.zrem(SLOTS_KEY, token)
+            _release(client, token)
         except redis.RedisError:
             # The slot expires on its own.
             logger.warning(

@@ -133,10 +133,11 @@ to unpack (expected 3, got 0)`. Put `FORKED_BY_MULTIPROCESSING=1` in front of th
 Every call to the vision model, from the analysis worker, answer-card generation and the
 admin guideline test, takes one slot from a shared cap kept in Redis (`shared/model_cap.py`,
 ADR 0017). `MODEL_CALL_CAP` (16) is the total and `MODEL_CALL_LIVE_RESERVE` (4) is how many
-of those slots only live photos may use. Batch photos, answer-card generation and guideline
-tests share the rest, so they cannot starve a live upload. A slot is held only while the HTTP
-call runs and expires on its own if its holder dies. When the cap is full a call waits for a
-free slot: up to `MODEL_CALL_WAIT_SECONDS` (60) in a worker, and up to
+of those slots are kept for live photos. Batch photos, answer-card generation and guideline
+tests share the other slots (12 at the defaults), so they cannot starve a live upload, and live
+calls do not shrink that share while no more of them run than the reserve. A slot is held only
+while the HTTP call runs and expires on its own if its holder dies. When the cap is full a call
+waits for a free slot: up to `MODEL_CALL_WAIT_SECONDS` (60) in a worker, and up to
 `MODEL_CALL_TEST_WAIT_SECONDS` (10) in the guideline test, which answers `503 MODEL_BUSY`. If
 Redis cannot be reached the call goes ahead and a warning is logged; worker concurrency still
 bounds the load. Each worker log line "Model slot taken" shows `slots_in_use` and `slot_cap`.
@@ -144,7 +145,9 @@ To count the slots from outside, remove the expired ones first, then count:
 
 ```bash
 redis-cli ZREMRANGEBYSCORE brandphoto:model-call-slots -inf "$(date +%s)"
-redis-cli ZCARD brandphoto:model-call-slots
+redis-cli ZCARD brandphoto:model-call-slots  # every call
+redis-cli ZREMRANGEBYSCORE brandphoto:model-call-shared-slots -inf "$(date +%s)"
+redis-cli ZCARD brandphoto:model-call-shared-slots  # the calls that are not live
 ```
 
 Still to come:

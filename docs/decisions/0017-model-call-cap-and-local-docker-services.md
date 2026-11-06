@@ -27,16 +27,20 @@ adapter (`QwenAdapter(origin)`). The origins are `live`, `batch`,
 run that takes its turn in the bulk rotation and `live` for every other run,
 including a batch photo retried by hand.
 
-**How.** The slots are a Redis sorted set. A member is one running call and its
-score is the time the slot expires, taken from the Redis clock. A caller removes
-the expired members, adds itself, and counts; if the count is above its limit it
-removes itself and tries again after a short random pause. So two callers racing
-for the last slot never both get it, and they never exceed the cap. The limit is
-`MODEL_CALL_CAP` for `live` calls only. The other three origins (`batch`,
-`card_generation` and `guideline_test`) share `MODEL_CALL_CAP -
-MODEL_CALL_LIVE_RESERVE`: they may take a slot only while more than the reserve
-is free, so the reserved slots are kept for live photos. `MODEL_CALL_LIVE_RESERVE`
-must be below `MODEL_CALL_CAP`, or only live photos could call the model.
+**How.** The slots are two Redis sorted sets. A member is one running call and
+its score is the time the slot expires, taken from the Redis clock. Every call
+joins `brandphoto:model-call-slots`, which is kept within `MODEL_CALL_CAP`. A call
+that is not live (`batch`, `card_generation` and `guideline_test`) also joins
+`brandphoto:model-call-shared-slots`, which is kept within `MODEL_CALL_CAP -
+MODEL_CALL_LIVE_RESERVE`. So those three origins share 12 slots at the defaults,
+4 are kept for live photos, and live calls do not shrink the share while no more
+of them run than the reserve: with 4 live calls running, batch photos still get
+all 12. A live call may also take any other free slot. In one transaction a
+caller removes the expired members from both sets, adds itself to its sets and
+counts them; if a count is above its limit it removes itself and tries again
+after a short random pause. So two callers racing for the last slot never both
+get it, and they never exceed either limit. `MODEL_CALL_LIVE_RESERVE` must be
+below `MODEL_CALL_CAP`, or only live photos could call the model.
 
 **One slot is one HTTP call.** A slot is taken just before the request and
 released as soon as the reply arrives, not while the reply is checked. The two
@@ -69,11 +73,12 @@ a cache outage into a product outage. The Redis client uses short timeouts, so t
 check costs a failing call a moment, not a hang.
 
 **Seeing the slots.** Each slot taken writes one log line, "Model slot taken",
-with the origin, `slots_in_use`, `slot_cap` and the milliseconds waited. To
-count the slots from outside, remove the expired ones first (a dead holder's slot
-stays in the set until the next caller removes it), then count:
-`redis-cli ZREMRANGEBYSCORE brandphoto:model-call-slots -inf "$(date +%s)"`, then
-`redis-cli ZCARD brandphoto:model-call-slots`.
+with the origin, `slots_in_use` (every call), `slot_cap` and the milliseconds
+waited. To count the slots from outside, remove the expired ones first (a dead
+holder's slot stays in a set until the next caller removes it), then count: for
+each of `brandphoto:model-call-slots` (every call) and
+`brandphoto:model-call-shared-slots` (the calls that are not live), run
+`redis-cli ZREMRANGEBYSCORE <set> -inf "$(date +%s)"`, then `redis-cli ZCARD <set>`.
 
 **Local Docker services.** `infra/docker/compose.yaml` starts the whole product
 with one `docker compose up`: Postgres, Redis, MinIO, a one-shot migrate, the API
@@ -110,6 +115,9 @@ like the API, so the fields of the log lines survive.
 - **Let answer-card generation and the guideline test use the reserve.**
   Rejected: ADR 0012 keeps the reserved slots for live photos, and admin calls in
   them would make live photos wait.
+- **One set, with the other origins kept within the cap less the reserve.**
+  Rejected: live calls would count against the shared slots, so 4 live calls
+  would leave batch photos 8 of their 12 and keep 4 slots idle.
 - **A Lua script for the counter.** Rejected for now: the add, count and back off
   steps give the same guarantee with plain commands, and are testable with an
   in-process Redis stand-in.

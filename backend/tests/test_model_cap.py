@@ -92,9 +92,10 @@ def test_calls_other_than_live_leave_the_live_reserve_free(server, settings, slo
         with pytest.raises(NoFreeSlot):
             hold(stack, origin)
         assert slots_in_use() == 2
+        assert slots_in_use(model_cap.SHARED_SLOTS_KEY) == 2  # the refused call left nothing
 
 
-def test_only_live_calls_take_the_reserved_slots(server, settings, slots_in_use):
+def test_a_live_call_gets_in_while_the_shared_slots_are_full(server, settings, slots_in_use):
     settings.MODEL_CALL_CAP = 4
     settings.MODEL_CALL_LIVE_RESERVE = 2
     with ExitStack() as stack:
@@ -103,8 +104,35 @@ def test_only_live_calls_take_the_reserved_slots(server, settings, slots_in_use)
         for _ in range(2):
             hold(stack, CallOrigin.LIVE)
         assert slots_in_use() == 4
+        assert slots_in_use(model_cap.SHARED_SLOTS_KEY) == 2
         with pytest.raises(NoFreeSlot):  # nobody gets past the total
             hold(stack, CallOrigin.LIVE)
+
+
+def test_live_calls_do_not_shrink_the_shared_slots(server, settings, slots_in_use):
+    settings.MODEL_CALL_CAP = 4
+    settings.MODEL_CALL_LIVE_RESERVE = 2
+    with ExitStack() as stack:
+        for _ in range(2):
+            hold(stack, CallOrigin.LIVE)
+        for _ in range(2):
+            hold(stack, CallOrigin.BATCH)  # the live calls sit in the reserve, not in the share
+        assert slots_in_use() == 4
+        assert slots_in_use(model_cap.SHARED_SLOTS_KEY) == 2
+
+
+def test_live_calls_beyond_the_reserve_still_count_toward_the_total(server, settings, slots_in_use):
+    settings.MODEL_CALL_CAP = 4
+    settings.MODEL_CALL_LIVE_RESERVE = 2
+    with ExitStack() as stack:
+        for _ in range(3):
+            hold(stack, CallOrigin.LIVE)
+        hold(stack, CallOrigin.BATCH)
+        # One shared slot is still unused, but the cap is full.
+        with pytest.raises(NoFreeSlot):
+            hold(stack, CallOrigin.BATCH)
+        assert slots_in_use() == 4
+        assert slots_in_use(model_cap.SHARED_SLOTS_KEY) == 1
 
 
 def test_batch_calls_resume_when_a_batch_slot_frees_up(server, settings, slots_in_use):
@@ -137,6 +165,27 @@ def test_a_slot_expires_by_itself_when_its_holder_dies(server, clock, slots_in_u
         for _ in range(3):
             hold(stack)
         assert slots_in_use() == 3
+
+
+def test_a_shared_slot_expires_by_itself_when_its_holder_dies(
+    server, settings, clock, slots_in_use
+):
+    settings.MODEL_CALL_CAP = 4
+    settings.MODEL_CALL_LIVE_RESERVE = 2
+    crashed = []
+    for _ in range(2):
+        slot = model_slot(CallOrigin.BATCH, timeout=180)
+        slot.__enter__()  # taken and never released: the holder died
+        crashed.append(slot)
+    with pytest.raises(NoFreeSlot):
+        model_slot(CallOrigin.BATCH, timeout=180).__enter__()
+
+    clock.advance(180 + model_cap.HOLD_MARGIN_SECONDS + 1)
+    assert slots_in_use(model_cap.SHARED_SLOTS_KEY) == 0
+    with ExitStack() as stack:
+        for _ in range(2):
+            hold(stack, CallOrigin.BATCH)
+        assert slots_in_use(model_cap.SHARED_SLOTS_KEY) == 2
 
 
 def test_a_slot_lasts_as_long_as_the_call_timeout_it_was_taken_for(server, clock, slots_in_use):
@@ -255,8 +304,8 @@ def test_the_call_goes_ahead_when_redis_fails_while_waiting(monkeypatch, server,
 def test_a_slot_that_cannot_be_released_is_left_to_expire(monkeypatch, server, caplog):
     with model_slot(CallOrigin.LIVE, timeout=180):
 
-        def broken(*args):
+        def broken(*args, **kwargs):
             raise redis.ConnectionError("gone")
 
-        monkeypatch.setattr(server, "zrem", broken)
+        monkeypatch.setattr(server, "pipeline", broken)
     assert any(r.getMessage() == "Model slot not released; it will expire" for r in caplog.records)
