@@ -18,6 +18,7 @@ from shared.api.exceptions import ModelServiceError
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
 from tests.test_answer_cards import SAMPLE_CARD
 from tests.test_stub_api import login
+from tests.test_uploads import bad_checksum_png
 
 CARD_REPLY = {
     "fields": {f["id"]: {"score": "100", "evidence": "Seen."} for f in SAMPLE_CARD["fields"]},
@@ -256,6 +257,13 @@ def test_contract_rejects_blank_text_without_guided_decoder_regex():
     with pytest.raises(ValidationError):
         TestAnswer.model_validate({"answer": "  "})
     assert "pattern" not in TestAnswer.model_json_schema()["properties"]["answer"]
+
+
+def test_rejects_a_png_with_a_bad_checksum():
+    with pytest.raises(UnsupportedMediaType):
+        temporary_tests.normalize_image(
+            SimpleUploadedFile("x.png", bad_checksum_png(), "image/png")
+        )
 
 
 def test_rejects_oversize_decoded_dimensions(monkeypatch):

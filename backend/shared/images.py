@@ -72,7 +72,7 @@ def read_validated_image(upload) -> ValidatedImage:
             image.load()  # decodes every pixel, so a cut-off file fails here
     except Image.DecompressionBombError:
         raise ImageRejected(upload.content_type, "too_many_pixels", INVALID_IMAGE) from None
-    except (UnidentifiedImageError, OSError, ValueError):
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError):
         raise ImageRejected(upload.content_type, "unreadable", INVALID_IMAGE) from None
     return ValidatedImage(
         data=data,

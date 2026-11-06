@@ -99,9 +99,9 @@ which offers the Retry button only when it is true, and the server does not
 enforce it. A run that is not failed, including a second press, gets `409`, and
 so does a batch photo whose batch is `cancelling` (`BATCH_CANCELLING`, as for
 retry failures). A retried photo of a completed batch makes the batch read
-`processing` again until every photo is terminal (ADR 0014). A manual retry
-starts a new round with a fresh budget of tries, and attempt
-numbers keep counting up, so history is never rewritten.
+`processing` again until no photo is queued or processing (ADR 0014). A manual
+retry starts a new round with a fresh budget of tries, and attempt numbers keep
+counting up, so history is never rewritten.
 
 **Score probabilities.** Each criterion answer stores the probability of every
 possible answer plus the chosen answer's confidence. Both are null when the

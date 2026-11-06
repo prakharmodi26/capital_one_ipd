@@ -5,6 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 
 from shared import stubs
+from tests.test_uploads import bad_checksum_png
 
 pytestmark = pytest.mark.django_db
 API = "/api/v1"
@@ -110,6 +111,21 @@ def test_photos_show_each_status_and_the_rejection(user):
     assert user.get(f"{API}/batches/{stubs.MISSING_ID}/photos").status_code == 404
 
 
+def test_a_busy_model_failure_used_every_try(user):
+    busy = next(p for p in stubs.BATCH_PHOTOS[stubs.BATCH_PROCESSING_ID] if p["status"] == "failed")
+    assert busy["error_code"] == "model_busy"
+    status = user.get(f"{API}/analysis-runs/{busy['run_id']}/status").json()["data"]
+    assert status["try_count"] == status["max_tries"] == 3
+    attempts = user.get(f"{API}/analysis-runs/{busy['run_id']}/attempts").json()["data"]
+    assert [a["outcome"] for a in attempts] == ["retry_scheduled", "retry_scheduled", "failed"]
+    assert {a["error_code"] for a in attempts} == {"model_busy"}
+    assert attempts[0]["started_at"] == status["started_at"]
+    assert all(
+        a["finished_at"] < b["started_at"] for a, b in zip(attempts, attempts[1:], strict=False)
+    )
+    assert attempts[-1]["finished_at"] == status["finished_at"]
+
+
 def test_batch_photos_join_history_with_the_batch_id(user):
     rows = user.get(f"{API}/history?batch_id={stubs.BATCH_PROCESSING_ID}").json()["data"]
     assert len(rows) == 6 and {r["source"] for r in rows} == {"batch"}
@@ -153,6 +169,7 @@ def test_upload_accepts_a_real_photo(user):
         (photo("notes.txt", b"hello", "text/plain"), "unsupported_type"),
         (photo("renamed.jpg", stubs.PNG_BYTES, "image/jpeg"), "unsupported_type"),
         (photo("broken.png", b"not really a png"), "unreadable"),
+        (photo("bad_crc.png", bad_checksum_png()), "unreadable"),
         (photo("big.png", b"0" * (20 * 1024 * 1024 + 1)), "too_large"),
     ],
 )

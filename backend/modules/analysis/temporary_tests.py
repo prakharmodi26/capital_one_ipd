@@ -70,7 +70,13 @@ def normalize_image(upload) -> tuple[str, str]:
             normalized.paste(rgba, mask=rgba)
             output = io.BytesIO()
             normalized.save(output, format="JPEG")
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+        SyntaxError,
+        Image.DecompressionBombError,
+    ):
         raise UnsupportedMediaType(
             upload.content_type, "Choose a valid JPEG or PNG image."
         ) from None

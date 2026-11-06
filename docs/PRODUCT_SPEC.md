@@ -227,8 +227,8 @@ partial or invalid analysis never becomes a successful result.
   start, cancel or retry a batch.
 - The batch reports progress derived from the photos' durable states (queued,
   processing, succeeded, failed, cancelled) and lists its photos with their
-  status. A batch is completed when every photo is succeeded, failed or
-  cancelled.
+  status. A batch is completed when no photo is queued or processing (every
+  photo is succeeded, failed, cancelled or rejected).
 - Batch lists are newest first and can be filtered by creator and status.
 - Renaming a batch, editing its notes, and CSV and JSON export come later.
 - Email completion notification is a stretch feature, not an MVP requirement.

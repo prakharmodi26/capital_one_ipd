@@ -499,7 +499,7 @@ whatever its `can_retry`. It keeps the run's pinned versions, puts the same run
 on the live queue, and counts against the caller's live upload limit. Attempts
 are never edited; a new try is appended. A retried photo of a `completed` batch
 is `queued` again, so its batch reads `processing` with a null `finished_at`
-until every photo is terminal again.
+until no photo is queued or processing again.
 
 | Status | Code | When |
 | --- | --- | --- |
@@ -553,12 +553,13 @@ draft), `waiting_for_model` and `progress`.
 
 - `status`: `draft`, `queued` (started, nothing running yet), `processing`,
   `cancelling` (cancel was pressed while photos still run) or `completed`.
-  The status and `finished_at` derive from the photos' durable states. A batch
-  is completed, with `finished_at` set, when every photo is succeeded, failed or
-  cancelled. Retrying failed photos, all of them (retry failures) or one
+  The status and `finished_at` derive from the photos' durable states. A
+  started batch is completed, with `finished_at` set, when no photo is queued
+  or processing (every photo is succeeded, failed, cancelled or rejected).
+  Retrying failed photos, all of them (retry failures) or one
   (`POST /analysis-runs/{id}/retry`), puts them back to `queued`, so the batch
-  reads `processing` again and `finished_at` is null; both are set again when
-  every photo is terminal.
+  reads `processing` again and `finished_at` is null until no photo is queued or
+  processing again.
 - `progress` counts the photo records: `total`, `accepted`, `rejected`,
   `queued` (including photos waiting to retry), `processing`, `succeeded` (the
   "done" count), `failed` and `cancelled`. Counts derive from durable states,

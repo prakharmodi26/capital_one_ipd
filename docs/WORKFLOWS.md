@@ -159,9 +159,9 @@ unused while upload and submission are one request.
    goes to `queued` on the live queue with a fresh budget of tries.
 4. A second press finds the run no longer failed and gets `409`.
 5. A retried photo of a `completed` batch is `queued` again, so the batch reads
-   `processing` and its `finished_at` is cleared until every photo is terminal
-   again. The batch status and `finished_at` always derive from the photos'
-   durable states.
+   `processing` and its `finished_at` is cleared until no photo is queued or
+   processing again. The batch status and `finished_at` always derive from the
+   photos' durable states.
 6. A failed run never replaces the primary run: the latest successful run stays
    primary until a newer one succeeds.
 
@@ -291,7 +291,7 @@ stateDiagram-v2
     queued --> cancelling: Cancel
     processing --> cancelling: Cancel
     cancelling --> completed: Running photos finish
-    processing --> completed: Every photo succeeded, failed or cancelled
+    processing --> completed: No photo queued or processing
     completed --> processing: Retry failures
     completed --> processing: Retry of one failed photo
     completed --> [*]
@@ -319,7 +319,8 @@ stateDiagram-v2
 7. **Retry failures** sends every failed photo, whatever its `can_retry`, back
    through the fair rotation (not the live queue). The batch goes back to
    `processing`. It is refused while the batch is `cancelling`.
-8. A batch is `completed` when every photo is succeeded, failed or cancelled.
+8. A batch is `completed` when no photo is queued or processing (every photo is
+   succeeded, failed, cancelled or rejected).
 
 Only the batch creator or an admin can upload into, start, cancel or retry a
 batch; everyone can see every batch. Upload is limited to 600 photos per minute

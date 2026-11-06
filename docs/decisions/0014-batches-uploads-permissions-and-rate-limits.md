@@ -36,8 +36,9 @@ started and counted, how uploads are limited, and what the history reads from.
   running ones finish. Retry the failed photos, all of them whatever their
   `can_retry` (ADR 0011); they go back through the fair rotation (ADR 0012), not
   the live queue.
-- A batch is `completed` when every photo is succeeded, failed or cancelled,
-  and goes back to `processing` when failed photos are retried. Drafts stay
+- A batch is `completed` when no photo is queued or processing (every photo is
+  succeeded, failed, cancelled or rejected), and goes back to `processing` when
+  failed photos are retried. Drafts stay
   until deletion exists.
 - Batch export and rename come later.
 

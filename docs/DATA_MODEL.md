@@ -168,14 +168,25 @@ One independent analysis of a submission:
 - Aggregate version for concurrent writes.
 
 The validated result is immutable after success. A run is terminal once it is
-`succeeded` or `cancelled`; `failed` is not terminal, because a manual retry
-moves it back to `queued`. The queue-state, try and failure fields change only
-while the run is not terminal, each change in a transaction, and only through
-these writers: the claim holder (the outcome of its try), the scheduling process
-(sending, resending and abandoned tries), and the API, which sends a new live
-upload or a manual retry to the live queue (a retry also starts a fresh round of
-tries) and cancels the queued and retry-waiting runs of a batch. The effective verdict, once verdicts
-exist, changes only by appending a review event transactionally.
+`succeeded` or `cancelled`; `failed` is not terminal, because a retry moves it
+back to `queued`. The queue-state, try and failure fields change only while the
+run is not terminal, each change in a transaction, and only through these
+writers:
+
+- the claim holder: the outcome of its try;
+- the scheduling process: sending, resending and abandoned tries;
+- the API, for these writes only:
+  - a live upload creates its queued run and sends it to the live queue;
+  - a manual retry of one photo (`POST /analysis-runs/{id}/retry`) moves a
+    failed run back to `queued` with a fresh round of tries and sends it to the
+    live queue;
+  - batch start creates a queued run for every accepted photo;
+  - batch cancel moves the batch's queued and retry-waiting runs to `cancelled`;
+  - batch retry failures moves every failed run of the batch back to `queued`
+    with a fresh round of tries, for the fair rotation.
+
+The effective verdict, once verdicts exist, changes only by appending a review
+event transactionally.
 
 ### AnalysisAttempt
 
@@ -240,13 +251,14 @@ It becomes immutable when processing starts. A batch holds at most 1,000 photo
 records, accepted and rejected together. Progress (queued, processing,
 succeeded, failed, cancelled counts) derives from the runs' durable states,
 never from queue contents. The batch status and `finished_at` derive from the
-photos' durable states too: the batch is `completed`, with `finished_at` set,
-when every accepted photo is succeeded, failed or cancelled. Retrying failed
-photos, all of them (retry failures) or one (a single-photo retry), puts them
-back to `queued`, so the batch reads `processing` again and `finished_at` is
-cleared; both are set again when every photo is terminal. A single-photo retry
-is refused while the batch is `cancelling`, as retry failures is. `waiting_for_model` derives from the scheduler's model-down
-pause.
+photos' durable states too: a started batch is `completed`, with `finished_at`
+set, when no photo is queued or processing (every photo is succeeded, failed,
+cancelled or rejected). Retrying failed photos, all of them (retry failures) or
+one (a single-photo retry), puts them back to `queued`, so the batch reads
+`processing` again and `finished_at` is cleared until no photo is queued or
+processing again. A single-photo retry is refused while the batch is
+`cancelling`, as retry failures is. `waiting_for_model` derives from the
+scheduler's model-down pause.
 
 ### RejectedBatchItem (**planned**)
 

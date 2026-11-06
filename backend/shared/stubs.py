@@ -209,6 +209,16 @@ def _provenance(*, returned=True):
     }
 
 
+TRY_TIME = timedelta(seconds=32)
+RETRY_WAITS = [timedelta(seconds=10), timedelta(seconds=30)]  # before tries 2 and 3 (ADR 0011)
+TRANSIENT_CODES = {"model_unreachable", "model_timeout", "model_busy", "model_error"}
+
+
+def _try_started(run_started, number):
+    """Try `number` starts once every earlier try has run and waited to retry."""
+    return run_started + sum(RETRY_WAITS[: number - 1], TRY_TIME * (number - 1))
+
+
 def _run(run_id, submission_id, status, *, day=3, tries=1, context=None, **extra):
     """A run in the final contract shape. `extra` overrides any field."""
     created = _t(day)
@@ -230,7 +240,7 @@ def _run(run_id, submission_id, status, *, day=3, tries=1, context=None, **extra
         "version": 1,
     }
     if status in ("succeeded", "failed", "cancelled"):
-        base["finished_at"] = created + timedelta(seconds=45)
+        base["finished_at"] = _try_started(base["started_at"], tries) + TRY_TIME
     base.update(extra)
     return base
 
@@ -347,14 +357,16 @@ def _accepted(batch_id, number, status, *, failure=None, owner=DEMO_USER, starte
     run = None
     if started:
         extra = failure_fields(failure) if failure else {}
+        tries = MAX_TRIES if failure in TRANSIENT_CODES else 1
         if status == "queued":
             extra["started_at"] = None
+            tries = 0
         run = _run(
             _id(0xC, number),
             submission_id,
             status,
             day=4,
-            tries=0 if status == "queued" else 1,
+            tries=tries,
             context=BATCH_CONTEXT,
             result=_result(context=BATCH_CONTEXT) if status == "succeeded" else None,
             **extra,
@@ -472,7 +484,7 @@ def _attempts(run):
     transient = run["error_code"] or "model_timeout"
     attempts = []
     for number in range(1, run["try_count"] + 1):
-        started = run["started_at"] + timedelta(seconds=30 * (number - 1))
+        started = _try_started(run["started_at"], number)
         last = number == run["try_count"]
         outcome, code, replied = "retry_scheduled", transient, False
         if last and run["status"] == "succeeded":
@@ -491,8 +503,10 @@ def _attempts(run):
             {
                 "attempt_number": number,
                 "started_at": started,
-                "finished_at": None if outcome == "running" else started + timedelta(seconds=32),
-                "latency_ms": None if outcome == "running" else 32_000,
+                "finished_at": None if outcome == "running" else started + TRY_TIME,
+                "latency_ms": None
+                if outcome == "running"
+                else TRY_TIME // timedelta(milliseconds=1),
                 "outcome": outcome,
                 "error_code": code,
                 "model_request_id": f"stub-request-{run['id'].hex[-6:]}-{number}"
