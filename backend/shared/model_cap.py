@@ -6,11 +6,12 @@ fairness between callers; it is Alignly's own limit, not a property of one model
 
 The slots are a Redis sorted set. A member is one running call and its score is the time the
 slot expires, so a holder that dies (a crashed worker, a lost connection) frees its slot on
-its own once that time passes. Batch calls may take a slot only while more than the live
-reserve is free; every other call may take any free slot.
+its own once that time passes. Live calls may take any free slot; every other call may take
+a slot only while more than the live reserve is free.
 
 Redis is transient coordination. If it cannot be reached the call goes ahead without a slot
-and a warning is logged: worker concurrency still bounds the load.
+and a warning is logged: Redis is also the Celery broker, so only tries already running and
+guideline tests can call the model then, and worker concurrency still bounds the load.
 """
 
 import logging
@@ -35,7 +36,7 @@ POLL_PAUSE_SECONDS = (0.05, 0.15)
 
 
 class CallOrigin(StrEnum):
-    """Who is calling the model. Only batch calls give way to the live reserve."""
+    """Who is calling the model. Only live calls may use the live reserve."""
 
     LIVE = "live"
     BATCH = "batch"
@@ -61,10 +62,10 @@ def _server_time(client: redis.Redis) -> float:
 
 
 def _limit(origin: CallOrigin) -> int:
-    """The most slots in use for this origin to be allowed in: the cap, less the live reserve
-    for batch calls."""
+    """The most slots in use for this origin to be allowed in: the cap for live calls, and the
+    cap less the live reserve for every other call."""
     cap = settings.MODEL_CALL_CAP
-    return cap - settings.MODEL_CALL_LIVE_RESERVE if origin == CallOrigin.BATCH else cap
+    return cap if origin == CallOrigin.LIVE else cap - settings.MODEL_CALL_LIVE_RESERVE
 
 
 def _try_acquire(client: redis.Redis, token: str, limit: int, hold_seconds: float) -> int | None:
@@ -158,13 +159,3 @@ def model_slot(
             logger.warning(
                 "Model slot not released; it will expire", extra={"origin": origin.value}
             )
-
-
-def slots_in_use() -> int | None:
-    """How many slots are held right now, or None when Redis cannot be reached."""
-    try:
-        client = _client()
-        client.zremrangebyscore(SLOTS_KEY, "-inf", _server_time(client))
-        return client.zcard(SLOTS_KEY)
-    except redis.RedisError:
-        return None

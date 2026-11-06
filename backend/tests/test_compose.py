@@ -78,7 +78,8 @@ def test_every_long_running_service_restarts_and_workers_get_time_to_finish(comp
         assert service["restart"] == expected, name
     for name in ("live-worker", "batch-worker"):
         grace = compose["services"][name]["stop_grace_period"]
-        assert grace == "${WORKER_STOP_GRACE_PERIOD:-240s}", name  # above one 180 s model call
+        # above a 60 s wait for a model-call slot plus one 180 s model call
+        assert grace == "${WORKER_STOP_GRACE_PERIOD:-300s}", name
 
 
 def test_services_with_something_to_probe_have_healthchecks(compose):

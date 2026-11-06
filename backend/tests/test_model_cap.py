@@ -14,7 +14,7 @@ import pytest
 import redis
 
 from shared import model_cap
-from shared.model_cap import CallOrigin, NoFreeSlot, model_slot, slots_in_use
+from shared.model_cap import CallOrigin, NoFreeSlot, model_slot
 
 
 class Clock:
@@ -52,7 +52,7 @@ def hold(stack, origin=CallOrigin.LIVE, timeout=180):
     stack.enter_context(model_slot(origin, timeout=timeout))
 
 
-def test_the_cap_limits_slots_in_use(server):
+def test_the_cap_limits_slots_in_use(server, slots_in_use):
     with ExitStack() as stack:
         for _ in range(3):
             hold(stack)
@@ -62,7 +62,7 @@ def test_the_cap_limits_slots_in_use(server):
         assert slots_in_use() == 3  # the refused call left nothing behind
 
 
-def test_a_released_slot_is_free_again(server):
+def test_a_released_slot_is_free_again(server, slots_in_use):
     with ExitStack() as stack:
         for _ in range(2):
             hold(stack)
@@ -73,41 +73,41 @@ def test_a_released_slot_is_free_again(server):
         assert slots_in_use() == 3
 
 
-def test_a_slot_is_released_when_the_call_fails(server):
+def test_a_slot_is_released_when_the_call_fails(server, slots_in_use):
     with pytest.raises(RuntimeError), model_slot(CallOrigin.LIVE, timeout=180):
         raise RuntimeError
     assert slots_in_use() == 0
 
 
-def test_batch_calls_leave_the_live_reserve_free(server, settings):
+@pytest.mark.parametrize(
+    "origin", [CallOrigin.BATCH, CallOrigin.CARD_GENERATION, CallOrigin.GUIDELINE_TEST]
+)
+def test_calls_other_than_live_leave_the_live_reserve_free(server, settings, slots_in_use, origin):
     settings.MODEL_CALL_CAP = 4
     settings.MODEL_CALL_LIVE_RESERVE = 2
     with ExitStack() as stack:
-        for _ in range(2):
-            hold(stack, CallOrigin.BATCH)
+        hold(stack, CallOrigin.BATCH)
+        hold(stack, origin)  # the calls that are not live share the slots outside the reserve
         # Two slots are free, but they are the reserve.
         with pytest.raises(NoFreeSlot):
-            hold(stack, CallOrigin.BATCH)
+            hold(stack, origin)
         assert slots_in_use() == 2
 
 
-@pytest.mark.parametrize(
-    "origin", [CallOrigin.LIVE, CallOrigin.CARD_GENERATION, CallOrigin.GUIDELINE_TEST]
-)
-def test_other_calls_may_use_the_reserve(server, settings, origin):
+def test_only_live_calls_take_the_reserved_slots(server, settings, slots_in_use):
     settings.MODEL_CALL_CAP = 4
     settings.MODEL_CALL_LIVE_RESERVE = 2
     with ExitStack() as stack:
+        hold(stack, CallOrigin.BATCH)
+        hold(stack, CallOrigin.CARD_GENERATION)
         for _ in range(2):
-            hold(stack, CallOrigin.BATCH)
-        for _ in range(2):
-            hold(stack, origin)
+            hold(stack, CallOrigin.LIVE)
         assert slots_in_use() == 4
         with pytest.raises(NoFreeSlot):  # nobody gets past the total
-            hold(stack, origin)
+            hold(stack, CallOrigin.LIVE)
 
 
-def test_batch_calls_resume_when_a_batch_slot_frees_up(server, settings):
+def test_batch_calls_resume_when_a_batch_slot_frees_up(server, settings, slots_in_use):
     settings.MODEL_CALL_CAP = 4
     settings.MODEL_CALL_LIVE_RESERVE = 2
     with ExitStack() as stack:
@@ -120,7 +120,7 @@ def test_batch_calls_resume_when_a_batch_slot_frees_up(server, settings):
         assert slots_in_use() == 2
 
 
-def test_a_slot_expires_by_itself_when_its_holder_dies(server, clock):
+def test_a_slot_expires_by_itself_when_its_holder_dies(server, clock, slots_in_use):
     crashed = []
     for _ in range(3):
         slot = model_slot(CallOrigin.LIVE, timeout=180)
@@ -139,7 +139,7 @@ def test_a_slot_expires_by_itself_when_its_holder_dies(server, clock):
         assert slots_in_use() == 3
 
 
-def test_a_slot_lasts_as_long_as_the_call_timeout_it_was_taken_for(server, clock):
+def test_a_slot_lasts_as_long_as_the_call_timeout_it_was_taken_for(server, clock, slots_in_use):
     slot = model_slot(CallOrigin.LIVE, timeout=600)
     slot.__enter__()
     clock.advance(179 + model_cap.HOLD_MARGIN_SECONDS)
@@ -148,7 +148,7 @@ def test_a_slot_lasts_as_long_as_the_call_timeout_it_was_taken_for(server, clock
     assert slots_in_use() == 0
 
 
-def test_a_call_waits_for_a_free_slot(server, settings):
+def test_a_call_waits_for_a_free_slot(server, settings, slots_in_use):
     settings.MODEL_CALL_WAIT_SECONDS = 10
     with ExitStack() as stack:
         for _ in range(3):
@@ -180,7 +180,7 @@ def test_the_guideline_test_waits_only_its_own_bounded_time(server, settings):
         assert 0.2 <= time.monotonic() - started < 5
 
 
-def test_concurrent_callers_never_exceed_the_cap(server, settings):
+def test_concurrent_callers_never_exceed_the_cap(server, settings, slots_in_use):
     settings.MODEL_CALL_WAIT_SECONDS = 30
     inside = 0
     peak = 0
@@ -228,7 +228,6 @@ def test_the_call_goes_ahead_when_redis_is_down(monkeypatch, caplog):
     assert [r.getMessage() for r in warnings] == [
         "Model call cap unavailable; calling without a slot"
     ]
-    assert slots_in_use() is None
 
 
 def test_the_call_goes_ahead_when_redis_fails_while_waiting(monkeypatch, server, settings):

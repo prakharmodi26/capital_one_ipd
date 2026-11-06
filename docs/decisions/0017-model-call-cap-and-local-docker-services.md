@@ -32,10 +32,11 @@ score is the time the slot expires, taken from the Redis clock. A caller removes
 the expired members, adds itself, and counts; if the count is above its limit it
 removes itself and tries again after a short random pause. So two callers racing
 for the last slot never both get it, and they never exceed the cap. The limit is
-`MODEL_CALL_CAP`, except for `batch` calls, which stop at `MODEL_CALL_CAP -
+`MODEL_CALL_CAP` for `live` calls only. The other three origins (`batch`,
+`card_generation` and `guideline_test`) share `MODEL_CALL_CAP -
 MODEL_CALL_LIVE_RESERVE`: they may take a slot only while more than the reserve
-is free. The other three origins may use any free slot. `MODEL_CALL_LIVE_RESERVE`
-must be below `MODEL_CALL_CAP`, or batch photos could never run.
+is free, so the reserved slots are kept for live photos. `MODEL_CALL_LIVE_RESERVE`
+must be below `MODEL_CALL_CAP`, or only live photos could call the model.
 
 **One slot is one HTTP call.** A slot is taken just before the request and
 released as soon as the reply arrives, not while the reply is checked. The two
@@ -59,15 +60,20 @@ run.
   MODEL_BUSY` with `Retry-After: 5`, and the model has not been called.
 
 **Redis unreachable.** The call goes ahead without a slot and a warning is
-logged ("Model call cap unavailable; calling without a slot"). Worker concurrency
-still bounds the load, and a cap that stops all model work whenever the transient
-coordination store is down would turn a cache outage into a product outage. The
-Redis client uses short timeouts, so the check costs a failing call a moment, not
-a hang.
+logged ("Model call cap unavailable; calling without a slot"), as the sign-in and
+upload rate limits do (ADR 0014). Redis is also the Celery broker, so while it is
+down no new work reaches the workers: only tries already running and guideline
+tests can call the model, and worker concurrency still bounds the load. A cap that
+stops all model work whenever the transient coordination store is down would turn
+a cache outage into a product outage. The Redis client uses short timeouts, so the
+check costs a failing call a moment, not a hang.
 
 **Seeing the slots.** Each slot taken writes one log line, "Model slot taken",
-with the origin, `slots_in_use`, `slot_cap` and the milliseconds waited.
-`redis-cli ZCARD brandphoto:model-call-slots` counts the slots from outside.
+with the origin, `slots_in_use`, `slot_cap` and the milliseconds waited. To
+count the slots from outside, remove the expired ones first (a dead holder's slot
+stays in the set until the next caller removes it), then count:
+`redis-cli ZREMRANGEBYSCORE brandphoto:model-call-slots -inf "$(date +%s)"`, then
+`redis-cli ZCARD brandphoto:model-call-slots`.
 
 **Local Docker services.** `infra/docker/compose.yaml` starts the whole product
 with one `docker compose up`: Postgres, Redis, MinIO, a one-shot migrate, the API
@@ -84,11 +90,16 @@ like the API, so the fields of the log lines survive.
   `LIVE_WORKER_CONCURRENCY` plus `BATCH_WORKER_CONCURRENCY` photos with two calls
   each are in flight, 16 at the defaults, and the model's own limit still holds.
 - A call that finds the cap full holds its worker for up to a minute. Live and
-  batch workers are sized so that does not happen at the defaults (16 slots for 16
-  calls); it appears when an operator lowers the cap below the concurrency.
-- Waiters do not queue in order. A live call may use the reserve, so it is never
-  stuck behind batch calls, but two batch calls waiting for the same slot are
-  served at random.
+  batch workers are sized so that does not happen for photos at the defaults (4
+  reserved slots for 2 live photos, 12 shared slots for 6 batch photos); it appears
+  when an operator lowers the cap below the concurrency.
+- Answer-card generation and the guideline test share the 12 slots outside the
+  reserve with batch photos. While all 6 batch photos are in flight they wait for
+  a batch call to finish, and a guideline test that waits longer than its 10
+  seconds answers `503 MODEL_BUSY`.
+- Waiters do not queue in order. Only a live call may use the reserve, so it is
+  never stuck behind batch calls, answer-card generation or guideline tests, but
+  two calls of the other origins waiting for the same slot are served at random.
 - The cap is Alignly's own limit. If the model is swapped, change the settings,
   not the code (ADR 0016).
 
@@ -96,6 +107,9 @@ like the API, so the fields of the log lines survive.
 
 - **Refuse model calls when Redis is down.** Rejected: it makes a coordination
   outage stop live uploads that the model could serve.
+- **Let answer-card generation and the guideline test use the reserve.**
+  Rejected: ADR 0012 keeps the reserved slots for live photos, and admin calls in
+  them would make live photos wait.
 - **A Lua script for the counter.** Rejected for now: the add, count and back off
   steps give the same guarantee with plain commands, and are testable with an
   in-process Redis stand-in.

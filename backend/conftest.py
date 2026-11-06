@@ -29,3 +29,17 @@ def isolated_cache(settings, monkeypatch):
     yield
     cache.clear()
     MemoryStorage.objects.clear()
+
+
+@pytest.fixture
+def slots_in_use():
+    """Counts the model-call slots held right now, as an operator would: remove the expired
+    members, then count the rest."""
+    from shared import model_cap
+
+    def count():
+        client = model_cap._client()
+        client.zremrangebyscore(model_cap.SLOTS_KEY, "-inf", model_cap._server_time(client))
+        return client.zcard(model_cap.SLOTS_KEY)
+
+    return count

@@ -77,7 +77,7 @@ class VisionAdapter(Protocol):
 
 class QwenAdapter:
     """The OpenAI-compatible vision model. `origin` is who is calling, which decides how the
-    shared cap on concurrent model calls treats it (only batch calls give way to the live
+    shared cap on concurrent model calls treats it (only live calls may use the live
     reserve)."""
 
     def __init__(self, origin: CallOrigin = CallOrigin.LIVE) -> None:

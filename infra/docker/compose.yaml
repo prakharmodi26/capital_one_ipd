@@ -23,8 +23,9 @@ x-backend-environment: &backend-environment
   STORAGE_BACKEND: s3
   STORAGE_ENDPOINT_URL: http://minio:9000
 
-# A worker is stopped with this much time to finish its photo. Keep it above the worker's
-# model-call timeout (VISION_MODEL_WORKER_TIMEOUT_SECONDS, 180 s by default).
+# A worker is stopped with this much time to finish its photo. Keep it above the wait for a
+# model-call slot plus the worker's model-call timeout (MODEL_CALL_WAIT_SECONDS plus
+# VISION_MODEL_WORKER_TIMEOUT_SECONDS, 60 + 180 s by default).
 x-worker: &worker
   build: *backend-build
   init: true
@@ -32,7 +33,7 @@ x-worker: &worker
   env_file:
     - ../../backend/.env
   environment: *backend-environment
-  stop_grace_period: ${WORKER_STOP_GRACE_PERIOD:-240s}
+  stop_grace_period: ${WORKER_STOP_GRACE_PERIOD:-300s}
   depends_on:
     migrate:
       condition: service_completed_successfully

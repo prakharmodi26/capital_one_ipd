@@ -318,7 +318,7 @@ non-root image shared by the API, both workers, the scheduler and a one-shot
 `migrate`, and `frontend/Dockerfile`, which serves the production build on nginx with
 `/api` passed to the API). Every service reads `backend/.env`, has a restart policy,
 and has a healthcheck where one is meaningful; the workers get a stop grace period
-longer than one model call. There is no Celery beat service. Worker counts are
+longer than a wait for a model-call slot plus one model call. There is no Celery beat service. Worker counts are
 `LIVE_WORKER_CONCURRENCY` and `BATCH_WORKER_CONCURRENCY`. Extra workers without a
 settings change sit idle, which is safe. Hosting on a cluster, production topology
 and GPU infrastructure are outside the current specification.

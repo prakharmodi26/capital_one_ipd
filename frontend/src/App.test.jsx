@@ -22,7 +22,7 @@ const mainNav = () => screen.getByRole("navigation", { name: "Main" });
 afterEach(() => vi.unstubAllGlobals());
 
 describe("without a session", () => {
-  it.each(["/", "/history", "/review", "/guidelines", "/admin/users", "/does-not-exist"])(
+  it.each(["/", "/history", "/guidelines", "/admin/users", "/does-not-exist"])(
     "keeps %s inaccessible and shows the sign-in page",
     async (path) => {
       installFakeBackend({ signedInAs: null });
@@ -86,7 +86,7 @@ describe("signed in as a regular user", () => {
 
     expect(await screen.findByRole("heading", { name: /welcome, demo_user/i })).toBeInTheDocument();
     const nav = within(mainNav());
-    for (const label of ["Overview", "Analyze image", "Bulk analysis", "History", "Review queue", "Brand guidelines"]) {
+    for (const label of ["Overview", "Analyze image", "Bulk analysis", "History", "Brand guidelines"]) {
       expect(nav.getByRole("link", { name: label })).toBeInTheDocument();
     }
     expect(nav.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
@@ -97,8 +97,8 @@ describe("signed in as a regular user", () => {
     const user = userEvent.setup();
     renderApp("/");
 
-    await user.click(within(await screen.findByRole("navigation", { name: "Main" })).getByRole("link", { name: "Review queue" }));
-    expect(screen.getByRole("heading", { name: "Review queue" })).toBeInTheDocument();
+    await user.click(within(await screen.findByRole("navigation", { name: "Main" })).getByRole("link", { name: "Bulk analysis" }));
+    expect(screen.getByRole("heading", { name: "Bulk analysis" })).toBeInTheDocument();
   });
 
   it("blocks admin-only views", async () => {

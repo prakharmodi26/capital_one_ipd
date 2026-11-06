@@ -13,7 +13,6 @@ export const NAV_SECTIONS = [
       { path: "/analyze", label: "Analyze image", icon: "upload", roles: null },
       { path: "/batches", label: "Bulk analysis", icon: "stack", roles: null },
       { path: "/history", label: "History", icon: "clock", roles: null },
-      { path: "/review", label: "Review queue", icon: "check", roles: null },
       { path: "/guidelines", label: "Brand guidelines", icon: "book", roles: null },
     ],
   },

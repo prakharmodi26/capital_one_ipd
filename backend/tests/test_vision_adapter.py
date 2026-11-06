@@ -172,28 +172,24 @@ def test_the_probe_is_false_when_nothing_is_configured(settings):
 # --- the shared cap on concurrent model calls -----------------------------------------
 
 
-def test_the_call_holds_a_slot_for_the_http_call_only(monkeypatch):
-    from shared import model_cap
-
+def test_the_call_holds_a_slot_for_the_http_call_only(monkeypatch, slots_in_use):
     seen = {}
 
     def create(**kwargs):
-        seen["during"] = model_cap.slots_in_use()
+        seen["during"] = slots_in_use()
         return reply_with()
 
     install(monkeypatch, create=create)
     QwenAdapter().complete([], {})
     assert seen["during"] == 1
-    assert model_cap.slots_in_use() == 0
+    assert slots_in_use() == 0
 
 
-def test_the_slot_is_freed_when_the_call_fails(monkeypatch):
-    from shared import model_cap
-
+def test_the_slot_is_freed_when_the_call_fails(monkeypatch, slots_in_use):
     install(monkeypatch, create=APIConnectionError(request=REQUEST))
     with pytest.raises(ModelUnavailable):
         QwenAdapter().complete([], {})
-    assert model_cap.slots_in_use() == 0
+    assert slots_in_use() == 0
 
 
 def test_the_slot_expires_a_margin_after_the_call_timeout(monkeypatch):
@@ -229,20 +225,21 @@ def test_a_full_cap_is_busy_not_an_outage(monkeypatch, settings, caplog):
     assert "private-payload" not in str(raised.value)
 
 
-def test_only_batch_calls_give_way_to_the_live_reserve(monkeypatch, settings):
+def test_only_live_calls_may_use_the_live_reserve(monkeypatch, settings):
     from shared import model_cap
     from shared.vision import ModelBusy
 
     settings.MODEL_CALL_CAP = 2
     settings.MODEL_CALL_LIVE_RESERVE = 1
     settings.MODEL_CALL_WAIT_SECONDS = 0
+    settings.MODEL_CALL_TEST_WAIT_SECONDS = 0
     install(monkeypatch, create=lambda **kw: reply_with())
     with model_cap.model_slot(model_cap.CallOrigin.BATCH, timeout=180):
-        with pytest.raises(ModelBusy):
-            QwenAdapter(model_cap.CallOrigin.BATCH).complete([], {})
         for origin in (
-            model_cap.CallOrigin.LIVE,
+            model_cap.CallOrigin.BATCH,
             model_cap.CallOrigin.CARD_GENERATION,
             model_cap.CallOrigin.GUIDELINE_TEST,
         ):
-            assert QwenAdapter(origin).complete([], {}).content
+            with pytest.raises(ModelBusy):
+                QwenAdapter(origin).complete([], {})
+        assert QwenAdapter(model_cap.CallOrigin.LIVE).complete([], {}).content
