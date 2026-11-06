@@ -167,11 +167,15 @@ worker claims the run in PostgreSQL and skips it unless it is still `queued`.
 Live runs are sent after the creating transaction commits. Batch runs wait as
 `queued` in PostgreSQL and the scheduling process feeds the batch queue fairly.
 
-A shared Redis counter caps all model calls (analysis worker, answer-card
-generation, guideline test) at 16 at once, with 4 slots kept for live photos.
-Each slot expires on its own if its holder dies, and a call waits for a free
-slot. The cap, worker concurrency, retry tries and waits, upload rate limits,
-call timeout and image size are all settings (ADR 0016).
+A shared Redis cap limits all model calls (analysis worker, answer-card
+generation, guideline test) to 16 at once, with 4 slots kept for live photos.
+It sits in the model adapter, so every caller is covered; a slot is held only
+while the HTTP call runs, and expires on its own if its holder dies. A call
+waits for a free slot: workers up to a bounded time, the guideline test (a web
+request) a shorter one before it answers `503 MODEL_BUSY`. If Redis cannot be
+reached the call goes ahead and a warning is logged (ADR 0017). The cap, worker
+concurrency, retry tries and waits, upload rate limits, call timeout and image
+size are all settings (ADR 0016).
 
 Why not Celery alone: it cannot be fair between users and its delayed retries
 live in worker memory. Why not PostgreSQL as the only queue: it breaks the
@@ -308,11 +312,16 @@ services provide independently scalable containers for:
 - React static assets and web entry point.
 
 next to PostgreSQL, Redis and MinIO. The provided vision-model API is a
-configured dependency. One `docker compose up` starts the product. Extra
-workers without a settings change sit idle, which is safe. Hosting on a cluster,
-production topology and GPU infrastructure are outside the current
-specification. The Compose services and Dockerfile arrive with a later
-pull request; until then only PostgreSQL, Redis and MinIO run in Compose.
+configured dependency. One `docker compose up` starts the product
+(`infra/docker/compose.yaml`; the images are built from `backend/Dockerfile`, a uv-based
+non-root image shared by the API, both workers, the scheduler and a one-shot
+`migrate`, and `frontend/Dockerfile`, which serves the production build on nginx with
+`/api` passed to the API). Every service reads `backend/.env`, has a restart policy,
+and has a healthcheck where one is meaningful; the workers get a stop grace period
+longer than one model call. There is no Celery beat service. Worker counts are
+`LIVE_WORKER_CONCURRENCY` and `BATCH_WORKER_CONCURRENCY`. Extra workers without a
+settings change sit idle, which is safe. Hosting on a cluster, production topology
+and GPU infrastructure are outside the current specification.
 
 ## Observability
 

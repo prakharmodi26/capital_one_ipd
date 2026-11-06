@@ -118,7 +118,7 @@ outside source control.
 | --- | --- |
 | Model | `VISION_MODEL_BASE_URL`, `VISION_MODEL_API_KEY`, `VISION_MODEL_NAME` (renamed from `QWEN_*`) |
 | Calls | Worker call timeout (180 s); max output tokens, which caps the card call's budget |
-| Concurrency | Model-call cap (16) and live reserve (4); worker concurrency (live 2, batch 6) |
+| Concurrency | Model-call cap `MODEL_CALL_CAP` (16) and live reserve `MODEL_CALL_LIVE_RESERVE` (4); worker concurrency `LIVE_WORKER_CONCURRENCY` (2) and `BATCH_WORKER_CONCURRENCY` (6) |
 | Image | Size sent to the model (1024 px) and its JPEG quality |
 | Probabilities | Whether to request score probabilities (default on) |
 | Retries | Tries (3) and waits (10 s, 30 s, with small random jitter) |
@@ -135,11 +135,15 @@ The settings built so far are in `backend/.env.example`: `VISION_MODEL_BASE_URL`
 run's claim lasts the worker call timeout plus the claim margin, and the broker
 redelivery timeout is set above it.
 
-Still to come, each with its own change:
+The model-call cap and its waits are `MODEL_CALL_CAP` (16), `MODEL_CALL_LIVE_RESERVE`
+(4), `MODEL_CALL_WAIT_SECONDS` (60, workers and answer-card generation) and
+`MODEL_CALL_TEST_WAIT_SECONDS` (10, the guideline test); the reserve must be below the
+cap, and the worker wait must be below `ANALYSIS_CLAIM_MARGIN_SECONDS`. Worker
+concurrency is `LIVE_WORKER_CONCURRENCY` (2) and `BATCH_WORKER_CONCURRENCY` (6), read by
+the Compose file (`backend/README.md`). How the cap works is ADR 0017.
 
-- The model-call cap, the live reserve and the worker concurrency settings
-  arrive with the Docker services change. Until then each worker's concurrency
-  is its `--concurrency` flag (`backend/README.md`).
+Still to come, with the batches change:
+
 - The batch capacity, the fair round-robin top-up between users and the upload
   rate limits arrive with the batches change. Until then the scheduler sends
   due batch runs oldest first.
@@ -618,7 +622,8 @@ use guided JSON Schema, followed by schema validation. The adapter disables SDK
 retries and makes one attempt per model call: no retry or repair. A context-length rejection or a truncated reply returns
 `400 MODEL_INPUT_TOO_LONG`, asking the admin to shorten the guideline or start
 a shorter chat. Provider failures, timeouts and invalid output return
-`502 MODEL_UNAVAILABLE`. Each failure logs a warning with its category,
+`502 MODEL_UNAVAILABLE`, and a model-call cap that stays full for the whole wait
+returns `503 MODEL_BUSY` (ADR 0017). Each failure logs a warning with its category,
 exception class, HTTP status or finish reason and the request ID, never a
 payload.
 

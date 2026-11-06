@@ -100,16 +100,15 @@ Expected status codes include:
 | `422` | Semantic validation failed. |
 | `429` | Rate limit exceeded. The body carries `RATE_LIMITED` and a `Retry-After` header. |
 | `500` | Unexpected internal failure. |
-| `502`/`503` | Model or required dependency unavailable. |
+| `502`/`503` | Model or required dependency unavailable. `503 MODEL_BUSY` means every model-call slot stayed taken (the guideline test only). |
 
 ## Stubs and the final contract
 
-The submission, analysis-run, history and batch endpoints are being built in
-stages. Until each has real logic, it serves fixed fake data through its real
-serializers, so the OpenAPI schema at `/api/schema` is already the final
-contract (ADRs 0011 to 0016). The shapes will not change when the logic is
-filled in; only the data becomes real. The fake data lives in
-`backend/shared/stubs.py` and `backend/HANDOFF.md` lists the fixed IDs.
+The batch endpoints are still being built. Until they have real logic they serve
+fixed fake data through their real serializers, so the OpenAPI schema at
+`/api/schema` is already the final contract (ADRs 0011 to 0017). The shapes will not
+change when the logic is filled in; only the data becomes real. The fake data lives
+in `backend/shared/stubs.py` and `backend/HANDOFF.md` lists the fixed IDs.
 
 Sign-in is real: `/auth/login`, `/auth/logout` and `/auth/session` use the
 `User` table, real session cookies and CSRF. Create the first admin with
@@ -118,18 +117,19 @@ Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
 the `X-CSRFToken` header on state-changing requests.
 
 Real today: `POST /submissions` (the photo is stored, the optional `context`
-is stored with the run, and a run is queued), `GET /submissions/{id}/download`,
-`GET /submissions/{id}/thumbnail` and the four analysis-run endpoints (run,
-status, attempts and retry). A stored run is read from the database; the fixed
-stub runs stay readable under their ids because the stub submission, history and
-batch endpoints still link to them. `429 RATE_LIMITED` on live uploads and
-retries arrives with the batches change. Stubbed now: the submission and history
-reads and every batch endpoint. The stub batch endpoints and the retry of a stub
-run enforce the real permission rule against the fake data; `demo_user` records
-count as the caller's own and `teammate` records do not, so a regular user sees
-both the success path and `403`. Not built and not in the schema:
-chat, deletion, audit, reanalyze, batch rename and batch export. The review
-queue and review events are gone (ADR 0015).
+is stored with the run, and a run is queued), `GET /submissions`,
+`GET /submissions/{id}`, `GET /submissions/{id}/runs`, `GET /history`,
+`GET /submissions/{id}/download`, `GET /submissions/{id}/thumbnail` and the four
+analysis-run endpoints (run, status, attempts and retry). All of them read the
+database, and a submission, a history row and a batch photo carry `uploaded_by`.
+The fixed stub runs stay readable under their ids only because the stub batch photos
+link to them. `429 RATE_LIMITED` on live uploads and retries arrives with the
+batches change. Stubbed now: every batch endpoint. The stub batch endpoints and
+the retry of a stub run enforce the real permission rule against the fake data;
+`demo_user` records count as the caller's own and `teammate` records do not, so a
+regular user sees both the success path and `403`. Not built and not in the
+schema: chat, deletion, audit, reanalyze, batch rename and batch export. The
+review queue and review events are gone (ADR 0015).
 
 ## Endpoint groups
 
@@ -253,8 +253,9 @@ minutes, which is longer than the 120-second cap on synchronous model calls
 `succeeded`, `failed`), and on success the validated card (`AI_INTEGRATION.md`)
 with its `guideline_hash` and any non-blocking warnings (for example quotes not
 found verbatim in the guideline). A failure returns a safe error category and no
-card. A generation is bound to the admin who started it and is discarded with
-the editor session.
+card; `model_busy` means every model-call slot stayed taken for the whole wait
+(ADR 0017), so trying again a moment later is fine. A generation is bound to the
+admin who started it and is discarded with the editor session.
 
 `POST /guidelines/versions` additionally requires `answer_card`: the card the
 admin reviewed. The API runs the same validation as generation (meta-schema,
@@ -298,7 +299,11 @@ guideline, image and chat that exceed the model's context or output budget
 `400 MODEL_INPUT_TOO_LONG`, and unavailable or invalid model replies
 `502 MODEL_UNAVAILABLE`. A test makes two model calls (the card and the photo
 summary) and a chat message one, each without retries. When only the summary
-call fails, the answers are returned with a null `photo_summary`.
+call fails, the answers are returned with a null `photo_summary`. Every model
+call takes a slot from the shared model-call cap (ADR 0017). A test runs inside a
+web request, so it waits only `MODEL_CALL_TEST_WAIT_SECONDS` (10 s) for a free
+slot; when none frees up in time it returns `503 MODEL_BUSY` with
+`Retry-After: 5` and has not called the model. Both endpoints can return it.
 Closing needs no delete request: the editor drops the image, signed context and
 messages. There is no list/read endpoint for temporary tests.
 
@@ -318,6 +323,7 @@ messages. There is no list/read endpoint for temporary tests.
     user. Carries `Retry-After`.
   - `503 STORAGE_UNAVAILABLE`.
 - `GET /submissions` lists photos that have a run, newest first, paginated.
+  Any signed-in user sees every photo.
 - `GET /submissions/{id}`
 - `GET /submissions/{id}/runs`
 - `GET /submissions/{id}/download` streams an authorized original download.
