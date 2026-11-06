@@ -11,7 +11,7 @@ from modules.guidelines import answer_cards, cards, compiler, tasks
 from shared.model_cap import CallOrigin
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
 from tests.card_helpers import adapter_factory
-from tests.test_stub_api import login
+from tests.test_api_basics import login
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MARKDOWN = (FIXTURES / "guideline-v3.md").read_text(encoding="utf-8")

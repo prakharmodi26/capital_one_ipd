@@ -16,7 +16,7 @@ from modules.submissions.models import ImageBlob, Submission
 from modules.submissions.services import original_key
 from shared.storage import MemoryStorage, S3Storage, StorageUnavailable, StoredObjectMissing
 from tests.card_helpers import card_for
-from tests.test_stub_api import login
+from tests.test_api_basics import login
 
 API = "/api/v1"
 GUIDELINE = "# Photos\n- Use daylight."

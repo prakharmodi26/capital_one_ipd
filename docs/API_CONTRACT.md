@@ -102,13 +102,11 @@ Expected status codes include:
 | `500` | Unexpected internal failure. |
 | `502`/`503` | Model or required dependency unavailable. `503 MODEL_BUSY` means every model-call slot stayed taken (the guideline test only). |
 
-## Stubs and the final contract
+## The contract and what is built
 
-The batch endpoints are still being built. Until they have real logic they serve
-fixed fake data through their real serializers, so the OpenAPI schema at
-`/api/schema` is already the final contract (ADRs 0011 to 0017). The shapes will not
-change when the logic is filled in; only the data becomes real. The fake data lives
-in `backend/shared/stubs.py` and `backend/HANDOFF.md` lists the fixed IDs.
+Every endpoint in this contract reads and writes the database. The fixed fake data
+that served the frontend while the logic was being built is gone, and the OpenAPI
+schema at `/api/schema` is the executable contract (ADRs 0011 to 0017).
 
 Sign-in is real: `/auth/login`, `/auth/logout` and `/auth/session` use the
 `User` table, real session cookies and CSRF. Create the first admin with
@@ -116,20 +114,16 @@ Sign-in is real: `/auth/login`, `/auth/logout` and `/auth/session` use the
 Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
 the `X-CSRFToken` header on state-changing requests.
 
-Real today: `POST /submissions` (the photo is stored, the optional `context`
-is stored with the run, and a run is queued), `GET /submissions`,
-`GET /submissions/{id}`, `GET /submissions/{id}/runs`, `GET /history`,
-`GET /submissions/{id}/download`, `GET /submissions/{id}/thumbnail` and the four
-analysis-run endpoints (run, status, attempts and retry). All of them read the
-database, and a submission, a history row and a batch photo carry `uploaded_by`.
-The fixed stub runs (`backend/HANDOFF.md`) stay readable under their ids while the
-stub batch photos still link to stub runs. `429 RATE_LIMITED` on live uploads and
-retries arrives with the batches change. Stubbed now: every batch endpoint. The stub batch endpoints and
-the retry of a stub run enforce the real permission rule against the fake data;
-`demo_user` records count as the caller's own and `teammate` records do not, so a
-regular user sees both the success path and `403`. Not built and not in the
-schema: chat, deletion, audit, reanalyze, batch rename and batch export. The
-review queue and review events are gone (ADR 0015).
+Built: `POST /submissions` (the photo is stored, the optional `context` is stored
+with the run, and a run is queued), `GET /submissions`, `GET /submissions/{id}`,
+`GET /submissions/{id}/runs`, `GET /history`, `GET /submissions/{id}/download`,
+`GET /submissions/{id}/thumbnail`, the four analysis-run endpoints (run, status,
+attempts and retry), and every batch endpoint (create, list, get, photos,
+uploads, start, cancel and retry failures). A submission, a history row and a
+batch photo carry `uploaded_by`. Live uploads, Retry presses and batch uploads
+are rate limited per user (`429 RATE_LIMITED`, see "Upload rate limits"). Not
+built and not in the schema: chat, deletion, audit, reanalyze, batch rename and
+batch export. The review queue and review events are gone (ADR 0015).
 
 ## Endpoint groups
 
@@ -333,6 +327,24 @@ messages. There is no list/read endpoint for temporary tests.
   before thumbnails existed gets one the first time it is asked for. `404` when
   the submission does not exist or its photo is gone from storage.
 - `POST /submissions/{id}/reanalyze` is not built yet.
+
+#### Upload rate limits
+
+Each user has two budgets, counted in the shared cache (Redis) in a fixed window
+that starts at the user's first request:
+
+| Budget | Counts | Default |
+| --- | --- | --- |
+| Live | `POST /submissions` and `POST /analysis-runs/{id}/retry` | 30 per minute |
+| Batch | `POST /batches/{id}/uploads` | 600 per minute |
+
+Every request counts when it arrives, whatever its outcome (a rejected file, a
+`409` or a `400` included), so the limit cannot be probed for free. The two
+budgets are independent; a batch retry (`retry failures`) counts against neither.
+Over a limit the answer is `429 RATE_LIMITED` with `Retry-After` set to the
+seconds left in the window. If Redis is unreachable the request is allowed and a
+warning is logged. `UPLOAD_LIVE_LIMIT`, `UPLOAD_BATCH_LIMIT` and
+`UPLOAD_LIMIT_WINDOW_SECONDS` set the numbers (ADR 0016).
 
 There is no separate `/uploads` endpoint: upload and submission creation are one
 call. Scaffolding preserves durable state, authenticated backend storage access
@@ -560,7 +572,7 @@ A **batch** has `id`, `name`, `status`, `context` (null while a draft),
 `guideline_version_id` and `guideline_sequence` (pinned at start, null while a
 draft), `waiting_for_model` and `progress`.
 
-- `status`: `draft`, `queued` (started, nothing running yet), `processing`,
+- `status`: `draft`, `queued` (started, and no photo has been tried yet), `processing`,
   `cancelling` (cancel was pressed while photos still run) or `completed`.
   The status and `finished_at` derive from the photos' durable states. A
   started batch is completed, with `finished_at` set, when no photo is queued
@@ -576,7 +588,9 @@ draft), `waiting_for_model` and `progress`.
 - `waiting_for_model` is true while batch photos are held back because the model
   is down (ADR 0012). Photos wait without burning tries.
 
-A **batch photo** is either accepted or a recorded rejection:
+A **batch photo** is either accepted or a recorded rejection. An accepted photo
+is its submission, so its `id` equals its `submission_id`. Photos are listed in
+the order they were uploaded, accepted and rejected together:
 
 | Field | Meaning |
 | --- | --- |
@@ -589,10 +603,11 @@ A **batch photo** is either accepted or a recorded rejection:
 **Upload.** A bad file is not an error: the photo is recorded as rejected and the
 response is `201` with `state: "rejected"`, so it still shows after a refresh.
 Errors: `400` (no file), `403`, `404`, `409 BATCH_NOT_DRAFT` (the batch has
-started), `409 BATCH_FULL` (1,000 photo records, accepted and rejected), `429
-RATE_LIMITED` (over 600 batch uploads per minute for this user; `Retry-After`),
-`503 STORAGE_UNAVAILABLE`. Zip files are opened in the browser and never sent to
-the server. The browser sends up to 4 photos at a time.
+started), `409 BATCH_FULL` (1,000 photo records by default, accepted and
+rejected; `BATCH_MAX_PHOTOS`), `429 RATE_LIMITED` (over 600 batch uploads per
+minute for this user; `Retry-After`), `503 STORAGE_UNAVAILABLE`. Zip files are
+opened in the browser and never sent to the server. The browser sends up to 4
+photos at a time.
 
 **Start.** Pins the active guideline, locks membership and queues every
 accepted photo. Errors: `400` (context over the limit), `403`, `404`,

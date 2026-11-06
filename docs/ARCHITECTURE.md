@@ -123,8 +123,17 @@ time from PostgreSQL. It:
 - sends due retries (live runs to the live queue, batch runs back into the fair
   rotation);
 - tops up the batch queue fairly, round-robin between users with the oldest
-  batch first within a user, up to the configured batch capacity;
+  batch first within a user, up to the configured batch capacity
+  (`ANALYSIS_BATCH_QUEUE_CAPACITY`, the batch worker's slots). The capacity
+  counts batch runs that are running or sent and not yet claimed; a photo
+  retried by hand uses the live queue and no slot. In each round the user whose
+  most recent batch send is oldest goes first, and a user with no send in the
+  last hour goes before all. A user is the batch's creator. One scheduler tops
+  up at a time (a database advisory lock), so the free-slot count and the sends
+  are decided together;
 - resends a run that was sent but never claimed in time;
+- cancels a run that a finishing try or a crash recovery queued again while
+  its batch's cancel was being saved;
 - recovers a run whose claim expired after a crash: it records an `abandoned`
   attempt, then requeues the run or fails it after the last try;
 - pauses batch sending after 5 outage-type model failures in a row, probes the

@@ -26,6 +26,7 @@ WORKER_VARIABLES = (
     "LIVE_WORKER_CONCURRENCY",
     "BATCH_WORKER_CONCURRENCY",
     "WORKER_STOP_GRACE_PERIOD",
+    "ANALYSIS_BATCH_QUEUE_CAPACITY",
 )
 # The only settings the file requires; everything else takes its default.
 REQUIRED_ONLY = "POSTGRES_PASSWORD=change-me\nMINIO_ROOT_PASSWORD=change-me-too\n"
@@ -183,3 +184,20 @@ def test_the_scheduler_runs_the_scheduling_process(compose):
 def test_compose_config_renders_with_the_example_settings(tmp_path):
     services = render(tmp_path, (REPO / "backend" / ".env.example").read_text())
     assert set(WORKERS) <= set(services)
+
+
+@needs_docker
+def test_the_batch_queue_capacity_follows_the_batch_workers_slots(tmp_path):
+    services = render(tmp_path, REQUIRED_ONLY)
+    assert services["scheduler"]["environment"]["ANALYSIS_BATCH_QUEUE_CAPACITY"] == "6"
+    services = render(tmp_path / "three", REQUIRED_ONLY + "BATCH_WORKER_CONCURRENCY=3\n")
+    assert services["scheduler"]["environment"]["ANALYSIS_BATCH_QUEUE_CAPACITY"] == "3"
+    assert concurrency(services["batch-worker"]) == 3
+
+
+@needs_docker
+def test_the_batch_queue_capacity_can_be_set_on_its_own(tmp_path):
+    services = render(
+        tmp_path, REQUIRED_ONLY + "BATCH_WORKER_CONCURRENCY=3\nANALYSIS_BATCH_QUEUE_CAPACITY=5\n"
+    )
+    assert services["scheduler"]["environment"]["ANALYSIS_BATCH_QUEUE_CAPACITY"] == "5"

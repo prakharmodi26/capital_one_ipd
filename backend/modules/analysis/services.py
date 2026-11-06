@@ -17,6 +17,8 @@ from config.celery import BULK_QUEUE, LIVE_QUEUE
 from modules.analysis.models import AnalysisRun
 from modules.analysis.tasks import run_analysis
 from modules.audit.models import AuditEvent
+from modules.batches import state as batch_state
+from modules.batches.models import Batch
 from modules.submissions.models import Submission
 from shared.api.exceptions import Conflict
 from shared.api.request_id import get_request_id
@@ -66,20 +68,47 @@ def send_run(run_id: str, queue: str) -> bool:
     return True
 
 
-def cancel_queued_run(run_id) -> bool:
-    """Cancel a run that has not started, including one waiting to retry.
+def cancel_queued_runs(runs) -> int:
+    """Cancel the runs of this queryset that have not started, including ones waiting to retry.
 
     Takes effect at once. A run a worker already holds is not touched: it finishes. A
     message still in Redis for a cancelled run is skipped when a worker picks it up.
+    Returns how many runs were cancelled.
     """
-    return bool(
-        AnalysisRun.objects.filter(pk=run_id, status=AnalysisRun.Status.QUEUED).update(
-            status=AnalysisRun.Status.CANCELLED,
-            retry_at=None,
-            sent_to_queue_at=None,
-            finished_at=Now(),
-        )
+    return runs.filter(status=AnalysisRun.Status.QUEUED).update(
+        status=AnalysisRun.Status.CANCELLED,
+        retry_at=None,
+        sent_to_queue_at=None,
+        finished_at=Now(),
     )
+
+
+def cancel_queued_run(run_id) -> bool:
+    return bool(cancel_queued_runs(AnalysisRun.objects.filter(pk=run_id)))
+
+
+# A failed run goes back to the queue with a fresh round of tries. Its attempts stay on record.
+FRESH_ROUND = {
+    "status": AnalysisRun.Status.QUEUED,
+    "try_number": 0,
+    "error_code": "",
+    "retry_at": None,
+    "sent_to_queue_at": None,
+    "claim_token": None,
+    "claim_expires_at": None,
+    "partial_results": None,  # a retry asks the model again for both answers
+    "started_at": None,
+    "finished_at": None,
+}
+
+
+def requeue_failed_runs(runs) -> int:
+    """Send the failed runs of this queryset through the fair batch rotation again.
+
+    They keep their pinned guideline and card. The scheduler sends them, round-robin with
+    the other batches. Returns how many runs were queued.
+    """
+    return runs.filter(status=AnalysisRun.Status.FAILED).update(**FRESH_ROUND, live_retry=False)
 
 
 def retry_run(run_id, *, actor) -> AnalysisRun:
@@ -91,6 +120,13 @@ def retry_run(run_id, *, actor) -> AnalysisRun:
     run: a second press finds the run already queued and gets 409.
     """
     with transaction.atomic():
+        # The batch row is locked before the run row, as the batch actions do, so a photo
+        # retry and "retry failures" on the same batch cannot wait on each other.
+        batch_id = (
+            Submission.objects.filter(runs__pk=run_id).values_list("batch_id", flat=True).first()
+        )
+        if batch_id:
+            Batch.objects.select_for_update().filter(pk=batch_id).first()
         run = get_object_or_404(
             AnalysisRun.objects.select_for_update(of=("self",)).select_related("submission"),
             pk=run_id,
@@ -99,17 +135,11 @@ def retry_run(run_id, *, actor) -> AnalysisRun:
             raise PermissionDenied("Only the person who uploaded this photo or an admin can retry.")
         if run.status != AnalysisRun.Status.FAILED:
             raise Conflict("RUN_NOT_FAILED", "Only a failed analysis can be retried.")
+        if batch_id:
+            batch_state.allow_photo_retry(batch_id)
         previous_code = run.error_code
-        run.status = AnalysisRun.Status.QUEUED
-        run.try_number = 0
-        run.error_code = ""
-        run.retry_at = None
-        run.sent_to_queue_at = None
-        run.claim_token = None
-        run.claim_expires_at = None
-        run.partial_results = None  # a retry asks the model again for both answers
-        run.started_at = None
-        run.finished_at = None
+        for field, value in FRESH_ROUND.items():
+            setattr(run, field, value)
         run.live_retry = True
         run.save()
         request_id = get_request_id()

@@ -23,7 +23,7 @@ from tests.analysis_helpers import FakeModel, make_run
 from tests.card_helpers import adapter_factory
 from tests.test_answer_cards import FakeAdapter as CardAdapter
 from tests.test_answer_cards import start as start_generation
-from tests.test_stub_api import login
+from tests.test_api_basics import login
 from tests.test_temporary_guideline_tests import (
     CARD_REPLY,
     SUMMARY_REPLY,

@@ -16,7 +16,7 @@ from shared import image_prep
 from shared.api.exceptions import Conflict
 from shared.storage import MemoryStorage, StoredObjectMissing
 from tests.card_helpers import card_for
-from tests.test_stub_api import login
+from tests.test_api_basics import login
 from tests.test_uploads import image_bytes, post, upload
 
 pytestmark = pytest.mark.django_db

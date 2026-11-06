@@ -50,6 +50,14 @@ class Env(BaseSettings):
     login_max_failures_per_ip: int = 20  # across all emails from one client IP
     login_failure_window_seconds: int = 900
 
+    # Upload rate limits per user: requests allowed in one window (seconds). `live` counts live
+    # uploads plus Retry presses on one photo; `batch` counts photo uploads into batches.
+    upload_live_limit: int = Field(30, ge=1)
+    upload_batch_limit: int = Field(600, ge=1)
+    upload_limit_window_seconds: int = Field(60, ge=1, le=3600)
+    # The most photo records one batch holds, accepted and rejected together.
+    batch_max_photos: int = Field(1000, ge=1)
+
     # How long a sign-in lasts before the user must sign in again (seconds).
     session_lifetime_seconds: int = 8 * 60 * 60
 
@@ -90,6 +98,9 @@ class Env(BaseSettings):
     analysis_claim_margin_seconds: int = Field(90, ge=10, le=3600)
     # A run sent to the queue but not claimed this long is sent again.
     analysis_unclaimed_resend_seconds: int = Field(300, ge=10, le=86400)
+    # The most batch photos on the bulk queue at once (sent and not finished): the batch
+    # worker's slots. The scheduler tops the queue up to this, fairly between users.
+    analysis_batch_queue_capacity: int = Field(6, ge=1, le=1000)
     # The scheduling process wakes this often (seconds).
     analysis_scheduler_tick_seconds: float = Field(2, gt=0, le=60)
     # After this many outage-type failures in a row batch photos wait, and the

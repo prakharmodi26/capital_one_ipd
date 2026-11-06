@@ -182,13 +182,17 @@ services:
   # The scheduling process (ADR 0012). It replaces Celery beat: it sends batch photos and due
   # retries to the queues, resends lost work and recovers runs whose worker died. Live uploads
   # keep working without it. It has no port to probe; Docker restarts it if it exits.
+  # It tops the batch queue up fairly between users to the batch worker's slots, so by default
+  # that capacity follows BATCH_WORKER_CONCURRENCY; ANALYSIS_BATCH_QUEUE_CAPACITY overrides it.
   scheduler:
     build: *backend-build
     command: ["python", "manage.py", "run_scheduler"]
     restart: unless-stopped
     env_file:
       - ../../backend/.env
-    environment: *backend-environment
+    environment:
+      <<: *backend-environment
+      ANALYSIS_BATCH_QUEUE_CAPACITY: ${ANALYSIS_BATCH_QUEUE_CAPACITY:-${BATCH_WORKER_CONCURRENCY:-6}}
     stop_grace_period: 20s
     depends_on:
       migrate:

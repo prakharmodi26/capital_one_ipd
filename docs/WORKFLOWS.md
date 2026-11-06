@@ -79,11 +79,11 @@ entries for these calls.
 
 ```mermaid
 flowchart TD
-    Select[Select JPEG or PNG, optionally add context] --> Validate[Validate size and decoded image]
-    Validate -->|Invalid| Reject[Show upload error]
-    Validate -->|Valid| Limit{Under the upload rate limit?}
+    Select[Select JPEG or PNG, optionally add context] --> Limit{Under the upload rate limit?}
     Limit -->|No| Slow[429 RATE_LIMITED with Retry-After]
-    Limit -->|Yes| Card0{Active guideline has a card?}
+    Limit -->|Yes| Validate[Validate size and decoded image]
+    Validate -->|Invalid| Reject[Show upload error]
+    Validate -->|Valid| Card0{Active guideline has a card?}
     Card0 -->|No| NoCard[409 NO_ANSWER_CARD]
     Card0 -->|Yes| Store[Store original, make thumbnail]
     Store --> Create[Create submission and pinned run]
@@ -295,8 +295,8 @@ stateDiagram-v2
     draft --> draft: Upload a photo (accepted or rejected)
     draft --> queued: Start (pin guideline, lock photos)
     queued --> processing: First photo is claimed
-    queued --> cancelling: Cancel
-    processing --> cancelling: Cancel
+    queued --> completed: Cancel (no photo runs yet)
+    processing --> cancelling: Cancel while photos run
     cancelling --> completed: Running photos finish
     processing --> completed: No photo queued or processing
     completed --> processing: Retry failures

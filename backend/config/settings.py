@@ -55,6 +55,7 @@ ANALYSIS_RETRY_WAITS_SECONDS = [float(w) for w in env.analysis_retry_waits_secon
 ANALYSIS_RETRY_JITTER_SECONDS = env.analysis_retry_jitter_seconds
 ANALYSIS_CLAIM_MARGIN_SECONDS = env.analysis_claim_margin_seconds
 ANALYSIS_UNCLAIMED_RESEND_SECONDS = env.analysis_unclaimed_resend_seconds
+ANALYSIS_BATCH_QUEUE_CAPACITY = env.analysis_batch_queue_capacity
 ANALYSIS_SCHEDULER_TICK_SECONDS = env.analysis_scheduler_tick_seconds
 MODEL_DOWN_FAILURE_THRESHOLD = env.model_down_failure_threshold
 MODEL_PROBE_INTERVAL_SECONDS = env.model_probe_interval_seconds
@@ -78,6 +79,7 @@ INSTALLED_APPS = [
     "modules.guidelines",
     "modules.submissions",
     "modules.analysis",
+    "modules.batches",
     "modules.reviews",
     "modules.audit",
     "rest_framework",
@@ -262,6 +264,13 @@ LOGIN_THROTTLE = {
     "max_failures_per_ip": env.login_max_failures_per_ip,
     "window_seconds": env.login_failure_window_seconds,
 }
+
+UPLOAD_THROTTLE = {
+    "live_limit": env.upload_live_limit,
+    "batch_limit": env.upload_batch_limit,
+    "window_seconds": env.upload_limit_window_seconds,
+}
+BATCH_MAX_PHOTOS = env.batch_max_photos
 
 # The session is an opaque server-side id sent only in this cookie. It is HttpOnly
 # (scripts cannot read it) and Secure outside local development. SameSite=Lax keeps

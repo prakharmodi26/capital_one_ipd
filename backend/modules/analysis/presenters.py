@@ -1,8 +1,7 @@
 """Stored runs and attempts as the plain dicts the contract serializers read.
 
-`serializers.py` fixes the response shapes (ADR 0011, `docs/API_CONTRACT.md`) and the stub
-data is already in them. These functions map the real rows onto the same dicts, so a stored
-run and a stub run serialize through one set of serializers.
+`serializers.py` fixes the response shapes (ADR 0011, `docs/API_CONTRACT.md`). These
+functions map the stored rows onto the plain dicts those serializers read.
 """
 
 from django.conf import settings
