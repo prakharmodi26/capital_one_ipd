@@ -58,7 +58,7 @@ def test_compile_adds_code_owned_parts_and_validates():
 
 
 def test_compile_asks_for_a_long_answer_with_the_compile_timeout(settings):
-    settings.QWEN_COMPILE_TIMEOUT_SECONDS = 321
+    settings.VISION_MODEL_COMPILE_TIMEOUT_SECONDS = 321
     adapter = FakeAdapter()
     compiler.compile_card(MARKDOWN, adapter)
     call = adapter.calls[0]
@@ -119,9 +119,9 @@ def test_old_cards_are_converted_to_the_current_shape():
 def test_adapter_passes_name_tokens_and_timeout(monkeypatch, settings):
     from pydantic import SecretStr
 
-    settings.QWEN_BASE_URL = "https://qwen.invalid/v1"
-    settings.QWEN_API_KEY = SecretStr("fake-key")
-    settings.QWEN_MODEL = "fake-qwen"
+    settings.VISION_MODEL_BASE_URL = "https://qwen.invalid/v1"
+    settings.VISION_MODEL_API_KEY = SecretStr("fake-key")
+    settings.VISION_MODEL_NAME = "fake-qwen"
     client = MagicMock()
     client.__enter__.return_value = client
     reply = client.chat.completions.create.return_value
@@ -142,7 +142,7 @@ def test_adapter_passes_name_tokens_and_timeout(monkeypatch, settings):
     create = client.chat.completions.create.call_args.kwargs
     assert create["response_format"]["json_schema"]["name"] == "test_v0"
     assert create["max_tokens"] == 2048
-    assert constructor.call_args.kwargs["timeout"] == settings.QWEN_TIMEOUT_SECONDS
+    assert constructor.call_args.kwargs["timeout"] == settings.VISION_MODEL_TIMEOUT_SECONDS
 
 
 # ---------- endpoints and worker ----------

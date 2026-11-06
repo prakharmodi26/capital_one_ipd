@@ -15,9 +15,11 @@ from modules.guidelines.models import GuidelineVersion
 from modules.submissions.models import ImageBlob, Submission
 from modules.submissions.services import original_key
 from shared.storage import MemoryStorage, S3Storage, StorageUnavailable, StoredObjectMissing
+from tests.card_helpers import card_for
 from tests.test_stub_api import login
 
 API = "/api/v1"
+GUIDELINE = "# Photos\n- Use daylight."
 pytestmark = pytest.mark.django_db
 
 
@@ -39,7 +41,11 @@ def active_guideline():
     admin = login("admin@example.com")[0]
     response = admin.post(
         f"{API}/guidelines/versions",
-        {"markdown": "# Photos\n- Use daylight.", "expected_sequence": 0},
+        {
+            "markdown": GUIDELINE,
+            "expected_sequence": 0,
+            "answer_card": card_for(GUIDELINE),
+        },
         content_type="application/json",
     )
     assert response.status_code == 201
@@ -122,7 +128,10 @@ def test_the_same_photo_twice_is_stored_once_with_two_submissions(user, active_g
     second = post(user, upload("b.png", data)).json()["data"]
     assert first["submission_id"] != second["submission_id"]
     assert ImageBlob.objects.count() == 1
-    assert len(MemoryStorage.objects) == 1
+    originals = [key for key in MemoryStorage.objects if key.startswith("originals/")]
+    derived = [key for key in MemoryStorage.objects if key.startswith("derived/")]
+    assert len(originals) == 1
+    assert len(derived) == 3  # model copy, its facts and the thumbnail: made once, shared
     names = set(Submission.objects.values_list("original_filename", flat=True))
     assert names == {"a.png", "b.png"}
 

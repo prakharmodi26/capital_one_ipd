@@ -7,7 +7,7 @@ echoes their values, so a bad secret cannot leak into logs.
 import sys
 from typing import Literal
 
-from pydantic import Field, SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,15 +44,51 @@ class Env(BaseSettings):
     minio_root_password: SecretStr = SecretStr("")
     minio_bucket: str = "brand-images"
 
-    # Off until the editor sends a card with every save (backlog 3.3 and 5.8).
-    guideline_require_answer_card: bool = False
-
-    qwen_base_url: str = ""
-    qwen_api_key: SecretStr = SecretStr("")
-    qwen_model: str = ""
-    qwen_timeout_seconds: float = Field(120, gt=0, le=120)
+    # Any capable vision model behind an OpenAI-compatible API. Leave blank to disable
+    # every model call. `timeout` is the guideline test's request timeout (at most 120 s);
+    # the worker and the answer-card compile have their own.
+    vision_model_base_url: str = ""
+    vision_model_api_key: SecretStr = SecretStr("")
+    vision_model_name: str = ""
+    vision_model_timeout_seconds: float = Field(120, gt=0, le=120)
     # Answer-card generation runs in a worker, not a request, and takes minutes.
-    qwen_compile_timeout_seconds: float = Field(600, gt=0, le=1800)
+    vision_model_compile_timeout_seconds: float = Field(600, gt=0, le=1800)
+    # One analysis model call in the worker.
+    vision_model_worker_timeout_seconds: float = Field(180, gt=0, le=1800)
+    # Caps the card call's output budget (the smaller of this and 500 + 200 per criterion).
+    vision_model_max_output_tokens: int = Field(8192, ge=256, le=65536)
+    # Ask for the log-probabilities that give each score its confidence.
+    vision_model_request_logprobs: bool = True
+    # The photo copy sent to the model: longest side in pixels and JPEG quality.
+    vision_model_image_max_side: int = Field(1024, ge=256, le=4096)
+    vision_model_image_jpeg_quality: int = Field(92, ge=50, le=100)
+
+    # One analysis run: tries in total, and the waits before the second, third, ...
+    # try (the last wait repeats). Jitter adds up to this many seconds to each wait.
+    analysis_max_tries: int = Field(3, ge=1, le=10)
+    analysis_retry_waits_seconds: str = "10,30"
+    analysis_retry_jitter_seconds: float = Field(3, ge=0, le=60)
+    # A claim lasts the worker call timeout plus this margin (image prep and slack).
+    analysis_claim_margin_seconds: int = Field(90, ge=10, le=3600)
+    # A run sent to the queue but not claimed this long is sent again.
+    analysis_unclaimed_resend_seconds: int = Field(300, ge=10, le=86400)
+    # The scheduling process wakes this often (seconds).
+    analysis_scheduler_tick_seconds: float = Field(2, gt=0, le=60)
+    # After this many outage-type failures in a row batch photos wait, and the
+    # scheduler asks the model's /models endpoint every interval until it answers.
+    model_down_failure_threshold: int = Field(5, ge=1, le=100)
+    model_probe_interval_seconds: float = Field(10, gt=0, le=3600)
+
+    @field_validator("analysis_retry_waits_seconds")
+    @classmethod
+    def _waits_are_positive_numbers(cls, value: str) -> str:
+        try:
+            waits = [float(part) for part in value.split(",")]
+        except ValueError:
+            raise ValueError("must be comma-separated numbers of seconds") from None
+        if not waits or any(not 0 < wait <= 3600 for wait in waits):
+            raise ValueError("each wait must be above 0 and at most 3600 seconds")
+        return value
 
 
 def load_env() -> Env:

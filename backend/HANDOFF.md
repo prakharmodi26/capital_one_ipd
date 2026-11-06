@@ -9,10 +9,10 @@ The API contract for the analysis worker, batches and real history is published
 before the logic exists, so the frontend can build against the final shapes now
 (`docs/API_CONTRACT.md`, decision records `docs/decisions/0011` to `0016`).
 
-- **New stub endpoints** (fixed fake data, final shapes): `GET
-  /analysis-runs/{id}/attempts`, `POST /analysis-runs/{id}/retry`, `GET
-  /submissions/{id}/thumbnail`, and every batch endpoint (`/batches`,
-  `/batches/{id}`, `/photos`, `/uploads`, `/start`, `/cancel`, `/retry-failures`).
+- **New endpoints** (final shapes): `GET /analysis-runs/{id}/attempts`, `POST
+  /analysis-runs/{id}/retry` and `GET /submissions/{id}/thumbnail` (now real,
+  see below), and every batch endpoint (`/batches`, `/batches/{id}`, `/photos`,
+  `/uploads`, `/start`, `/cancel`, `/retry-failures`; still fixed fake data).
 - **Changed shapes:** the run now has an answer per criterion of the card (24
   criteria from `prototype/samples/sample-card-v3.json`), `context`, `try_count`,
   `max_tries`, `retry_at`, `error_code`, `error_message`, `can_retry`,
@@ -29,20 +29,22 @@ before the logic exists, so the frontend can build against the final shapes now
   (`POST /guidelines/tests`) lost its provisional `test-v0` result with a
   preview verdict and pass/fail characteristics: it answers the answer card for
   the text, and returns `409 NO_ANSWER_CARD` when that text has no card yet.
-- **Still real:** `POST /submissions` (stored in MinIO) and
-  `GET /submissions/{id}/download`. `POST /submissions` accepts and validates the
-  new optional `context` (at most 2,000 characters) but does not store it yet.
-- **Not yet enforced:** `409 NO_ANSWER_CARD` on live uploads and batch starts,
-  and `429 RATE_LIMITED`, are in the contract and the schema, and arrive with
-  the pipeline and rate-limit changes. `GUIDELINE_REQUIRE_ANSWER_CARD` still
-  defaults to false, so `POST /guidelines/versions` can save a version without
-  an answer card. The pipeline pull request (`fm/cap1-s3-pipeline`, next in the
-  plan) removes that switch, so a guideline is always saved with its card.
+- **Now real (the analysis pipeline):** `POST /submissions` (stored in MinIO,
+  with the optional `context` stored on the run), `GET /submissions/{id}/download`,
+  `GET /submissions/{id}/thumbnail` and `GET /analysis-runs/{id}`, `/status`,
+  `/attempts` and `POST /analysis-runs/{id}/retry`. A worker really analyzes each
+  upload; poll the status endpoint. A stored run is read from the database; the
+  fixed stub runs below stay readable under their ids.
+- **Enforced now:** `409 NO_ANSWER_CARD` on live uploads. A guideline version is
+  always saved with its answer card (`GUIDELINE_REQUIRE_ANSWER_CARD` is gone).
+  `429 RATE_LIMITED` and `409 BATCH_CANCELLING` arrive with the rate-limit and
+  batch changes.
 - **Stub rules:** records of `demo_user` count as the caller's own, so a regular
   user can retry them and run the batch actions; records of `teammate` are not
   theirs, so only an admin can act on them and a regular user gets `403`. A new
   batch or photo gets a new id that later calls cannot find: use the fixed ids
-  below.
+  below. A real photo and its run are retried by the user who uploaded them or an
+  admin.
 
 ## What is done
 
@@ -63,11 +65,11 @@ not complete the separate backlog 3.2 and 3.5 work.
 
 ## Remaining stub endpoints
 
-The submission reads, analysis, history and batch endpoints below return
+The submission reads, history and batch endpoints below return
 **fixed fake data** and do not read or write the database. The shapes come from
 the real serializers, so the contract should not change when the logic is filled
-in. The fake data lives in `shared/stubs.py`. `POST /submissions` and the
-download are real.
+in. The fake data lives in `shared/stubs.py`. `POST /submissions`, the download,
+the thumbnail and the analysis-run endpoints are real for stored photos.
 
 Authentication, user management and access requests use the real `User` table.
 Login enforces CSRF before authenticating, rotates the session on success, and
@@ -158,8 +160,8 @@ behavior.
 | `GET /submissions/{id}` | signed in | One submission with `uploaded_by` and its latest run's state. |
 | `GET /submissions/{id}/runs` | signed in | Paginated runs for that submission. |
 | `GET /submissions/{id}/download` | signed in | The original image. Real for stored uploads; a 1x1 PNG for stub data. |
-| `GET /submissions/{id}/thumbnail` | signed in | A small JPEG (stub). |
-| `GET /analysis-runs/{id}` | signed in | Full run: state, provenance, result with one answer per criterion. |
+| `GET /submissions/{id}/thumbnail` | signed in | A small JPEG, about 320 px, no metadata. Real for stored uploads; a flat colour for stub data. |
+| `GET /analysis-runs/{id}` | signed in | Full run: state, provenance, result with one answer per criterion. Real for stored runs. |
 | `GET /analysis-runs/{id}/status` | signed in | Light state for polling. No queue position. |
 | `GET /analysis-runs/{id}/attempts` | signed in | Each try. Admins also get the model request id and raw replies. |
 | `POST /analysis-runs/{id}/retry` | uploader or admin | 202 with the status, for any failed run. 409 `RUN_NOT_FAILED`, or `BATCH_CANCELLING` when the photo's batch is cancelling. |
@@ -216,10 +218,9 @@ The 24 criteria in a result are the ones of `prototype/samples/sample-card-v3.js
   policy exists (ADR 0015) and are not in the schema.
 - Reanalyze, chat, deletion, audit, batch rename and batch export. They are not
   in the schema.
-- The real logic behind the Sprint 3 stubs: the analysis worker, retries, the
-  queues and scheduling process, batches, rate limits, the model-call cap, real
-  history, the thumbnail, and pixel measurements. See `docs/decisions/0011` to
-  `0016`.
+- The real logic behind the remaining Sprint 3 stubs and limits: batches (with
+  the fair batch top-up), rate limits, the model-call cap, real submission reads
+  and history, and pixel measurements. See `docs/decisions/0011` to `0016`.
 - Redis and file-storage readiness checks. `/ready` currently checks only the
   database. Celery queues, CI, structured logging and the Vite proxy exist.
 

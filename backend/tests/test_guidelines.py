@@ -15,6 +15,7 @@ from modules.accounts.models import User
 from modules.guidelines import services
 from modules.guidelines.models import ActiveGuideline, GuidelineActivation, GuidelineVersion
 from shared.api.exceptions import Conflict
+from tests.card_helpers import card_for
 
 pytestmark = pytest.mark.django_db
 API = "/api/v1/guidelines"
@@ -44,7 +45,11 @@ def admin(actor):
 def save(client, markdown, expected_sequence):
     return client.post(
         f"{API}/versions",
-        {"markdown": markdown, "expected_sequence": expected_sequence},
+        {
+            "markdown": markdown,
+            "expected_sequence": expected_sequence,
+            "answer_card": card_for(markdown),
+        },
         content_type="application/json",
     )
 
@@ -196,7 +201,9 @@ def test_guideline_writes_enforce_csrf(actor):
 def test_service_rechecks_database_permissions(actor, status, role):
     User.objects.filter(pk=actor.pk).update(status=status, role=role)
     with pytest.raises(PermissionDenied):
-        services.save_version(markdown="# G", expected_sequence=0, actor=actor)
+        services.save_version(
+            markdown="# G", expected_sequence=0, actor=actor, answer_card=card_for("# G")
+        )
     with pytest.raises(PermissionDenied):
         services.activate_version(uuid4(), actor=actor)
     assert GuidelineVersion.objects.count() == 0
@@ -205,13 +212,20 @@ def test_service_rechecks_database_permissions(actor, status, role):
 @pytest.mark.parametrize("initialized", [False, True])
 def test_save_is_atomic_if_activation_record_fails(actor, initialized):
     first = (
-        services.save_version(markdown="# G", expected_sequence=0, actor=actor)
+        services.save_version(
+            markdown="# G", expected_sequence=0, actor=actor, answer_card=card_for("# G")
+        )
         if initialized
         else None
     )
     with patch.object(GuidelineActivation.objects, "create", side_effect=RuntimeError("failed")):
         with pytest.raises(RuntimeError):
-            services.save_version(markdown="# New", expected_sequence=int(initialized), actor=actor)
+            services.save_version(
+                markdown="# New",
+                expected_sequence=int(initialized),
+                actor=actor,
+                answer_card=card_for("# New"),
+            )
     assert GuidelineVersion.objects.count() == int(initialized)
     assert GuidelineActivation.objects.count() == int(initialized)
     assert ActiveGuideline.objects.count() == int(initialized)
@@ -220,7 +234,9 @@ def test_save_is_atomic_if_activation_record_fails(actor, initialized):
 
 
 def test_saved_versions_and_activation_events_are_append_only(actor):
-    version = services.save_version(markdown="# Original", expected_sequence=0, actor=actor)
+    version = services.save_version(
+        markdown="# Original", expected_sequence=0, actor=actor, answer_card=card_for("# Original")
+    )
     event = GuidelineActivation.objects.get()
     version.markdown = "changed"
     event.reason = "changed"
@@ -253,12 +269,20 @@ def concurrent_calls(functions):
 @pytest.mark.parametrize("initialized", [False, True])
 def test_concurrent_saves_have_one_winner(actor, initialized):
     if initialized:
-        services.save_version(markdown="# Initial", expected_sequence=0, actor=actor)
+        services.save_version(
+            markdown="# Initial",
+            expected_sequence=0,
+            actor=actor,
+            answer_card=card_for("# Initial"),
+        )
 
     def attempt():
         try:
             return services.save_version(
-                markdown="# Concurrent", expected_sequence=int(initialized), actor=actor
+                markdown="# Concurrent",
+                expected_sequence=int(initialized),
+                actor=actor,
+                answer_card=card_for("# Concurrent"),
             ).sequence
         except Conflict:
             return "conflict"
@@ -278,9 +302,15 @@ def test_concurrent_saves_have_one_winner(actor, initialized):
 
 @pytest.mark.django_db(transaction=True)
 def test_concurrent_activations_record_a_serial_history(actor):
-    first = services.save_version(markdown="# First", expected_sequence=0, actor=actor)
-    second = services.save_version(markdown="# Second", expected_sequence=1, actor=actor)
-    third = services.save_version(markdown="# Third", expected_sequence=2, actor=actor)
+    first = services.save_version(
+        markdown="# First", expected_sequence=0, actor=actor, answer_card=card_for("# First")
+    )
+    second = services.save_version(
+        markdown="# Second", expected_sequence=1, actor=actor, answer_card=card_for("# Second")
+    )
+    third = services.save_version(
+        markdown="# Third", expected_sequence=2, actor=actor, answer_card=card_for("# Third")
+    )
     concurrent_calls(
         [
             lambda: services.activate_version(first.pk, actor=actor),
@@ -299,8 +329,12 @@ def test_concurrent_activations_record_a_serial_history(actor):
 
 
 def test_activation_rolls_back_event_if_pointer_update_fails(actor):
-    first = services.save_version(markdown="# First", expected_sequence=0, actor=actor)
-    second = services.save_version(markdown="# Second", expected_sequence=1, actor=actor)
+    first = services.save_version(
+        markdown="# First", expected_sequence=0, actor=actor, answer_card=card_for("# First")
+    )
+    second = services.save_version(
+        markdown="# Second", expected_sequence=1, actor=actor, answer_card=card_for("# Second")
+    )
     with patch.object(ActiveGuideline, "save", side_effect=RuntimeError("failed")):
         with pytest.raises(RuntimeError):
             services.activate_version(first.pk, actor=actor)

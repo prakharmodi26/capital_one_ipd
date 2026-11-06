@@ -117,14 +117,17 @@ Sign-in is real: `/auth/login`, `/auth/logout` and `/auth/session` use the
 Fetch `GET /auth/session` first to receive the CSRF cookie, and send it back as
 the `X-CSRFToken` header on state-changing requests.
 
-Real today: `POST /submissions` (the photo is stored) and
-`GET /submissions/{id}/download`. Stubbed now: the submission and history
-reads, `thumbnail`, every analysis-run endpoint, and every batch endpoint. The
-stub batch and retry endpoints enforce the real permission rule against the
-fake data; `demo_user` records count as the caller's own and `teammate` records
-do not, so a regular user sees both the success path and `403`.
-`POST /submissions` accepts and validates `context` but does not store it yet;
-the pipeline change stores it with the run. Not built and not in the schema:
+Real today: `POST /submissions` (the photo is stored, the optional `context`
+is stored with the run, and a run is queued), `GET /submissions/{id}/download`,
+`GET /submissions/{id}/thumbnail` and the four analysis-run endpoints (run,
+status, attempts and retry). A stored run is read from the database; the fixed
+stub runs stay readable under their ids because the stub submission, history and
+batch endpoints still link to them. `429 RATE_LIMITED` on live uploads and
+retries arrives with the batches change. Stubbed now: the submission and history
+reads and every batch endpoint. The stub batch endpoints and the retry of a stub
+run enforce the real permission rule against the fake data; `demo_user` records
+count as the caller's own and `teammate` records do not, so a regular user sees
+both the success path and `403`. Not built and not in the schema:
 chat, deletion, audit, reanalyze, batch rename and batch export. The review
 queue and review events are gone (ADR 0015).
 
@@ -264,8 +267,7 @@ converted to the current format.
 #### Temporary tests
 
 The test answers an answer card, as a real analysis does. It returns no verdict
-and no pass or fail (ADR 0015). It moves to the shared image-prep step with the
-pipeline change (ADR 0011).
+and no pass or fail (ADR 0015). It uses the shared image-prep step (ADR 0011).
 
 Both endpoints require an admin session and CSRF token, return `200` with the
 standard data envelope and `Cache-Control: no-store`, and retain no resource.
@@ -321,8 +323,9 @@ messages. There is no list/read endpoint for temporary tests.
 - `GET /submissions/{id}/download` streams an authorized original download.
 - `GET /submissions/{id}/thumbnail` streams the display thumbnail
   (`image/jpeg`, about 320 px on the longest side, no metadata), shown inline.
-  It requires a session like every read. `404` when the submission does not
-  exist or its thumbnail is not made yet.
+  It requires a session like every read. It is made at upload; a photo stored
+  before thumbnails existed gets one the first time it is asked for. `404` when
+  the submission does not exist or its photo is gone from storage.
 - `POST /submissions/{id}/reanalyze` is not built yet.
 
 There is no separate `/uploads` endpoint: upload and submission creation are one
@@ -488,7 +491,7 @@ attempt has:
 | `latency_ms` | everyone | Null while running. |
 | `outcome` | everyone | `running`, `succeeded`, `failed`, `retry_scheduled` (a transient failure put the run back on the queue) or `abandoned` (the worker crashed). |
 | `error_code` | everyone | Null unless the try failed. |
-| `model_request_id` | admins only | Omitted for everyone else. |
+| `model_request_id` | admins only | The model's request ids of the try's calls, card first, comma separated (a call that was not made again has none). Null when no call was answered. Omitted for everyone else. |
 | `raw_responses` | admins only | `{card, summary}` raw model replies, each a string or null. Omitted for everyone else. Never written to logs. |
 
 #### Retry

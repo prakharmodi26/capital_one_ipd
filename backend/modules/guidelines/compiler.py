@@ -86,7 +86,7 @@ def compile_card(markdown: str, adapter: VisionAdapter) -> dict:
             cards.COMPILE_SCHEMA,
             name="answer_card",
             max_tokens=MAX_OUTPUT_TOKENS,
-            timeout=settings.QWEN_COMPILE_TIMEOUT_SECONDS,
+            timeout=settings.VISION_MODEL_COMPILE_TIMEOUT_SECONDS,
         )
         data, problems = _parse(reply.content)
         if data is None:

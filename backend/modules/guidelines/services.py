@@ -2,7 +2,6 @@
 
 from hashlib import sha256
 
-from django.conf import settings
 from django.db import connection, transaction
 from django.db.models import Exists, OuterRef
 from django.shortcuts import get_object_or_404
@@ -61,13 +60,12 @@ def _activate(version, pointer, actor, action=GuidelineActivation.Action.ACTIVAT
 def checked_card(answer_card, markdown):
     """Return the card in its current shape, or raise 422 naming every problem.
 
-    The card must satisfy the meta-schema, keep the locked photo summary, have unique
-    ids, and carry the hash of exactly this Markdown (so it was generated from it).
+    A guideline version is only ever saved with its card. The card must satisfy the
+    meta-schema, keep the locked photo summary, have unique ids, and carry the hash of
+    exactly this Markdown (so it was generated from it).
     """
     if answer_card is None:
-        if settings.GUIDELINE_REQUIRE_ANSWER_CARD:
-            raise InvalidAnswerCard({"answer_card": "Generate an answer card before saving."})
-        return None
+        raise InvalidAnswerCard({"answer_card": "Generate an answer card before saving."})
     card = cards.normalize_card(answer_card)
     problems = cards.validate_card(card, markdown)
     if problems:

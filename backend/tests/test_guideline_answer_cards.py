@@ -11,7 +11,7 @@ from PIL import Image
 
 from modules.analysis import card_analysis
 from modules.guidelines import cards
-from modules.guidelines.models import GuidelineVersion
+from modules.guidelines.models import GuidelineActivation, GuidelineVersion
 from shared.vision import ModelReply, ModelUnavailable
 from tests.test_answer_cards import MARKDOWN, SAMPLE_CARD
 from tests.test_stub_api import login
@@ -75,18 +75,12 @@ def test_admin_edits_to_the_card_are_kept(admin):
     assert len(saved["fields"]) == len(SAMPLE_CARD["fields"]) - 1
 
 
-def test_saving_without_a_card_still_works_while_it_is_optional(admin):
-    response = save(admin)
-    assert response.status_code == 201
-    assert response.json()["data"]["answer_card"] is None
-
-
-def test_saving_without_a_card_fails_once_required(admin, settings):
-    settings.GUIDELINE_REQUIRE_ANSWER_CARD = True
+def test_saving_without_a_card_always_fails(admin):
     response = save(admin)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "INVALID_ANSWER_CARD"
     assert GuidelineVersion.objects.count() == 0
+    assert not GuidelineActivation.objects.exists()
 
 
 def test_a_card_from_other_text_is_refused(admin):

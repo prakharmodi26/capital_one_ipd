@@ -16,8 +16,9 @@ scaffolding. This document defines required semantics and ownership.
 
 Sprint 3 decisions (ADRs 0011 to 0016) change several entities below. Fields
 marked **planned** are described here for the contract and arrive with the
-migrations of the pull request that stores them. Nothing in this document adds a
-migration by itself.
+migrations of the pull request that stores them (the run, attempt and image
+fields are built; the batch fields are still planned). Nothing in this document
+adds a migration by itself.
 
 ## Entity overview
 
@@ -101,7 +102,9 @@ Represents reusable physical content:
 - MIME type, size, width, height, and normalized orientation metadata.
 - The key of the prepared model copy, written once per image and reused on
   retries, and the key of the display thumbnail (about 320 px, made at upload),
-  both in `derived_keys` and tagged with the image-prep version (**planned**).
+  both in `derived_keys` and tagged with the image-prep version and its
+  parameters. A sidecar object next to the model copy holds the facts the prep
+  step recorded.
 - Creation and final purge state.
 
 Do not expose object keys as public URLs. Serve image content through authorized
@@ -135,27 +138,34 @@ One independent analysis of a submission:
 - Processing status and timestamps. A run waiting to retry is `queued` with
   `retry_at` set.
 - Pinned guideline version (which pins the answer card).
-- `context` (**planned**): the user's context and instructions, exactly as
-  submitted, at most 2,000 characters (null or empty when none). For a batch it
-  is the context given at start, stored on every run.
-- Try accounting (**planned**): the number of tries started in the current round
-  and the maximum (3). A manual retry resets the round; attempts keep counting.
-- Queue state (**planned**), all written from PostgreSQL time: `retry_at` (when
-  the next try is due), a "sent to queue" mark (when the scheduling process last
-  sent it), a claim token and a claim expiry (set when a worker claims the run;
-  only the holder may save). Cancel needs no flag: a queued run becomes
-  `cancelled` at once, a sent but unclaimed run fails its claim, and a running
-  run finishes.
-- Failure (**planned**): `error_code` (one of the ten codes in ADR 0011). The
-  safe message and `can_retry` derive from the code; they are not stored per run.
+- `context`: the user's context and instructions, exactly as submitted, at most
+  2,000 characters (empty when none). For a batch it is the context given at
+  start, stored on every run.
+- Try accounting: `try_number`, the number of tries started in the current round
+  (the API shows it as `try_count`; the maximum is a setting, default 3). A
+  manual retry resets the round; attempts keep counting.
+- Queue state, all written from PostgreSQL time: `retry_at` (when the next try
+  is due), `sent_to_queue_at` (when the run was last put on a queue; cleared when
+  it must be sent again), `claim_token` and `claim_expires_at` (set when a worker
+  claims the run; only the holder may save) and `live_retry` (the Retry button
+  sends a batch photo to the live queue). Cancel needs no flag: a queued run
+  becomes `cancelled` at once, a sent but unclaimed run fails its claim, and a
+  running run finishes.
+- `partial_results`: the valid reply of one call, kept while the other call is
+  tried again by the automatic retries. Cleared on success and on a manual retry,
+  which asks the model for both answers again.
+- Failure: `error_code` (one of the ten codes in `modules/analysis/contract.py`,
+  ADR 0011). The safe message and `can_retry` derive from the code; they are not
+  stored per run.
 - Prompt-template version and rendered-prompt hash.
 - Output-schema version and the result version.
 - Requested and returned model identifier/version.
 - Model request parameters safe for storage.
-- Image-prep version used (**planned**).
+- Image-prep version used (in `request_params`, with the other safe parameters).
 - Measurement-pack version, measurement values and the whitelisted metadata used
-  (stored, not sent to the model). The measurement values and pack version stay
-  empty until the measurement work lands (ADR 0015).
+  (stored and shown in `file_facts`, not sent to the model; revisited together
+  with the measurements). The measurement values and pack version stay empty
+  until the measurement work lands (ADR 0015).
 - Validated versioned result document: the photo summary (and response to the
   user), one answer per card criterion (score token, numeric score or none,
   evidence, the probability of every answer and the chosen answer's confidence;
@@ -196,11 +206,21 @@ Append-only execution record, one per try, containing the attempt number (counts
 up for the life of the run), start/end timestamps, outcome (`running`,
 `succeeded`, `failed`, `retry_scheduled` or `abandoned`), the failure code,
 response-validation errors, model request ID, latency, and the restricted raw
-replies of the two calls (**planned**: one field each for the card and summary
-reply). Raw replies are admin-only and must not enter ordinary logs. The
-existing `error_category` and single `raw_response` columns are superseded by the
-code and the two replies; the migration that stores them decides how. Attempt rows are
-never edited after the try ends.
+replies of the two calls (one field each for the card and summary reply). The
+model request ids and each call's status and latency are kept per call in
+`calls`; the API joins the ids into one `model_request_id`. Raw replies are
+admin-only and must not enter ordinary logs; an admin reading them is audited
+(`analysis.raw_replies_read`). An attempt is written when a worker claims the run
+and finished when the worker saves, or by the scheduling process when the claim
+expires (`abandoned`). A finished attempt is never edited after the try ends.
+
+### ModelHealth
+
+One row (id 1) that says whether the vision model is answering: a count of
+consecutive outage-type failures (cannot connect, timeout, 5xx), a down flag with
+the time it started, and the last probe time. Workers add to the count after each
+try and clear it on any answer. At the threshold (default 5) the scheduling
+process stops sending batch photos and probes the model until it answers.
 
 ### ReviewEvent
 

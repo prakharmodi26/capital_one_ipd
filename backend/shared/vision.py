@@ -5,17 +5,35 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from django.conf import settings
-from openai import APIError, APIStatusError, OpenAI
+from openai import APIConnectionError, APIError, APIStatusError, APITimeoutError, OpenAI
 
 logger = logging.getLogger(__name__)
 
 
 class ModelUnavailable(Exception):
-    pass
+    """The call failed before a usable reply. Carries no payload, so it is safe to log.
+
+    `kind` is one of not_configured, connection, timeout, http or bad_finish.
+    """
+
+    def __init__(
+        self, kind: str = "other", status_code: int | None = None, request_id: str = ""
+    ) -> None:
+        super().__init__(kind)
+        self.kind = kind
+        self.status_code = status_code
+        self.request_id = request_id
+
+    @property
+    def outage(self) -> bool:
+        """The model looks down (cannot connect, times out or answers 5xx), not just busy."""
+        return self.kind in ("connection", "timeout") or (
+            self.kind == "http" and (self.status_code or 0) >= 500
+        )
 
 
 class ModelBudgetExceeded(Exception):
-    pass
+    """The prompt does not fit the model, or the reply hit the output limit."""
 
 
 @dataclass(frozen=True)
@@ -26,6 +44,8 @@ class ModelReply:
     # With logprobs=True: one {"token", "logprob", "top": [{"token", "logprob"}]} per
     # output token. Used to read how sure the model was of a score (card analysis).
     logprob_tokens: list[dict] | None = field(default=None, compare=False)
+    finish_reason: str | None = field(default="stop", compare=False)
+    request_id: str = field(default="", compare=False)
 
 
 class VisionAdapter(Protocol):
@@ -38,6 +58,7 @@ class VisionAdapter(Protocol):
         max_tokens: int = 2048,
         timeout: float | None = None,
         logprobs: bool = False,
+        require_stop: bool = True,
     ) -> ModelReply: ...
 
 
@@ -51,28 +72,27 @@ class QwenAdapter:
         max_tokens: int = 2048,
         timeout: float | None = None,
         logprobs: bool = False,
+        require_stop: bool = True,
     ) -> ModelReply:
-        """One guided-JSON call. `timeout` defaults to QWEN_TIMEOUT_SECONDS.
+        """One guided-JSON call. `timeout` defaults to VISION_MODEL_TIMEOUT_SECONDS.
 
         Background jobs such as answer-card generation pass a longer timeout and a
-        larger `max_tokens`. Request-time callers keep the defaults.
+        larger `max_tokens`. Request-time callers keep the defaults. With
+        `require_stop=False` a reply that ended for any reason other than a normal stop
+        is returned with its `finish_reason`, so the worker can keep the raw reply and
+        check it itself.
         """
         if not (
-            settings.QWEN_BASE_URL
-            and settings.QWEN_API_KEY.get_secret_value()
-            and settings.QWEN_MODEL
+            settings.VISION_MODEL_BASE_URL
+            and settings.VISION_MODEL_API_KEY.get_secret_value()
+            and settings.VISION_MODEL_NAME
         ):
             logger.warning("Model call failed", extra={"model_failure": "not_configured"})
-            raise ModelUnavailable from None
+            raise ModelUnavailable("not_configured") from None
         try:
-            with OpenAI(
-                base_url=settings.QWEN_BASE_URL,
-                api_key=settings.QWEN_API_KEY.get_secret_value(),
-                timeout=timeout or settings.QWEN_TIMEOUT_SECONDS,
-                max_retries=0,
-            ) as client:
+            with _client(timeout or settings.VISION_MODEL_TIMEOUT_SECONDS) as client:
                 reply = client.chat.completions.create(
-                    model=settings.QWEN_MODEL,
+                    model=settings.VISION_MODEL_NAME,
                     messages=messages,
                     response_format={
                         "type": "json_schema",
@@ -83,34 +103,99 @@ class QwenAdapter:
                     **({"logprobs": True, "top_logprobs": 20} if logprobs else {}),
                 )
         except APIError as exc:
-            status_code = exc.status_code if isinstance(exc, APIStatusError) else None
-            too_long = status_code == 400 and any(
-                phrase in exc.message.lower()
-                for phrase in ("context length", "maximum model length", "max_model_len")
-            )
-            logger.warning(
-                "Model call failed",
-                extra={
-                    "model_failure": "context_length" if too_long else "api_error",
-                    "error_class": type(exc).__name__,
-                    "status_code": status_code,
-                },
-            )
-            raise (ModelBudgetExceeded if too_long else ModelUnavailable) from None
-        finish_reason = reply.choices[0].finish_reason if reply.choices else None
-        if finish_reason != "stop":
+            failure = _classify(exc)
+            if isinstance(failure, ModelBudgetExceeded):
+                logger.warning(
+                    "Model call failed",
+                    extra={
+                        "model_failure": "context_length",
+                        "error_class": type(exc).__name__,
+                        "status_code": getattr(exc, "status_code", None),
+                    },
+                )
+            else:
+                logger.warning(
+                    "Model call failed",
+                    extra={
+                        "model_failure": "api_error",
+                        "error_class": type(exc).__name__,
+                        "status_code": failure.status_code,
+                    },
+                )
+            raise failure from None
+        choice = reply.choices[0] if reply.choices else None
+        finish_reason = choice.finish_reason if choice else None
+        request_id = _request_id(reply)
+        if finish_reason != "stop" and require_stop:
             logger.warning(
                 "Model call failed",
                 extra={"model_failure": "incomplete_reply", "finish_reason": finish_reason},
             )
-            raise (ModelBudgetExceeded if finish_reason == "length" else ModelUnavailable) from None
-        choice = reply.choices[0]
+            if finish_reason == "length":
+                raise ModelBudgetExceeded from None
+            raise ModelUnavailable("bad_finish", request_id=request_id) from None
         return ModelReply(
-            choice.message.content or "",
-            settings.QWEN_MODEL,
+            (choice.message.content if choice else None) or "",
+            settings.VISION_MODEL_NAME,
             reply.model,
-            _logprob_tokens(choice) if logprobs else None,
+            _logprob_tokens(choice) if logprobs and choice else None,
+            finish_reason,
+            request_id,
         )
+
+
+def model_answers(*, timeout: float = 5.0) -> bool:
+    """Ask the model's /models endpoint whether the server is back.
+
+    Any HTTP answer below 500 means the server is up (a refused key still counts as an
+    answer). Cannot connect, a timeout or a 5xx means it is still down.
+    """
+    if not (settings.VISION_MODEL_BASE_URL and settings.VISION_MODEL_API_KEY.get_secret_value()):
+        return False
+    try:
+        with _client(timeout) as client:
+            client.models.list()
+    except APIStatusError as exc:
+        return exc.status_code < 500
+    except APIError:
+        return False
+    return True
+
+
+def _client(timeout: float) -> OpenAI:
+    return OpenAI(
+        base_url=settings.VISION_MODEL_BASE_URL,
+        api_key=settings.VISION_MODEL_API_KEY.get_secret_value(),
+        timeout=timeout,
+        max_retries=0,
+    )
+
+
+def _classify(exc: APIError) -> ModelUnavailable | ModelBudgetExceeded:
+    request_id = getattr(exc, "request_id", None)
+    request_id = request_id if isinstance(request_id, str) else ""
+    if isinstance(exc, APITimeoutError):
+        return ModelUnavailable("timeout", request_id=request_id)
+    if isinstance(exc, APIConnectionError):
+        return ModelUnavailable("connection", request_id=request_id)
+    if isinstance(exc, APIStatusError):
+        too_long = exc.status_code == 400 and any(
+            phrase in exc.message.lower()
+            for phrase in ("context length", "maximum model length", "max_model_len")
+        )
+        if too_long:
+            return ModelBudgetExceeded()
+        return ModelUnavailable("http", exc.status_code, request_id)
+    return ModelUnavailable("other", request_id=request_id)
+
+
+def _request_id(reply) -> str:
+    """The server's id for this call: the response header when the SDK saw one (OpenAI),
+    otherwise the completion id in the body (vLLM)."""
+    for candidate in (getattr(reply, "_request_id", None), getattr(reply, "id", None)):
+        if isinstance(candidate, str) and candidate:
+            return candidate
+    return ""
 
 
 def _logprob_tokens(choice) -> list[dict] | None:
