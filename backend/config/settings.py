@@ -272,3 +272,10 @@ AUTH_USER_MODEL = "accounts.User"
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.Argon2PasswordHasher",
 ]
+
+# The shared Redis cap on concurrent model calls (shared/model_cap.py, ADR 0012).
+REDIS_URL = env.redis_url
+MODEL_CALL_CAP = env.model_call_cap
+MODEL_CALL_LIVE_RESERVE = env.model_call_live_reserve
+MODEL_CALL_WAIT_SECONDS = env.model_call_wait_seconds
+MODEL_CALL_TEST_WAIT_SECONDS = env.model_call_test_wait_seconds

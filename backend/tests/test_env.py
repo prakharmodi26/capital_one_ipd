@@ -126,3 +126,18 @@ def test_the_claim_outlives_a_model_call_and_the_broker_outlives_the_claim(setti
     waits = settings.ANALYSIS_RETRY_WAITS_SECONDS
     assert waits and all(isinstance(wait, float) and wait > 0 for wait in waits)
     assert not hasattr(settings, "CELERY_BEAT_SCHEDULE")
+
+
+def test_model_call_cap_defaults_to_16_with_4_kept_for_live(monkeypatch):
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
+    env = load_env()
+    assert (env.model_call_cap, env.model_call_live_reserve) == (16, 4)
+
+
+def test_live_reserve_must_leave_room_for_batch_photos(monkeypatch, capsys):
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
+    monkeypatch.setenv("MODEL_CALL_CAP", "4")
+    monkeypatch.setenv("MODEL_CALL_LIVE_RESERVE", "4")
+    with pytest.raises(SystemExit):
+        load_env()
+    assert "MODEL_CALL_LIVE_RESERVE" in capsys.readouterr().err
