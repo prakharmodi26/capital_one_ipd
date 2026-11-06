@@ -266,6 +266,16 @@ def test_a_reply_that_did_not_stop_normally_is_invalid_even_if_it_parses(finish_
     assert fresh(run).error_code == "model_output_invalid"
 
 
+def test_the_request_id_of_an_error_answer_is_kept_on_the_attempt():
+    run, model = make_run(), FakeModel()
+    model.card.append(ModelUnavailable("http", 503, request_id="req-503"))
+    assert pipeline.process(run.pk, model) == "queued"
+    (attempt,) = attempts(run)
+    assert attempt.calls["card"]["status"] == "failed"
+    assert attempt.calls["card"]["model_request_id"] == "req-503"
+    assert attempt.calls["summary"]["model_request_id"] == "req-summary"
+
+
 def test_a_reply_cut_off_at_the_limit_is_too_long_and_cannot_be_retried():
     run, model = make_run(), FakeModel()
     model.card.append(reply('{"fields": {"real_and', finish_reason="length"))

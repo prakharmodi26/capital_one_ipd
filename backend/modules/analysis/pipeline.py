@@ -70,10 +70,11 @@ class CallResult:
     failure: AnalysisFailure | None = None
     latency_ms: int | None = None
     reused: dict | None = None  # the stored half, when this call was not made again
+    failed_request_id: str = ""  # the id the server sent with an error answer, if any
 
     @property
     def request_id(self) -> str:
-        return self.reply.request_id if self.reply else ""
+        return self.reply.request_id if self.reply else self.failed_request_id
 
     @property
     def answered(self) -> bool:
@@ -175,6 +176,7 @@ def _call(name: str, request: card_analysis.CallRequest, read, adapter: VisionAd
     except ModelUnavailable as exc:
         result.failure = _failure_for_unavailable(exc)
         result.failure.notes.append(f"{name}: {exc.kind}")
+        result.failed_request_id = exc.request_id
     except Exception as exc:
         logger.exception("Model call crashed", extra={"error_class": type(exc).__name__})
         result.failure = AnalysisFailure("internal_error", [f"{name}: {type(exc).__name__}"])

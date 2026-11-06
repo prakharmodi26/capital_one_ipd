@@ -254,7 +254,7 @@ def test_regular_users_never_see_request_ids_or_raw_replies(uploader, other):
 def test_admins_see_the_request_ids_and_the_raw_replies(admin):
     run = two_attempt_run()
     first, second = data(get(admin, f"/analysis-runs/{run.pk}/attempts"))
-    assert first["model_request_id"] == "req-summary"  # the card call never got a reply
+    assert first["model_request_id"] == "req-503, req-summary"  # the card call's error answer too
     assert first["raw_responses"] == {"card": None, "summary": first["raw_responses"]["summary"]}
     assert first["raw_responses"]["summary"].startswith("{")
     # The second try repeated only the card call: the summary reply of the first was kept.
