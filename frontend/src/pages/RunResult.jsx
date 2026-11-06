@@ -92,7 +92,7 @@ export function RunResult({ run }) {
 function fileFacts(facts) {
   const parts = [facts.format, facts.width && facts.height ? `${facts.width} x ${facts.height}` : null];
   if (facts.size_bytes) parts.push(`${(facts.size_bytes / (1024 * 1024)).toFixed(1)} MB`);
-  return parts.filter(Boolean).join(" ");
+  return [parts.filter(Boolean).join(" "), `camera data: ${facts.has_camera_data ? "yes" : "none"}`, `color profile: ${facts.color_space ?? "none"}`].join(" · ");
 }
 
 const OUTCOME_LABELS = {

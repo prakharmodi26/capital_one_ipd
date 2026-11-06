@@ -26,6 +26,22 @@ async function uploadPhoto(user, { file = photo(), context } = {}) {
   await user.click(screen.getByRole("button", { name: "Analyze" }));
 }
 
+/** Answers the first request matching `pattern` with a server error once the run has finished. */
+function failOnceAfterFinish(fetchMock, runId, pattern) {
+  const real = fetchMock.getMockImplementation();
+  let failed = false;
+  fetchMock.mockImplementation((url, init) => {
+    if (failed || !pattern.test(url) || fetchMock.analysis.state.runs.get(runId).status !== "succeeded") return real(url, init);
+    failed = true;
+    return Promise.resolve(
+      new Response(JSON.stringify({ error: { code: "SERVER_ERROR", message: "x", request_id: "t", field_errors: [] } }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+  });
+}
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Analyze image", () => {
@@ -143,6 +159,37 @@ describe("Analyze image", () => {
     expect(screen.getByText("Choose an image of at most 20 MB.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Analyze" })).toBeDisabled();
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === "/api/v1/submissions")).toBe(false));
+  });
+
+  it("says so and offers Try again when the finished result cannot be read", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "user" });
+    const { run_id: runId } = fetchMock.analysis.addSubmission({ name: "dock.png", status: "queued" });
+    failOnceAfterFinish(fetchMock, runId, new RegExp(`/analysis-runs/${runId}$`));
+    const user = userEvent.setup();
+    renderApp(`/analyze/${runId}`);
+
+    expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("We couldn't load all of this analysis.");
+    expect(screen.queryByLabelText("Photo summary")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByLabelText("Photo summary")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("still shows the result, and offers Try again, when the attempts cannot be read", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "user" });
+    const { run_id: runId } = fetchMock.analysis.addSubmission({ name: "dock.png", status: "queued" });
+    failOnceAfterFinish(fetchMock, runId, new RegExp(`/analysis-runs/${runId}/attempts`));
+    const user = userEvent.setup();
+    renderApp(`/analyze/${runId}`);
+
+    expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("We couldn't load all of this analysis.");
+    expect(screen.getByLabelText("Photo summary")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Attempts by try")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByLabelText("Attempts by try")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("says when an analysis does not exist", async () => {

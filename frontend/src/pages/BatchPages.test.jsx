@@ -20,6 +20,8 @@ function renderApp(path) {
 
 const png = (name) => new File(["pixels"], name, { type: "image/png" });
 const photoRows = () => within(screen.getByLabelText("Photos in this batch")).getAllByRole("row").slice(1);
+const photoInput = () => screen.getByLabelText(/^Photos \(/);
+const uploadRow = (name) => within(screen.getByLabelText("Upload progress")).getByText(name).closest("li");
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -100,6 +102,62 @@ describe("a draft batch", () => {
     expect(await screen.findByText(/You are sending photos too quickly/)).toBeInTheDocument();
     const uploads = screen.getByLabelText("Upload progress");
     expect(await within(uploads).findByText("Accepted")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/You are sending photos too quickly/)).not.toBeInTheDocument());
+  });
+
+  it("keeps Start off until every chosen photo has been sent, so none are left out", async () => {
+    const user = userEvent.setup();
+    const fetchMock = await openDraft(user);
+    await user.upload(photoInput(), png("first.png"));
+    await screen.findByText("1 accepted · 0 rejected");
+    expect(screen.getByRole("button", { name: "Start analysis" })).toBeEnabled();
+
+    const release = fetchMock.analysis.holdUploads();
+    await user.upload(photoInput(), [png("second.png"), png("third.png")]);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Start analysis" })).toBeDisabled());
+    expect(screen.getByText("Wait for the uploads to finish.")).toBeInTheDocument();
+    release();
+
+    await screen.findByText("3 accepted · 0 rejected");
+    await user.click(screen.getByRole("button", { name: "Start analysis" }));
+    expect(await screen.findByLabelText("Progress")).toHaveTextContent("0 of 3 analyzed");
+  });
+
+  it("sends at most 4 photos at a time, counting every selection together", async () => {
+    const user = userEvent.setup();
+    const fetchMock = await openDraft(user);
+    const sent = () => fetchMock.mock.calls.filter(([url, init]) => url.endsWith("/uploads") && init.method === "POST");
+    const release = fetchMock.analysis.holdUploads();
+
+    await user.upload(photoInput(), [png("a.png"), png("b.png"), png("c.png")]);
+    await user.upload(photoInput(), [png("d.png"), png("e.png"), png("f.png")]);
+
+    const uploads = screen.getByLabelText("Upload progress");
+    await waitFor(() => expect(within(uploads).getAllByText("Uploading")).toHaveLength(4));
+    expect(within(uploads).getAllByText("Waiting")).toHaveLength(2);
+    expect(sent()).toHaveLength(4);
+    release();
+
+    await waitFor(() => expect(within(uploads).getAllByText("Accepted")).toHaveLength(6));
+    expect(sent()).toHaveLength(6);
+  });
+
+  it("keeps the rate-limit notice up while a photo from an earlier selection still waits", async () => {
+    const user = userEvent.setup();
+    const fetchMock = await openDraft(user);
+    const release = fetchMock.analysis.holdUploads();
+    await user.upload(photoInput(), png("first.png"));
+    await user.upload(photoInput(), png("second.png"));
+    // The first held upload is refused with a one-second wait; the second goes through.
+    fetchMock.analysis.state.uploadError = { status: 429, code: "RATE_LIMITED", retryAfter: 1, once: true };
+    release();
+
+    await waitFor(() => expect(uploadRow("second.png")).toHaveTextContent("Accepted"));
+    expect(uploadRow("first.png")).toHaveTextContent("Paused for 1 s");
+    expect(screen.getByText(/You are sending photos too quickly/)).toBeInTheDocument();
+
+    await waitFor(() => expect(uploadRow("first.png")).toHaveTextContent("Accepted"), { timeout: 3000 });
     await waitFor(() => expect(screen.queryByText(/You are sending photos too quickly/)).not.toBeInTheDocument());
   });
 
@@ -186,6 +244,18 @@ describe("a started batch", () => {
     expect(screen.queryByRole("button", { name: "Cancel batch" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry failed photos" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  it("lets someone who did not create the batch open its photos in History", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "user" });
+    const batch = fetchMock.analysis.seedBatch({ photos: ["succeeded"] });
+    const user = userEvent.setup();
+    renderApp(`/batches/${batch.id}`);
+
+    await user.click(await screen.findByRole("link", { name: "View in history" }));
+
+    expect(await within(await screen.findByLabelText("History")).findByRole("row", { name: "photo-1.png" })).toBeInTheDocument();
+    expect(screen.getByText(/One batch only/)).toBeInTheDocument();
   });
 
   it("gives an admin the actions on someone else's batch", async () => {

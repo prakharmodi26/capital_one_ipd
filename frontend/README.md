@@ -76,12 +76,14 @@ batch) has no nav entry; give it a `<Route>` next to the nav routes in `App.jsx`
 - **Analysis** (`/analyze/:runId`): the live status of one photo (try N of M,
   waiting to retry), then the validated result: the photo summary, an answer
   and confidence for every criterion of the guideline's answer card, the mood,
-  and what pinned the run. A failed run shows its failure code and a Retry
+  the file facts (format, size, camera data and color profile, "none" when
+  absent) and what pinned the run. A failed run shows its failure code and a Retry
   button (for the photo's uploader or an admin). Every try is listed; admins
   also see the raw model replies.
 - **Bulk analysis** (`/batches`, `/batches/:batchId`): start a batch, add photos
-  (four at a time; a rate limit is waited out by itself; a bad file is listed as
-  rejected with the reason), start it with optional context, then watch the
+  (four at a time across every selection; a rate limit is waited out by itself;
+  a bad file is listed as rejected with the reason), start it with optional
+  context once every upload has been sent, then watch the
   progress. The batch creator or an admin can cancel it, retry its failed photos
   or retry one photo. A banner says when photos wait for the model. Zip upload
   is not built: the backend takes only photos.

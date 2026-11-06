@@ -27,7 +27,7 @@ export function makeResult(context) {
       },
     ],
     mood: [{ id: "bright_vs_dark", positive_word: "bright", opposite_word: "dark", answer: "present" }],
-    file_facts: { format: "PNG", width: 896, height: 683, size_bytes: 800000 },
+    file_facts: { format: "PNG", width: 896, height: 683, size_bytes: 800000, color_space: null, has_camera_data: false },
   };
 }
 
@@ -42,7 +42,7 @@ const PROVENANCE = {
  * every upload answer with `{status, code, retryAfter}` instead. A retried run always succeeds.
  */
 export function createFakeAnalysis({ json, error }, { outcome = "succeeded", uploadError = null } = {}) {
-  const state = { outcome, uploadError, submissions: [], runs: new Map(), batches: [], counter: 0 };
+  const state = { outcome, uploadError, uploadGate: null, submissions: [], runs: new Map(), batches: [], counter: 0 };
   const nextId = (prefix) => `${prefix}-${++state.counter}`;
 
   function addRun(submission, { status, context = "", error_code = null } = {}) {
@@ -150,6 +150,18 @@ export function createFakeAnalysis({ json, error }, { outcome = "succeeded", upl
     retry_at: null, error_code: null, error_message: null, can_retry: null,
   });
 
+  /** A test helper: batch uploads wait unanswered until the returned function is called. */
+  function holdUploads() {
+    let release;
+    state.uploadGate = new Promise((resolve) => {
+      release = resolve;
+    });
+    return () => {
+      state.uploadGate = null;
+      release();
+    };
+  }
+
   /** A test helper: add a started batch with photos in these states, created by `by`. */
   function seedBatch({ name = "Spring shoot", by = ADMIN, status = "processing", photos = [], waitingForModel = false, context = null }) {
     const batch = {
@@ -251,6 +263,7 @@ export function createFakeAnalysis({ json, error }, { outcome = "succeeded", upl
       if (method !== "POST") return error(404, "NOT_FOUND", "Not found.");
       if (!mine(batch.created_by)) return error(403, "FORBIDDEN", "Not allowed.");
       if (action === "/uploads") {
+        if (state.uploadGate) return state.uploadGate.then(() => handle(path, method, init, current));
         if (state.uploadError) {
           const { status, code, retryAfter } = state.uploadError;
           state.uploadError = state.uploadError.once ? null : state.uploadError;
@@ -293,5 +306,5 @@ export function createFakeAnalysis({ json, error }, { outcome = "succeeded", upl
     return null;
   }
 
-  return { handle, state, addSubmission, seedBatch, ADMIN };
+  return { handle, state, addSubmission, seedBatch, holdUploads, ADMIN };
 }

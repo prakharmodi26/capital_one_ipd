@@ -19,6 +19,8 @@ export function RunPage() {
   const [attempts, setAttempts] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [retry, setRetry] = useState({ busy: false, error: null });
+  const [finishFailed, setFinishFailed] = useState(false);
+  const [finishReads, setFinishReads] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,27 +64,27 @@ export function RunPage() {
     };
   }, [runId, state]);
 
-  // Once it has finished, read the full run (the result) and every try.
+  // Once it has finished, read the full run (the result) and every try, each on its own.
   useEffect(() => {
     if (!state || !isFinished(state)) return undefined;
     let cancelled = false;
-    Promise.all([fetchRun(runId), fetchRunAttempts(runId)])
-      .then(([full, tries]) => {
-        if (cancelled) return;
-        setRun(full);
-        setAttempts(tries);
-      })
-      .catch(() => {});
+    Promise.allSettled([fetchRun(runId), fetchRunAttempts(runId)]).then(([full, tries]) => {
+      if (cancelled) return;
+      if (full.status === "fulfilled") setRun(full.value);
+      if (tries.status === "fulfilled") setAttempts(tries.value);
+      setFinishFailed(full.status === "rejected" || tries.status === "rejected");
+    });
     return () => {
       cancelled = true;
     };
-  }, [runId, state]);
+  }, [runId, state, finishReads]);
 
   async function pressRetry() {
     setRetry({ busy: true, error: null });
     try {
       setStatus(await retryRun(runId));
       setAttempts(null);
+      setFinishFailed(false);
       setRetry({ busy: false, error: null });
     } catch (err) {
       setRetry({ busy: false, error: actionErrorMessage(err) });
@@ -166,6 +168,18 @@ export function RunPage() {
             <p className="form-error" role="alert">
               {retry.error}
             </p>
+          )}
+          {finishFailed && (
+            <>
+              <p className="form-error" role="alert">
+                We couldn't load all of this analysis.
+              </p>
+              <div className="panel-actions">
+                <button type="button" className="button button-ghost" onClick={() => setFinishReads((count) => count + 1)}>
+                  Try again
+                </button>
+              </div>
+            </>
           )}
           {run.context && (
             <p className="muted small">

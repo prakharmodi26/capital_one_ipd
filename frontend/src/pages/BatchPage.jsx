@@ -34,6 +34,7 @@ export function BatchPage() {
   const [busy, setBusy] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [context, setContext] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   const read = useCallback(() => Promise.all([fetchBatch(batchId), fetchBatchPhotos(batchId, page)]), [batchId, page]);
   // Read again after an action or on a timer, without the loading screen.
@@ -144,7 +145,7 @@ export function BatchPage() {
 
       {batch.status === "draft" ? (
         <>
-          {canManage && <BatchUploader batchId={batch.id} onFinished={() => load().catch(() => {})} />}
+          {canManage && <BatchUploader batchId={batch.id} onFinished={() => load().catch(() => {})} onWorkingChange={setUploading} />}
           {canManage && (
             <form
               className="panel"
@@ -172,7 +173,8 @@ export function BatchPage() {
                 </span>
               </label>
               <div className="panel-actions">
-                <button type="submit" className="button button-primary" disabled={busy || progress.accepted === 0}>
+                {uploading && <span className="muted small">Wait for the uploads to finish.</span>}
+                <button type="submit" className="button button-primary" disabled={busy || uploading || progress.accepted === 0}>
                   {busy ? "Starting…" : "Start analysis"}
                 </button>
               </div>
@@ -197,33 +199,32 @@ export function BatchPage() {
               <strong>Context:</strong> {batch.context}
             </p>
           )}
-          {canManage && (
-            <div className="panel-actions">
-              <Link to={`/history?batch_id=${batch.id}`} className="small">
-                View in history
-              </Link>
-              {progress.failed > 0 && batch.status !== "cancelling" && (
-                <button type="button" className="button button-ghost" disabled={busy} onClick={() => act(() => retryBatchFailures(batch.id), "Failed photos are queued to try again.")}>
-                  Retry failed photos
-                </button>
-              )}
-              {(batch.status === "queued" || batch.status === "processing") &&
-                (confirmingCancel ? (
-                  <>
-                    <button type="button" className="button button-danger" disabled={busy} onClick={() => act(() => cancelBatch(batch.id), "Waiting photos are cancelled. Running ones will finish.")}>
-                      Confirm cancel
-                    </button>
-                    <button type="button" className="button button-ghost" disabled={busy} onClick={() => setConfirmingCancel(false)}>
-                      Keep going
-                    </button>
-                  </>
-                ) : (
-                  <button type="button" className="button button-ghost" disabled={busy} onClick={() => setConfirmingCancel(true)}>
-                    Cancel batch
+          <div className="panel-actions">
+            <Link to={`/history?batch_id=${batch.id}`} className="small">
+              View in history
+            </Link>
+            {canManage && progress.failed > 0 && batch.status !== "cancelling" && (
+              <button type="button" className="button button-ghost" disabled={busy} onClick={() => act(() => retryBatchFailures(batch.id), "Failed photos are queued to try again.")}>
+                Retry failed photos
+              </button>
+            )}
+            {canManage &&
+              (batch.status === "queued" || batch.status === "processing") &&
+              (confirmingCancel ? (
+                <>
+                  <button type="button" className="button button-danger" disabled={busy} onClick={() => act(() => cancelBatch(batch.id), "Waiting photos are cancelled. Running ones will finish.")}>
+                    Confirm cancel
                   </button>
-                ))}
-            </div>
-          )}
+                  <button type="button" className="button button-ghost" disabled={busy} onClick={() => setConfirmingCancel(false)}>
+                    Keep going
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="button button-ghost" disabled={busy} onClick={() => setConfirmingCancel(true)}>
+                  Cancel batch
+                </button>
+              ))}
+          </div>
         </div>
       )}
 
@@ -300,11 +301,17 @@ function PhotoRow({ photo, draft, canRetry, busy, onRetry }) {
   );
 }
 
-/** Sends the chosen photos one per request, a few at a time, waiting out a rate limit by itself. */
-function BatchUploader({ batchId, onFinished }) {
+/**
+ * Sends the chosen photos one per request through one queue, at most a few at a time across every
+ * selection, waiting out a rate limit by itself.
+ */
+function BatchUploader({ batchId, onFinished, onWorkingChange }) {
   const [items, setItems] = useState([]);
   const [notice, setNotice] = useState(null);
   const mounted = useRef(true);
+  const queue = useRef([]);
+  const lanes = useRef(0);
+  const nextKey = useRef(0);
 
   useEffect(() => {
     mounted.current = true;
@@ -337,21 +344,26 @@ function BatchUploader({ batchId, onFinished }) {
     }
   }
 
-  async function add(fileList) {
-    const stamp = Date.now();
-    const entries = [...fileList].map((file, index) => ({ key: `${stamp}-${index}`, file, name: file.name, state: "waiting", message: null }));
-    if (entries.length === 0) return;
-    setItems((old) => [...old, ...entries.map((entry) => ({ key: entry.key, name: entry.name, state: entry.state, message: null }))]);
-    let next = 0;
-    async function lane() {
-      while (next < entries.length && mounted.current) await send(entries[next++]);
-    }
-    await Promise.all(Array.from({ length: Math.min(UPLOADS_AT_ONCE, entries.length) }, lane));
+  async function lane() {
+    lanes.current += 1;
+    while (queue.current.length > 0 && mounted.current) await send(queue.current.shift());
+    lanes.current -= 1;
+    if (lanes.current > 0) return;
     setNotice(null);
     if (mounted.current) onFinished();
   }
 
+  function add(fileList) {
+    const entries = [...fileList].map((file) => ({ key: nextKey.current++, file, name: file.name }));
+    if (entries.length === 0) return;
+    setItems((old) => [...old, ...entries.map((entry) => ({ key: entry.key, name: entry.name, state: "waiting", message: null }))]);
+    queue.current.push(...entries);
+    const idle = Math.min(UPLOADS_AT_ONCE - lanes.current, queue.current.length);
+    for (let i = 0; i < idle; i += 1) lane();
+  }
+
   const working = items.some((item) => item.state === "waiting" || item.state === "uploading");
+  useEffect(() => onWorkingChange(working), [working, onWorkingChange]);
   return (
     <div className="panel" aria-label="Add photos">
       <div className="panel-header">
