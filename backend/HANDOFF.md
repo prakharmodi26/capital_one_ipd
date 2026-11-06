@@ -12,7 +12,7 @@ before the logic exists, so the frontend can build against the final shapes now
 - **New endpoints** (final shapes): `GET /analysis-runs/{id}/attempts`, `POST
   /analysis-runs/{id}/retry` and `GET /submissions/{id}/thumbnail` (now real,
   see below), and every batch endpoint (`/batches`, `/batches/{id}`, `/photos`,
-  `/uploads`, `/start`, `/cancel`, `/retry-failures`; still fixed fake data).
+  `/uploads`, `/start`, `/cancel`, `/retry-failures`; now real, see below).
 - **Changed shapes:** the run now has an answer per criterion of the card (24
   criteria from `prototype/samples/sample-card-v3.json`), `context`, `try_count`,
   `max_tries`, `retry_at`, `error_code`, `error_message`, `can_retry`,
@@ -33,25 +33,26 @@ before the logic exists, so the frontend can build against the final shapes now
   with the optional `context` stored on the run), `GET /submissions/{id}/download`,
   `GET /submissions/{id}/thumbnail` and `GET /analysis-runs/{id}`, `/status`,
   `/attempts` and `POST /analysis-runs/{id}/retry`. A worker really analyzes each
-  upload; poll the status endpoint. A stored run is read from the database; the
-  fixed stub runs below, and the stub runs the batch photos link to, stay readable
-  under their ids.
-- **Now real (data and Docker):** `GET /submissions`, `/submissions/{id}`,
-  `/submissions/{id}/runs` and `GET /history` read the database, with `uploaded_by`
-  and the history filters. Stub photos are gone from all of them, and the download and
-  thumbnail have no stub fallback. `docker compose up` starts the whole product, and a
-  Redis cap limits concurrent model calls (`backend/README.md`, ADR 0017). The admin
-  guideline test answers `503 MODEL_BUSY` when the cap stays full.
-- **Enforced now:** `409 NO_ANSWER_CARD` on live uploads. A guideline version is
-  always saved with its answer card (`GUIDELINE_REQUIRE_ANSWER_CARD` is gone).
-  `429 RATE_LIMITED` and `409 BATCH_CANCELLING` arrive with the rate-limit and
-  batch changes.
-- **Stub rules:** records of `demo_user` count as the caller's own, so a regular
-  user can retry them and run the batch actions; records of `teammate` are not
-  theirs, so only an admin can act on them and a regular user gets `403`. A new
-  batch or photo gets a new id that later calls cannot find: use the fixed ids
-  below. A real photo and its run are retried by the user who uploaded them or an
-  admin.
+  upload; poll the status endpoint.
+- **Now real (data and Docker):** `GET /submissions`, `/submissions/{id}/runs`,
+  `/submissions/{id}` and `GET /history` read the database, with `uploaded_by` and
+  the history filters. `docker compose up` starts the whole product, and a Redis cap
+  limits concurrent model calls (`backend/README.md`, ADR 0017). The admin guideline
+  test answers `503 MODEL_BUSY` when the cap stays full.
+- **Now real (batches and upload limits):** every batch endpoint (`/batches`,
+  `/batches/{id}`, `/photos`, `/uploads`, `/start`, `/cancel`, `/retry-failures`)
+  reads and writes the database. A started batch runs through the same workers as
+  live photos; the scheduling process feeds them fairly between users. Poll
+  `GET /batches/{id}` for `status`, `progress` and `waiting_for_model`. The upload
+  limits answer `429 RATE_LIMITED` with `Retry-After`: 30 live uploads plus Retry
+  presses a minute, 600 batch uploads a minute (per user).
+- **Enforced now:** `409 NO_ANSWER_CARD` on live uploads and batch starts,
+  `409 BATCH_CANCELLING` on a photo retry in a cancelling batch, and
+  `429 RATE_LIMITED`. A guideline version is always saved with its answer card
+  (`GUIDELINE_REQUIRE_ANSWER_CARD` is gone).
+- **Who may change what:** a photo and its run are retried by the user who
+  uploaded them or an admin; a batch is uploaded into, started, cancelled and
+  retried by its creator or an admin. Everyone signed in can read everything.
 
 ## What is done
 
@@ -62,7 +63,7 @@ before the logic exists, so the frontend can build against the final shapes now
 | 2.5 Baseline models and migrations | Done. 10 models; migrations run on an empty DB and are safe to re-run. |
 | Shared API plumbing | Done. Request IDs, response and error envelopes, pagination, OpenAPI. |
 | Local Postgres, Redis, MinIO | Compose file at `infra/docker/compose.yaml`. |
-| Stub endpoints for the frontend | Done. Listed below. |
+| Endpoints for the frontend | Done. Every endpoint is real and listed below. |
 | 2.8 Logging and readiness | Done. Every log line is JSON with a request ID. Every request gets one summary line. Passwords and tokens are hidden. New `GET /api/v1/ready` checks the database. The final endpoint review happens once the endpoints have real logic. | 
 | Access requests | Done. People can ask for an account from the login page. An admin approves or rejects it in the app. Approving makes a normal user with the password they picked. The admin never sees it. No email. |
 
@@ -70,14 +71,11 @@ Sign-in, bootstrap, CSRF checks, session rotation, sign-in rate limits, user
 management and access requests now use real accounts. This integration does
 not complete the separate backlog 3.2 and 3.5 work.
 
-## Remaining stub endpoints
+## No stubs remain
 
-The batch endpoints below return **fixed fake data** and do not read or write
-the database. The shapes come from the real serializers, so the contract should
-not change when the logic is filled in. The fake data lives in `shared/stubs.py`
-(its stub submissions, runs and attempts only serve the batch stubs and the fixed
-stub run ids below). The submission reads, history, download, thumbnail and
-analysis-run endpoints are real for stored photos.
+Every endpoint reads and writes the database. The fixed fake data that served the frontend
+while the logic was built (`shared/stubs.py`) is gone, so there are no fixed ids to rely on:
+create users, guidelines, photos and batches through the API.
 
 Authentication, user management and access requests use the real `User` table.
 Login enforces CSRF before authenticating, rotates the session on success, and
@@ -163,21 +161,23 @@ behavior.
 
 | Method and path | Access | Notes |
 | --- | --- | --- |
-| `POST /submissions` | signed in | Multipart form with a `file` field and an optional `context`. JPEG or PNG only (415 otherwise), max 20 MB (413). Returns 202 `{submission_id, run_id, status: "queued"}`. Real: stores the photo. |
-| `GET /submissions` | signed in | Paginated, newest first. Photos in a draft batch are left out. Real. |
-| `GET /submissions/{id}` | signed in | One submission with `uploaded_by` and its latest run's state. Real. |
-| `GET /submissions/{id}/runs` | signed in | Paginated runs for that submission, newest first, each in the run shape. Real. |
+| `POST /submissions` | signed in | Multipart form with a `file` field and an optional `context`. JPEG or PNG only (415 otherwise), max 20 MB (413). Returns 202 `{submission_id, run_id, status: "queued"}`. |
+| `GET /submissions` | signed in | Paginated, newest first. Photos in a draft batch are left out. |
+| `GET /submissions/{id}` | signed in | One submission with `uploaded_by` and its latest run's state. |
+| `GET /submissions/{id}/runs` | signed in | Paginated runs for that submission, newest first, each in the run shape. |
 | `GET /submissions/{id}/download` | signed in | The original image. |
 | `GET /submissions/{id}/thumbnail` | signed in | A small JPEG, about 320 px, no metadata. |
-| `GET /analysis-runs/{id}` | signed in | Full run: state, provenance, result with one answer per criterion. Real for stored runs. |
+| `GET /analysis-runs/{id}` | signed in | Full run: state, provenance, result with one answer per criterion. |
 | `GET /analysis-runs/{id}/status` | signed in | Light state for polling. No queue position. |
 | `GET /analysis-runs/{id}/attempts` | signed in | Each try. Admins also get the model request id and raw replies. |
 | `POST /analysis-runs/{id}/retry` | uploader or admin | 202 with the status, for any failed run. 409 `RUN_NOT_FAILED`, or `BATCH_CANCELLING` when the photo's batch is cancelling. |
-| `GET /history` | signed in | Started photos, newest first, with the filters in `docs/API_CONTRACT.md`. A bad value returns 400. Real. |
+| `GET /history` | signed in | Started photos, newest first, with the filters in `docs/API_CONTRACT.md`. A bad value returns 400. |
 
 ### Batches
 
-All stubs. Everyone can read; the creator or an admin can change.
+Real. Everyone can read; the creator or an admin can change. A photo is its own
+record; `id` equals `submission_id` for an accepted photo. The queue side is
+`ANALYSIS_BATCH_QUEUE_CAPACITY` (default 6) in `backend/.env.example`.
 
 | Method and path | Notes |
 | --- | --- |
@@ -190,37 +190,6 @@ All stubs. Everyone can read; the creator or an admin can change.
 | `POST /batches/{id}/cancel` | 200. |
 | `POST /batches/{id}/retry-failures` | 202. Re-queues every failed photo, whatever its `can_retry`. |
 
-### Fake data you can rely on
-
-Stub runs (`c1` to `c7`, readable under `/analysis-runs/{id}`) and the stub
-submissions they belong to (`...0000000000b1` to `b7`, which no `/submissions` or
-`/history` endpoint serves any more):
-
-| Submission ID | Filename | Uploaded by | State |
-| --- | --- | --- | --- |
-| `00000000-0000-4000-8000-0000000000b1` | harbor.png | demo_user | succeeded, probabilities present |
-| `00000000-0000-4000-8000-0000000000b2` | storefront.png | demo_user | succeeded, with context and `response_to_user`, probabilities null |
-| `00000000-0000-4000-8000-0000000000b3` | broken.png | demo_user | failed `model_busy` after 3 tries, can retry |
-| `00000000-0000-4000-8000-0000000000b4` | new_upload.png | demo_user | processing, try 1 |
-| `00000000-0000-4000-8000-0000000000b5` | retrying.png | demo_user | queued with `retry_at` (waiting to retry) |
-| `00000000-0000-4000-8000-0000000000b6` | teammate_photo.png | teammate | failed `model_output_invalid`, retry is 403 for a regular user |
-| `00000000-0000-4000-8000-0000000000b7` | cut_off.png | demo_user | failed `model_output_too_long`, `can_retry` false (no Retry button; a retry is still accepted) |
-
-Batches (`...000000d00001` to `d00005`; list is newest first):
-
-| Batch | Name | State |
-| --- | --- | --- |
-| `00000000-0000-4000-8000-000000d00001` | Draft with photos | draft: 2 accepted, 1 rejected (`unsupported_type`) |
-| `00000000-0000-4000-8000-000000d00002` | Empty draft | draft, no photos (start gives `BATCH_EMPTY`) |
-| `00000000-0000-4000-8000-000000d00003` | Spring campaign | processing, `waiting_for_model`; 3 succeeded, 1 processing, 1 queued, 1 failed |
-| `00000000-0000-4000-8000-000000d00005` | Winter set | completed, all succeeded (retry gives `NOTHING_TO_RETRY`) |
-| `00000000-0000-4000-8000-000000d00004` | Autumn shoot | completed, by teammate; 2 succeeded, 2 failed (one with `can_retry` false), 1 cancelled |
-
-The 24 criteria in a result are the ones of `prototype/samples/sample-card-v3.json`
-(for example `real_and_true_feel`, `bright_readable_lighting`). A result also has
-8 mood axes. Answers cycle through `100`, `75`, `50`, `not_applicable` and
-`cannot_assess`.
-
 ## What is not built
 
 - The remaining, separate backlog 3.2 and 3.5 work.
@@ -228,8 +197,7 @@ The 24 criteria in a result are the ones of `prototype/samples/sample-card-v3.js
   policy exists (ADR 0015) and are not in the schema.
 - Reanalyze, chat, deletion, audit, batch rename and batch export. They are not
   in the schema.
-- The real logic behind the remaining Sprint 3 stubs and limits: batches (with
-  the fair batch top-up), upload rate limits, and pixel measurements. See
+- Pixel measurements (ADR 0015) are the one Sprint 3 piece still to come. See
   `docs/decisions/0011` to `0017`.
 - A Redis readiness check. `/ready` checks the database and the file storage.
   Celery queues, CI, structured logging and the Vite proxy exist.

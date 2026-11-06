@@ -28,8 +28,14 @@ class Submission(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     source = models.CharField(max_length=8, choices=Source.choices)
-    # Plain UUID until the Batch model lands in its own sprint.
-    batch_id = models.UUIDField(null=True, blank=True, db_index=True)
+    # Set for a photo uploaded into a batch. A photo in a draft batch has no run yet.
+    batch = models.ForeignKey(
+        "batches.Batch",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="submissions",
+    )
     image_blob = models.ForeignKey(ImageBlob, on_delete=models.PROTECT, related_name="submissions")
     original_filename = models.CharField(max_length=255)
     uploaded_by = models.ForeignKey(

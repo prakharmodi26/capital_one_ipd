@@ -34,6 +34,7 @@ from modules.analysis.contract import RESULT_VERSION
 from modules.analysis.failures import AUTOMATIC_RETRY_CODES, AnalysisFailure
 from modules.analysis.models import AnalysisAttempt, AnalysisRun
 from modules.analysis.services import is_batch_run
+from modules.batches import state as batch_state
 from modules.guidelines import cards
 from modules.submissions import derivatives
 from modules.submissions.models import Submission
@@ -443,6 +444,18 @@ def save_outcome(claim: Claim, outcome: TryOutcome) -> str:
                 **outcome.run_fields,
             )
             kind, status = attempt_model.SUCCEEDED, AnalysisRun.Status.SUCCEEDED
+        elif _will_retry(claim, outcome) and batch_state.cancel_requested_for_run(claim.run_id):
+            # The batch was cancelled while this try ran: the run ends here instead of waiting
+            # for another try. The try itself is recorded as failed, with its code.
+            changed = held.update(
+                **release,
+                status=AnalysisRun.Status.CANCELLED,
+                retry_at=None,
+                sent_to_queue_at=None,
+                partial_results=None,
+                finished_at=Now(),
+            )
+            kind, status = attempt_model.FAILED, AnalysisRun.Status.CANCELLED
         elif _will_retry(claim, outcome):
             changed = held.update(
                 **release,

@@ -16,9 +16,8 @@ scaffolding. This document defines required semantics and ownership.
 
 Sprint 3 decisions (ADRs 0011 to 0016) change several entities below. Fields
 marked **planned** are described here for the contract and arrive with the
-migrations of the pull request that stores them (the run, attempt and image
-fields are built; the batch fields are still planned). Nothing in this document
-adds a migration by itself.
+migrations of the pull request that stores them (the run, attempt, image and
+batch fields are all built). Nothing in this document adds a migration by itself.
 
 ## Entity overview
 
@@ -119,7 +118,7 @@ An independent product record for one uploaded image.
 | --- | --- |
 | `id` | Submission identifier. |
 | `source` | `live` or `batch`. |
-| `batch_id` | Optional owning batch (a foreign key to `Batch` once the batch entity exists; a plain UUID until then). A photo in a draft batch has a submission but no run. |
+| `batch_id` | Optional owning batch (a foreign key to `Batch`; it was a plain UUID before the batch entity existed). A photo in a draft batch has a submission but no run. |
 | `image_blob_id` | Physical image reference. |
 | `original_filename` | Preserved display/export filename. |
 | `uploaded_by` | User who created it. |
@@ -260,21 +259,24 @@ delete individual messages.
 | `name` | Display name. Set at creation; rename comes later. |
 | `notes` | Optional notes; edited later. |
 | `status` | Draft, queued, processing, cancelling, or completed. |
-| `context` (**planned**) | Context given at start, at most 2,000 characters. Copied onto every run. |
-| `guideline_version` (**planned**) | Pinned at start. Null while a draft. |
+| `context` | Context given at start, at most 2,000 characters. Copied onto every run. Blank when none was given. |
+| `guideline_version` | Pinned at start together with `started_at`: both are null while a draft and both set after. |
 | `created_by` | Creator. |
-| `version` | Optimistic concurrency value. |
+| `version` | Optimistic concurrency value, raised by every state change under the row lock. |
 | `started_at` | Membership-lock time. |
-| `finished_at` (**planned**) | When the batch last became completed. Null while it is not. |
+| `cancel_requested_at` | When a cancel was asked for. Cleared when failed photos are retried afterwards, so an old cancel never applies to the retried work. It only matters while a photo still runs. |
 | `created_at` | Creation time. |
+
+`status`, `progress` and `finished_at` are not stored. `finished_at` is the last
+`finished_at` of the batch's runs while the batch is completed.
 
 Membership is represented by submissions with `batch_id`, plus rejected items.
 It becomes immutable when processing starts. A batch holds at most 1,000 photo
 records, accepted and rejected together. Progress (queued, processing,
 succeeded, failed, cancelled counts) derives from the runs' durable states,
 never from queue contents. The batch status and `finished_at` derive from the
-photos' durable states too: a started batch is `completed`, with `finished_at`
-set, when no photo is queued or processing (every photo is succeeded, failed,
+photos' durable states too, from each photo's latest run: a started batch is
+`completed`, with `finished_at` set, when no photo is queued or processing (every photo is succeeded, failed,
 cancelled or rejected). Retrying failed photos, all of them (retry failures) or
 one (a single-photo retry), puts them back to `queued`, so the batch reads
 `processing` again and `finished_at` is cleared until no photo is queued or
@@ -282,7 +284,7 @@ processing again. A single-photo retry is refused while the batch is
 `cancelling`, as retry failures is. `waiting_for_model` derives from the
 scheduler's model-down pause.
 
-### RejectedBatchItem (**planned**)
+### RejectedBatchItem
 
 A file sent to a draft batch that failed the upload checks (ADR 0014). It has no
 image and no submission, so it needs its own record:

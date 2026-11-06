@@ -5,15 +5,7 @@ from rest_framework import serializers
 from modules.accounts.serializers import UserRefSerializer
 from modules.analysis.contract import ERROR_CODES, MAX_CONTEXT_CHARS
 from modules.analysis.models import AnalysisRun
-
-BATCH_STATUSES = ["draft", "queued", "processing", "cancelling", "completed"]
-REJECTIONS = {
-    "unsupported_type": "Only JPEG and PNG photos are accepted.",
-    "too_large": "The photo is larger than 20 MB.",
-    "too_many_pixels": "The photo is larger than 40 megapixels.",
-    "unreadable": "The file could not be read as an image.",
-}
-MAX_BATCH_NAME_CHARS = 120
+from modules.batches.contract import BATCH_STATUSES, MAX_BATCH_NAME_CHARS, REJECTIONS
 
 
 class BatchProgressSerializer(serializers.Serializer):

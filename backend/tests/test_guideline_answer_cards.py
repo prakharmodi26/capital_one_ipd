@@ -15,7 +15,7 @@ from modules.guidelines.models import GuidelineActivation, GuidelineVersion
 from shared.vision import ModelReply, ModelUnavailable
 from tests.card_helpers import adapter_factory
 from tests.test_answer_cards import MARKDOWN, SAMPLE_CARD
-from tests.test_stub_api import login
+from tests.test_api_basics import login
 
 VERSIONS = "/api/v1/guidelines/versions"
 TESTS = "/api/v1/guidelines/tests"

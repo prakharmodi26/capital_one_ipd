@@ -23,6 +23,7 @@ from modules.submissions.serializers import (
     SubmissionSerializer,
 )
 from shared.api.error_schema import error_response
+from shared.api.upload_throttle import LIVE, enforce_upload_limit
 from shared.storage import StoredObjectMissing
 
 
@@ -56,6 +57,7 @@ class SubmissionListCreateView(SubmissionListView):
         },
     )
     def post(self, request):
+        enforce_upload_limit(request.user, LIVE)
         data = SubmissionCreateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         submission, run = services.create_live_submission(

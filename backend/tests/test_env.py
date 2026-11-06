@@ -105,6 +105,10 @@ def test_the_answer_card_switch_no_longer_exists(monkeypatch):
         ("ANALYSIS_SCHEDULER_TICK_SECONDS", "0"),
         ("MODEL_DOWN_FAILURE_THRESHOLD", "0"),
         ("MODEL_PROBE_INTERVAL_SECONDS", "0"),
+        ("ANALYSIS_BATCH_QUEUE_CAPACITY", "0"),
+        ("UPLOAD_LIVE_LIMIT", "0"),
+        ("UPLOAD_BATCH_LIMIT", "-5"),
+        ("UPLOAD_LIMIT_WINDOW_SECONDS", "0"),
     ],
 )
 def test_bad_pipeline_values_stop_startup_and_name_the_variable(monkeypatch, capsys, name, value):
@@ -185,3 +189,20 @@ def test_the_wait_for_a_model_slot_must_fit_inside_a_workers_claim(monkeypatch, 
     with pytest.raises(SystemExit):
         load_env()
     assert "ANALYSIS_CLAIM_MARGIN_SECONDS" in capsys.readouterr().err
+
+
+def test_the_upload_limits_and_the_batch_capacity_default_to_todays_values():
+    env = load_env()
+    assert (env.upload_live_limit, env.upload_batch_limit) == (30, 600)
+    assert env.upload_limit_window_seconds == 60
+    assert env.analysis_batch_queue_capacity == 6
+
+
+def test_the_upload_limits_and_the_batch_capacity_come_from_the_environment(monkeypatch):
+    monkeypatch.setenv("UPLOAD_LIVE_LIMIT", "5")
+    monkeypatch.setenv("UPLOAD_BATCH_LIMIT", "50")
+    monkeypatch.setenv("UPLOAD_LIMIT_WINDOW_SECONDS", "120")
+    monkeypatch.setenv("ANALYSIS_BATCH_QUEUE_CAPACITY", "10")
+    env = load_env()
+    assert (env.upload_live_limit, env.upload_batch_limit) == (5, 50)
+    assert env.upload_limit_window_seconds == 120 and env.analysis_batch_queue_capacity == 10

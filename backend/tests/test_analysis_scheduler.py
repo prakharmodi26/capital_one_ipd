@@ -151,7 +151,7 @@ def test_a_run_whose_claim_expired_gets_an_abandoned_try_and_is_queued_again(sen
     pipeline.claim_run(run.pk)
     AnalysisRun.objects.filter(pk=run.pk).update(claim_expires_at=ago(1))
 
-    assert scheduling.recover_expired_claims() == {"requeued": 1, "failed": 0}
+    assert scheduling.recover_expired_claims() == {"requeued": 1, "failed": 0, "cancelled": 0}
     run = fresh(run)
     assert run.status == "queued" and run.claim_token is None and run.claim_expires_at is None
     assert run.sent_to_queue_at is None and run.try_number == 1
@@ -166,7 +166,7 @@ def test_a_run_whose_claim_expired_gets_an_abandoned_try_and_is_queued_again(sen
 def test_a_claim_that_has_not_expired_is_left_alone():
     run = make_run("live")
     pipeline.claim_run(run.pk)
-    assert scheduling.recover_expired_claims() == {"requeued": 0, "failed": 0}
+    assert scheduling.recover_expired_claims() == {"requeued": 0, "failed": 0, "cancelled": 0}
     assert fresh(run).status == "processing"
 
 
@@ -274,7 +274,7 @@ def test_run_tick_reports_what_it_did(sends):
     AnalysisRun.objects.filter(pk=held.pk).update(claim_expires_at=ago(1))
     report = scheduling.run_tick()
     assert report == {
-        "recovered": {"requeued": 1, "failed": 0},
+        "recovered": {"requeued": 1, "failed": 0, "cancelled": 0},
         "probe": None,
         "sent": 2,  # the new run and the recovered one
         "model_down": False,

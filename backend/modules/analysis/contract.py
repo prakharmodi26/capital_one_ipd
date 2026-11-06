@@ -1,6 +1,6 @@
 """Fixed vocabulary of the analysis run contract (ADR 0011, `docs/API_CONTRACT.md`).
 
-Plain constants shared by the serializers and the stubs, so the API documents one set of
+Plain constants shared by the serializers and the presenters, so the API documents one set of
 failure codes, outcomes and limits. They are not database choices: nothing here changes the
 schema.
 """

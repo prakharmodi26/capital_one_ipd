@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from modules.accounts.models import User
 from modules.analysis.models import AnalysisRun
+from modules.batches.models import Batch
 from modules.guidelines.models import GuidelineVersion
 from modules.submissions.models import ImageBlob, Submission
 
@@ -48,8 +49,15 @@ class World:
     def add(
         self, name, *, day=0, owner=None, source="live", batch_id=None, runs=((Status.QUEUED, 0),)
     ):
-        """A photo uploaded `day` days after `start`, with runs of (status, guideline index)."""
+        """A photo uploaded `day` days after `start`, with runs of (status, guideline index).
+
+        A `batch_id` is the id of a batch that is created if it does not exist yet.
+        """
         created = self.start + timedelta(days=day)
+        if batch_id is not None:  # a batch id names a real batch, made on first use
+            Batch.objects.get_or_create(
+                pk=batch_id, defaults={"name": "Test batch", "created_by": owner or self.ana}
+            )
         submission = Submission.objects.create(
             source=source,
             batch_id=batch_id,

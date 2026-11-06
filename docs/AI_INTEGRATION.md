@@ -131,8 +131,11 @@ The settings built so far are in `backend/.env.example`: `VISION_MODEL_BASE_URL`
 (8192), `_REQUEST_LOGPROBS` (true), `_IMAGE_MAX_SIDE` (1024) and
 `_IMAGE_JPEG_QUALITY` (92); `ANALYSIS_MAX_TRIES` (3), `_RETRY_WAITS_SECONDS`
 (`10,30`), `_RETRY_JITTER_SECONDS` (3), `_CLAIM_MARGIN_SECONDS` (90),
-`_UNCLAIMED_RESEND_SECONDS` (300) and `_SCHEDULER_TICK_SECONDS` (2);
-`MODEL_DOWN_FAILURE_THRESHOLD` (5) and `MODEL_PROBE_INTERVAL_SECONDS` (10). A
+`_UNCLAIMED_RESEND_SECONDS` (300), `_BATCH_QUEUE_CAPACITY` (6, the most batch
+photos on the bulk queue at once) and `_SCHEDULER_TICK_SECONDS` (2);
+`MODEL_DOWN_FAILURE_THRESHOLD` (5) and `MODEL_PROBE_INTERVAL_SECONDS` (10);
+`UPLOAD_LIVE_LIMIT` (30), `UPLOAD_BATCH_LIMIT` (600) and
+`UPLOAD_LIMIT_WINDOW_SECONDS` (60). A
 run's claim lasts the worker call timeout plus the claim margin, and the broker
 redelivery timeout is set above it.
 
@@ -142,12 +145,6 @@ The model-call cap and its waits are `MODEL_CALL_CAP` (16), `MODEL_CALL_LIVE_RES
 cap, and the worker wait must be below `ANALYSIS_CLAIM_MARGIN_SECONDS`. Worker
 concurrency is `LIVE_WORKER_CONCURRENCY` (2) and `BATCH_WORKER_CONCURRENCY` (6), read by
 the Compose file (`backend/README.md`). How the cap works is ADR 0017.
-
-Still to come, with the batches change:
-
-- The batch capacity, the fair round-robin top-up between users and the upload
-  rate limits arrive with the batches change. Until then the scheduler sends
-  due batch runs oldest first.
 
 The card call's output budget is the smaller of `500 + 200 per criterion` and
 the max-output-tokens setting; real use is about 52 tokens per criterion.

@@ -19,7 +19,7 @@ from shared.model_cap import CallOrigin
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
 from tests.card_helpers import adapter_factory
 from tests.test_answer_cards import SAMPLE_CARD
-from tests.test_stub_api import login
+from tests.test_api_basics import login
 from tests.test_uploads import bad_checksum_png
 
 CARD_REPLY = {

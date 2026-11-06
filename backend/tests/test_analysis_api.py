@@ -1,5 +1,5 @@
 """The run detail, status, attempts and retry endpoints, the upload context and the thumbnail,
-on stored rows (the stub versions are covered by test_stub_api.py)."""
+on stored rows (the fixed stub data is gone)."""
 
 import io
 import uuid
@@ -19,7 +19,7 @@ from modules.submissions.models import Submission
 from shared.storage import MemoryStorage
 from shared.vision import ModelUnavailable
 from tests.analysis_helpers import MOOD_IDS, RESPONSE, FakeModel, make_run, png_bytes, reply
-from tests.test_stub_api import login
+from tests.test_api_basics import login
 
 API = "/api/v1"
 pytestmark = pytest.mark.django_db

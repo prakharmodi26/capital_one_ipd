@@ -44,7 +44,7 @@ the shell before `docker compose`:
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `LIVE_WORKER_CONCURRENCY` | 2 | Photos the live worker processes at once. |
-| `BATCH_WORKER_CONCURRENCY` | 6 | Photos the batch worker processes at once. |
+| `BATCH_WORKER_CONCURRENCY` | 6 | Photos the batch worker processes at once. The scheduler's batch queue capacity (`ANALYSIS_BATCH_QUEUE_CAPACITY`) follows it unless set on its own. |
 | `API_WORKERS` | 2 | API server processes. |
 | `API_PORT`, `WEB_PORT` | 8000, 8080 | Host ports of the API and the web app. |
 | `POSTGRES_PORT`, `REDIS_PORT`, `MINIO_PORT`, `MINIO_CONSOLE_PORT` | 5432, 6379, 9000, 9001 | Host ports of the data services. |
@@ -85,11 +85,10 @@ The official `minio/minio` and `minio/mc` images were removed from Docker Hub in
   set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME` and
   `BOOTSTRAP_ADMIN_PASSWORD`; it does nothing if an admin already exists):
   `uv run python manage.py bootstrap_admin` (in Docker, run it with
-  `docker compose ... exec api`). User management, access requests, guidelines,
-  uploads, the submission list, detail and runs, history, the thumbnail and
-  download, and the analysis run endpoints (detail, status, attempts, retry) use
-  real database rows. Only the batch endpoints still return fixed fake data in
-  their final shapes. See "Stubs and the final contract" in `docs/API_CONTRACT.md`.
+  `docker compose ... exec api`). Every endpoint reads and writes real database rows:
+  user management, access requests, guidelines, uploads, submissions, history, the
+  thumbnail and download, the analysis runs and the batches.
+  The contract is in `docs/API_CONTRACT.md`.
 
 ## Run the workers by hand
 
@@ -152,12 +151,16 @@ redis-cli ZREMRANGEBYSCORE brandphoto:model-call-shared-slots -inf "$(date +%s)"
 redis-cli ZCARD brandphoto:model-call-shared-slots  # the calls that are not live
 ```
 
-Still to come:
+### Batches and upload limits
 
-- **Batches:** the scheduler tops up the batch queue fairly, round-robin between
-  users with the oldest batch first, up to a configured batch capacity, and the
-  upload rate limits are enforced. Until then the scheduler sends due batch runs
-  oldest first.
+The scheduler keeps the batch (`bulk`) queue topped up to
+`ANALYSIS_BATCH_QUEUE_CAPACITY` photos (default 6, the batch worker's slots):
+round-robin between users, the oldest batch first within a user, then the oldest
+photo. Starting a batch only queues its runs in Postgres, so a cancel needs
+nothing removed from Redis. Each photo it sends is logged as `Batch run sent`
+with its run, batch and owner. Upload limits (`UPLOAD_LIVE_LIMIT`,
+`UPLOAD_BATCH_LIMIT`, `UPLOAD_LIMIT_WINDOW_SECONDS`) are counted in Redis per
+user.
 
 ## Check it
 
