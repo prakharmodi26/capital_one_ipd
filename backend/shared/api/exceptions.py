@@ -19,6 +19,14 @@ class ModelServiceError(exceptions.APIException):
     default_detail = "The model could not complete this test. Please try again."
 
 
+class ModelBusyError(exceptions.APIException):
+    """503: every model-call slot stayed taken for the whole wait (shared/model_cap.py)."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "The model is busy with other requests. Please try again in a moment."
+    wait = 5  # sent as Retry-After, in seconds
+
+
 class StorageServiceError(exceptions.APIException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_detail = "File storage is unavailable. Please try again."
@@ -57,6 +65,7 @@ class InvalidCredentials(exceptions.AuthenticationFailed):
 _CODES = {
     InvalidAnswerCard: "INVALID_ANSWER_CARD",
     ModelServiceError: "MODEL_UNAVAILABLE",
+    ModelBusyError: "MODEL_BUSY",
     StorageServiceError: "STORAGE_UNAVAILABLE",
     ModelBudgetError: "MODEL_INPUT_TOO_LONG",
     InvalidCredentials: "INVALID_CREDENTIALS",
