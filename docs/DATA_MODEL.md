@@ -163,8 +163,9 @@ One independent analysis of a submission:
 - Model request parameters safe for storage.
 - Image-prep version used (in `request_params`, with the other safe parameters).
 - Measurement-pack version, measurement values and the whitelisted metadata used
-  (stored, not sent to the model). The measurement values and pack version stay
-  empty until the measurement work lands (ADR 0015).
+  (stored and shown in `file_facts`, not sent to the model; revisited together
+  with the measurements). The measurement values and pack version stay empty
+  until the measurement work lands (ADR 0015).
 - Validated versioned result document: the photo summary (and response to the
   user), one answer per card criterion (score token, numeric score or none,
   evidence, the probability of every answer and the chosen answer's confidence;

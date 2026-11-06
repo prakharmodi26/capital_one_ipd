@@ -101,6 +101,10 @@ Read with Pillow from the original file. Only these fields are used, each as a
 number or an enumerated value. Every field is optional; a missing field is recorded
 as absent and never guessed.
 
+In the current build the metadata is stored on the run and shown in the result's
+`file_facts`. It is not sent to the model, which keeps the prompts as benchmarked.
+Whether to send it is revisited together with the pixel measurements.
+
 | Field | Source | Present? | Use |
 | --- | --- | --- | --- |
 | Width, height, mode, format, bit depth | Decoded image | Always | Resolution, shape |

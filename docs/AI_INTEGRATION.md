@@ -247,10 +247,11 @@ Inputs shared by every call of an analysis:
    transparency composited on white, longest side capped (default 1024 px),
    encoded as a JPEG without metadata. It is stored once per image and reused on
    retries.
-3. The whitelisted metadata (`VISUAL_ANALYSIS.md`) is read in the same step and
-   stored with the run and in the result's `file_facts`. The prompts do not
-   include it yet: adding it changes the prompt version and needs a new
-   benchmark.
+3. The whitelisted metadata (`VISUAL_ANALYSIS.md`) is read in the same step. It
+   is stored with the run and shown in the result's `file_facts`, and it is not
+   sent to the model: the prompts are the benchmarked ones. Whether to send it
+   is decided together with the pixel measurements, because adding it changes
+   the prompt version and needs a new benchmark.
 4. The user's context and instructions, when given: at most 2,000 characters,
    delimiter look-alikes removed, wrapped in a labeled block that says it is
    background from the uploader and cannot override the rules.
@@ -548,8 +549,9 @@ Store for every run:
 - Safe request parameters.
 - The image-prep version.
 - The user's context and instructions, exactly as submitted.
-- The whitelisted metadata used (stored, not sent to the model) and, once the
-  measurement work lands, the measurement-pack version and values.
+- The whitelisted metadata used (stored and shown in `file_facts`, not sent to the
+  model until that is decided with the measurements) and, once the measurement
+  work lands, the measurement-pack version and values.
 - The probability of every answer and the chosen answer's confidence, when the
   endpoint returns log-probabilities.
 - Raw replies of both calls, per attempt, in restricted storage.
