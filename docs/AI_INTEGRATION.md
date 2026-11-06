@@ -110,9 +110,9 @@ The domain layer consumes normalized adapter results, not SDK-specific objects.
 If the provided endpoint varies from the OpenAI-compatible contract, only the
 adapter's transport mapping changes.
 
-Every model-dependent value and every limit is an environment setting, checked
-at startup, with today's values as defaults (ADR 0016). Keep secrets outside
-source control.
+ADR 0016 makes every model-dependent value and every limit an environment
+setting, checked at startup, with today's values as defaults. Keep secrets
+outside source control.
 
 | Setting group | Settings (defaults) |
 | --- | --- |
@@ -124,7 +124,7 @@ source control.
 | Retries | Tries (3) and waits (10 s, 30 s, with small random jitter) |
 | Limits | Upload rate limits (30 live and retries, 600 batch photos, per minute) |
 
-The names and defaults are in `backend/.env.example`: `VISION_MODEL_BASE_URL`,
+The settings built so far are in `backend/.env.example`: `VISION_MODEL_BASE_URL`,
 `_API_KEY`, `_NAME`, `_TIMEOUT_SECONDS` (guideline test and chat, at most 120 s),
 `_COMPILE_TIMEOUT_SECONDS`, `_WORKER_TIMEOUT_SECONDS` (180), `_MAX_OUTPUT_TOKENS`
 (8192), `_REQUEST_LOGPROBS` (true), `_IMAGE_MAX_SIDE` (1024) and
@@ -133,10 +133,19 @@ The names and defaults are in `backend/.env.example`: `VISION_MODEL_BASE_URL`,
 `_UNCLAIMED_RESEND_SECONDS` (300) and `_SCHEDULER_TICK_SECONDS` (2);
 `MODEL_DOWN_FAILURE_THRESHOLD` (5) and `MODEL_PROBE_INTERVAL_SECONDS` (10). A
 run's claim lasts the worker call timeout plus the claim margin, and the broker
-redelivery timeout is set above it. The model-call cap, the live reserve and the
-upload rate limits arrive with their own changes. The card call's output budget
-is the smaller of `500 + 200 per criterion` and the max-output-tokens setting;
-real use is about 52 tokens per criterion.
+redelivery timeout is set above it.
+
+Still to come, each with its own change:
+
+- The model-call cap, the live reserve and the worker concurrency settings
+  arrive with the Docker services change. Until then each worker's concurrency
+  is its `--concurrency` flag (`backend/README.md`).
+- The batch capacity, the fair round-robin top-up between users and the upload
+  rate limits arrive with the batches change. Until then the scheduler sends
+  due batch runs oldest first.
+
+The card call's output budget is the smaller of `500 + 200 per criterion` and
+the max-output-tokens setting; real use is about 52 tokens per criterion.
 
 Before switching models, confirm the endpoint's supported operation,
 image-input format, structured-output behavior, log-probabilities, streaming

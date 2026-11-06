@@ -11,6 +11,7 @@ measurements).
 
 import base64
 import io
+import math
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -123,9 +124,11 @@ def _capture_settings(image: Image.Image) -> tuple[int | None, dict, bool, objec
     capture = {}
     for tag, name in CAPTURE_TAGS.items():
         try:
-            capture[name] = float(merged[tag])
-        except (KeyError, TypeError, ValueError):
+            value = float(merged[tag])
+        except (KeyError, TypeError, ValueError, ArithmeticError):
             continue
+        if math.isfinite(value):
+            capture[name] = value
     orientation = merged.get(EXIF_ORIENTATION)
     has_camera = bool(capture) or any(tag in merged for tag in CAMERA_IDENTITY_TAGS)
     return (

@@ -46,9 +46,10 @@ uv run celery -A config worker -Q bulk,live -n bulk@%h --concurrency 6
 uv run python manage.py run_scheduler
 ```
 
-The concurrency numbers are the defaults for the current model server (at most 16
-model calls at once, 2 + 6 photos with two calls each). Change them to match
-another model. Postgres holds every run and decides; Redis only carries run ids.
+Worker concurrency is the `--concurrency` flag on each command, not a setting yet.
+2 and 6 suit the current model server (at most 16 model calls at once, 2 + 6
+photos with two calls each). Change them to match another model. Postgres holds
+every run and decides; Redis only carries run ids.
 
 - **Workers** claim a run atomically, read the photo, make the two model calls
   (card and summary) in parallel, check both replies and save the result. Only the
@@ -60,8 +61,8 @@ another model. Postgres holds every run and decides; Redis only carries run ids.
   a row it stops sending batch photos and probes the model until it answers. It is
   safe to run twice, and the API still sends new live uploads itself, so live work
   continues without it. It replaces Celery beat. Use `--once` for a single tick.
-- Every model-dependent value and limit is a setting. See `VISION_MODEL_*`,
-  `ANALYSIS_*` and `MODEL_*` in `backend/.env.example`.
+- The model, call, image, retry, scheduler and model-health values are settings.
+  See `VISION_MODEL_*`, `ANALYSIS_*` and `MODEL_*` in `backend/.env.example`.
 
 On Windows, Celery's default pool does not work. Add `--pool=solo` (one task at
 a time per worker process) for local development.
@@ -70,11 +71,17 @@ On macOS the default pool can stop at start with `ValueError: not enough values
 to unpack (expected 3, got 0)`. Put `FORKED_BY_MULTIPROCESSING=1` in front of the
 `celery` command.
 
-Still to come from ADR 0012, each in its own change: the scheduler tops up the
-batch queue fairly between users once batches exist; a shared Redis cap limits
-all model calls to 16 at once with 4 kept for live photos; and a backend
-Dockerfile with Compose services for the API, both workers and the scheduler, so
-one `docker compose up` starts the product. Until then, run the commands above.
+Still to come, each in its own change:
+
+- **Docker services:** a shared Redis cap limits all model calls to 16 at once
+  with 4 kept for live photos; the cap, the live reserve and the worker
+  concurrency become settings; and a backend Dockerfile with Compose services for
+  the API, both workers and the scheduler lets one `docker compose up` start the
+  product. Until then, run the commands above.
+- **Batches:** the scheduler tops up the batch queue fairly, round-robin between
+  users with the oldest batch first, up to a configured batch capacity, and the
+  upload rate limits are enforced. Until then the scheduler sends due batch runs
+  oldest first.
 
 ## Check it
 

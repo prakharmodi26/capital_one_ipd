@@ -5,6 +5,7 @@ import json
 
 import pytest
 from PIL import Image, ImageCms
+from PIL.TiffImagePlugin import IFDRational
 
 from shared import image_prep
 from shared.image_prep import ImageRejected, prepare, thumbnail_jpeg
@@ -100,6 +101,15 @@ def test_a_missing_metadata_field_is_absent_never_guessed():
     metadata = prepare(encode(Image.new("RGB", (50, 50), "white"))).metadata
     assert "iso" not in metadata and "f_number" not in metadata
     assert metadata["orientation"] is None and metadata["has_icc_profile"] is False
+
+
+def test_an_undefined_zero_over_zero_capture_value_is_absent():
+    exif = exif_with(orientation=1)
+    exif[0x8769] = {0x829D: IFDRational(0, 0), 0x920A: IFDRational(0, 0), 0x8827: 200}
+    metadata = prepare(encode(Image.new("RGB", (30, 20), "white"), exif=exif)).metadata
+    assert "f_number" not in metadata and "focal_length_mm" not in metadata
+    assert metadata["iso"] == 200
+    json.dumps(metadata, allow_nan=False)  # storable as JSONB
 
 
 def srgb_icc():
