@@ -42,7 +42,7 @@ Mood axes
 
 
 class CompileFailed(Exception):
-    """No valid card after the retry. `problems` are safe to show to the admin."""
+    """No valid card after the last try. `problems` are safe to show to the admin."""
 
     def __init__(self, problems: list[str]):
         super().__init__("; ".join(problems)[:400])
@@ -66,18 +66,18 @@ def _parse(content: str) -> tuple[dict | None, list[str]]:
 def compile_card(markdown: str, adapter: VisionAdapter) -> dict:
     """Return {"card", "quote_warnings", "attempts"}.
 
-    Tries twice. The second attempt tells the model what was wrong with the first.
-    Raises CompileFailed when neither attempt gives a valid card, and lets the
-    adapter's ModelUnavailable / ModelBudgetExceeded through unchanged.
+    Tries up to `ANSWER_CARD_COMPILE_TRIES` times. Each attempt after the first tells the model
+    what was wrong with the previous card. Raises CompileFailed when no attempt gives a valid
+    card, and lets the adapter's ModelUnavailable / ModelBudgetExceeded through unchanged.
     """
     markdown = cards.normalize_markdown(markdown)
     if len(markdown) > MAX_MARKDOWN_CHARS:
         raise ValueError(f"guideline is longer than {MAX_MARKDOWN_CHARS} characters")
     user = build_user(markdown)
     problems: list[str] = []
-    for attempt in (1, 2):
+    for attempt in range(1, settings.ANSWER_CARD_COMPILE_TRIES + 1):
         prompt = user
-        if attempt == 2:
+        if attempt > 1:
             prompt += (
                 "\n\nYour previous card was rejected: " + "; ".join(problems)[:600] + "\nFix this."
             )

@@ -41,6 +41,9 @@ VISION_MODEL_API_KEY = env.vision_model_api_key
 VISION_MODEL_NAME = env.vision_model_name
 VISION_MODEL_TIMEOUT_SECONDS = env.vision_model_timeout_seconds
 VISION_MODEL_COMPILE_TIMEOUT_SECONDS = env.vision_model_compile_timeout_seconds
+# An answer-card compile asks the model at most this many times: a rejected card is asked for
+# once more, with what was wrong with it.
+ANSWER_CARD_COMPILE_TRIES = 2
 VISION_MODEL_WORKER_TIMEOUT_SECONDS = env.vision_model_worker_timeout_seconds
 VISION_MODEL_MAX_OUTPUT_TOKENS = env.vision_model_max_output_tokens
 VISION_MODEL_REQUEST_LOGPROBS = env.vision_model_request_logprobs
@@ -229,14 +232,16 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # The broker hands an unacknowledged message to another worker after this long. It must
-# stay above the longest task (a claimed run, or an answer-card compile with its wait for a
-# model-call slot) so a message is never redelivered while its worker is still busy. The
-# scheduling process, not the broker, recovers a crashed worker's run.
+# stay above the longest task (a claimed run, or an answer-card compile, whose every try
+# waits for a model-call slot and then calls the model) so a message is never redelivered
+# while its worker is still busy. The scheduling process, not the broker, recovers a crashed
+# worker's run.
 CELERY_BROKER_TRANSPORT_OPTIONS = {
     "visibility_timeout": int(
         max(
             ANALYSIS_CLAIM_TTL_SECONDS,
-            env.model_call_wait_seconds + VISION_MODEL_COMPILE_TIMEOUT_SECONDS,
+            ANSWER_CARD_COMPILE_TRIES
+            * (env.model_call_wait_seconds + VISION_MODEL_COMPILE_TIMEOUT_SECONDS),
         )
         + 300
     )

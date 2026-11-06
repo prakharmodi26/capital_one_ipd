@@ -128,7 +128,7 @@ def test_the_claim_outlives_a_model_call_and_the_broker_outlives_the_claim(setti
     )
     visibility = settings.CELERY_BROKER_TRANSPORT_OPTIONS["visibility_timeout"]
     assert visibility > settings.ANALYSIS_CLAIM_TTL_SECONDS
-    assert visibility > (
+    assert visibility > settings.ANSWER_CARD_COMPILE_TRIES * (
         settings.MODEL_CALL_WAIT_SECONDS + settings.VISION_MODEL_COMPILE_TIMEOUT_SECONDS
     )
     # Startup settings come from the shell, so check the parsed shape, not the default.
@@ -137,9 +137,10 @@ def test_the_claim_outlives_a_model_call_and_the_broker_outlives_the_claim(setti
     assert not hasattr(settings, "CELERY_BEAT_SCHEDULE")
 
 
-def test_the_broker_outlives_a_card_compile_that_waited_for_a_slot():
-    """With a long wait for a model-call slot the compile, not the claim, is the longest task.
-    Settings are read once at startup, so they are loaded fresh in a separate process."""
+def test_the_broker_outlives_a_card_compile_that_waited_for_a_slot(settings):
+    """With a long wait for a model-call slot the compile, not the claim, is the longest task:
+    each of its tries waits for a slot and then calls the model. Settings are read once at
+    startup, so they are loaded fresh in a separate process."""
     env = os.environ | {
         "MODEL_CALL_WAIT_SECONDS": "400",
         "ANALYSIS_CLAIM_MARGIN_SECONDS": "401",
@@ -159,7 +160,7 @@ def test_the_broker_outlives_a_card_compile_that_waited_for_a_slot():
         timeout=60,
     )
     assert result.returncode == 0, result.stderr
-    assert int(result.stdout.split()[-1]) > 400 + 600
+    assert int(result.stdout.split()[-1]) > settings.ANSWER_CARD_COMPILE_TRIES * (400 + 600)
 
 
 def test_model_call_cap_defaults_to_16_with_4_kept_for_live(monkeypatch):
