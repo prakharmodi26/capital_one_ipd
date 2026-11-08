@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { runGuidelineTest, sendTestMessage } from "../api/guidelineTests";
+import { BrandScore } from "./BrandScore";
 
 /**
  * Try the unsaved guideline on one photo. `card` is the editor's answer card, or null while it
@@ -136,6 +137,7 @@ function CardResult({ result }) {
   const summary = result.photo_summary;
   return <>
     <p className="form-notice">Suggestion only. Each guideline is scored on its own, where 100 matches the guideline. Confidence is how sure the model was and is not calibrated yet.</p>
+    <BrandScore score={result.brand_score} />
     {summary && <div className="test-summary">
       <p>{summary.content_description}</p>
       <p className="muted">{summary.vibe_and_mood}</p>

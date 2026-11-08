@@ -122,6 +122,7 @@ def test_analysis_chat_are_stateless_and_excluded_from_history(fake, accounts):
     assert admin.get("/api/v1/submissions").json() == submissions
     assert preview["analysis"]["result"]["mode"] == "answer_card"
     assert preview["analysis"]["result"]["photo_summary"] == SUMMARY_REPLY
+    assert preview["analysis"]["result"]["brand_score"]["score_version"] == "score-1"
     first_chat, second_chat = fake.calls[2][0], fake.calls[3][0]
     assert "# Unsaved" in first_chat[1]["content"][0]["text"]
     assert "fake-qwen-returned" in first_chat[2]["content"]

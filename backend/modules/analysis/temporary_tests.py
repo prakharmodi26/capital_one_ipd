@@ -14,6 +14,7 @@ from rest_framework.exceptions import UnsupportedMediaType, ValidationError
 
 from modules.analysis import card_analysis
 from modules.analysis import provisional_test_contract as contract
+from modules.analysis.brand_score import brand_score
 from modules.guidelines import cards
 from modules.guidelines import services as guidelines
 from shared import image_prep
@@ -154,6 +155,7 @@ def card_preview(card, source, image_url, adapter):
             "photo_summary": summary,
             "answers": answers,
             "mood": mood,
+            "brand_score": brand_score(answers),
         },
         "provenance": {
             "guideline": source,

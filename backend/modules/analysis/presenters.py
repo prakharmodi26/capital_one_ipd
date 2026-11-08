@@ -7,6 +7,7 @@ functions map the stored rows onto the plain dicts those serializers read.
 from django.conf import settings
 
 from modules.analysis import card_analysis
+from modules.analysis.brand_score import brand_score
 from modules.analysis.contract import FAILURES, RESULT_VERSION
 from modules.analysis.models import AnalysisAttempt, AnalysisRun
 
@@ -71,6 +72,7 @@ def run_detail(run: AnalysisRun) -> dict:
         **run_state(run),
         "provenance": _provenance(run),
         "result": run.result,
+        "brand_score": brand_score((run.result or {}).get("answers")),
         "measurements": run.measurements,
         "version": run.version,
     }

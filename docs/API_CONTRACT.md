@@ -434,6 +434,11 @@ until the run succeeded.
         "exposure_time_seconds": 0.008, "iso": 64, "flash": null
       }
     },
+    "brand_score": {
+      "score_version": "score-1", "score": 82, "scored_count": 22,
+      "not_scored_count": 2,
+      "low_must_pass": [{"id": "bright_readable_lighting", "name": "Bright, readable lighting", "score": 25}]
+    },
     "measurements": null,
     "version": 1
   }
@@ -461,8 +466,17 @@ until the run succeeded.
 - **Measurements.** `measurements` and `provenance.measurement_pack_version` are
   null until the measurement work lands (ADR 0015). They are never sent to the
   model.
+- **Brand match score.** `brand_score` is the weighted average of the numeric
+  scores, where a high-weight criterion counts 3, medium 2 and low 1.
+  `cannot_assess` and `not_applicable` are left out, not counted as 0, and
+  counted in `not_scored_count`. `low_must_pass` lists the must-pass criteria
+  that scored 25 or 0, so a high average never hides them. It is worked out
+  when the run is read, never stored, and is null while the run has no answers.
+  `score_version` names the formula (ADR 0018). The admin guideline test
+  returns the same object as `result.brand_score`.
 - **No verdict.** There is no verdict, no pass or fail, and no
-  `decision_policy_version` (ADR 0015).
+  `decision_policy_version` (ADR 0015). The brand match score is a number to
+  compare photos by, not a pass or fail (ADR 0018).
 - **Run state.** `status` is `pending_upload`, `queued`, `processing`,
   `succeeded`, `failed` or `cancelled`. `try_count` is the number of tries
   started in the current round, shown as "try N of `max_tries`"; a manual retry

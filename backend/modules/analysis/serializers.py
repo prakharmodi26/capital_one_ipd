@@ -57,6 +57,30 @@ class CriterionAnswerSerializer(serializers.Serializer):
     evidence = serializers.CharField()
 
 
+class LowMustPassSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    name = serializers.CharField()
+    score = serializers.IntegerField()
+
+
+class BrandScoreSerializer(serializers.Serializer):
+    """One number per photo. Weighted average of the criterion scores (ADR 0018)."""
+
+    score_version = serializers.CharField(help_text="Version of the formula, score-1.")
+    score = serializers.IntegerField(
+        allow_null=True,
+        help_text="0 to 100. High weight counts 3, medium 2, low 1. Null when no criterion "
+        "got a number.",
+    )
+    scored_count = serializers.IntegerField(help_text="Criteria that got 100, 75, 50, 25 or 0.")
+    not_scored_count = serializers.IntegerField(
+        help_text="Criteria answered cannot_assess or not_applicable, left out of the score."
+    )
+    low_must_pass = LowMustPassSerializer(
+        many=True, help_text="Must-pass criteria that scored 25 or 0, in card order."
+    )
+
+
 class MoodAnswerSerializer(serializers.Serializer):
     id = serializers.CharField()
     positive_word = serializers.CharField()
@@ -152,6 +176,11 @@ class AnalysisRunSerializer(RunStateSerializer):
     )
     provenance = RunProvenanceSerializer()
     result = RunResultSerializer(allow_null=True)
+    brand_score = BrandScoreSerializer(
+        allow_null=True,
+        help_text="Weighted brand match score worked out from `result.answers` when read. "
+        "Null until the run has answers. Not a pass or fail (ADR 0018).",
+    )
     measurements = serializers.JSONField(
         allow_null=True,
         help_text="Pixel measurements. Always null until the measurement work lands "

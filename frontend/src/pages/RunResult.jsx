@@ -1,4 +1,5 @@
 import { formatDate } from "../analysisStatus";
+import { BrandScore } from "./BrandScore";
 
 const ANSWER_LABELS = { cannot_assess: "Can't assess", not_applicable: "N/A" };
 
@@ -15,6 +16,8 @@ export function RunResult({ run }) {
         Suggestion only. Each criterion is scored on its own, where 100 matches the guideline. Confidence is how sure the model was and is not
         calibrated yet.
       </p>
+
+      <BrandScore score={run.brand_score} />
 
       <div className="panel" aria-label="Photo summary">
         <div className="panel-header">
