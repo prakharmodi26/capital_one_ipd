@@ -26,7 +26,7 @@ describe("the result's file facts", () => {
 });
 
 describe("the brand match score", () => {
-  const score = { score_version: "score-1", score: 82, scored_count: 22, not_scored_count: 2, low_must_pass: [] };
+  const score = { score_version: "score-2", score: 82, uncapped_score: 82, capped: false, cap: null, scored_count: 22, not_scored_count: 2, must_pass_misses: [] };
   const renderScore = (brandScore) => render(<RunResult run={{ result: makeResult(), provenance, brand_score: brandScore }} />);
 
   beforeEach(() => window.localStorage.clear());
@@ -38,10 +38,13 @@ describe("the brand match score", () => {
     expect(screen.getByText(/22 criteria scored, 2 could not be scored/)).toBeInTheDocument();
   });
 
-  it("lists must-pass criteria that scored low even when the score is high", () => {
-    renderScore({ ...score, low_must_pass: [{ id: "light", name: "Bright lighting", score: 25 }] });
+  it("lists must-pass criteria below 100 and says the score was capped", () => {
+    const low = [{ id: "light", name: "Bright lighting", score: 0 }];
+    renderScore({ ...score, score: 40, uncapped_score: 90, capped: true, cap: 40, must_pass_misses: low });
 
-    expect(screen.getByText(/Bright lighting \(25\)/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Brand match 40%" })).toBeInTheDocument();
+    expect(screen.getByText(/Bright lighting \(0\)/)).toBeInTheDocument();
+    expect(screen.getByText(/capped at 40% because of this \(90% without the cap\)/)).toBeInTheDocument();
   });
 
   it("shows nothing when there is no score yet", () => {

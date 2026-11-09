@@ -435,9 +435,9 @@ until the run succeeded.
       }
     },
     "brand_score": {
-      "score_version": "score-1", "score": 82, "scored_count": 22,
-      "not_scored_count": 2,
-      "low_must_pass": [{"id": "bright_readable_lighting", "name": "Bright, readable lighting", "score": 25}]
+      "score_version": "score-2", "score": 40, "uncapped_score": 82,
+      "capped": true, "cap": 40, "scored_count": 22, "not_scored_count": 2,
+      "must_pass_misses": [{"id": "bright_readable_lighting", "name": "Bright, readable lighting", "score": 25}]
     },
     "measurements": null,
     "version": 1
@@ -469,8 +469,12 @@ until the run succeeded.
 - **Brand match score.** `brand_score` is the weighted average of the numeric
   scores, where a high-weight criterion counts 3, medium 2 and low 1.
   `cannot_assess` and `not_applicable` are left out, not counted as 0, and
-  counted in `not_scored_count`. `low_must_pass` lists the must-pass criteria
-  that scored 25 or 0, so a high average never hides them. It is worked out
+  counted in `not_scored_count`. A must-pass criterion is meant to be met
+  fully, so `must_pass_misses` lists every must-pass criterion below 100 and the
+  worst one caps `score`: 80 for 75, 60 for 50, 40 for 25 or 0 (`cap`, null when
+  none missed). A photo that breaks a strict rule never shows a high match.
+  `uncapped_score` is the average before the cap and `capped` says whether the
+  cap lowered it. It is worked out
   when the run is read, never stored, and is null while the run has no answers.
   `score_version` names the formula (ADR 0018). The admin guideline test
   returns the same object as `result.brand_score`.

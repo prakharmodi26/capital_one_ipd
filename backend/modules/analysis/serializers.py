@@ -57,7 +57,7 @@ class CriterionAnswerSerializer(serializers.Serializer):
     evidence = serializers.CharField()
 
 
-class LowMustPassSerializer(serializers.Serializer):
+class MustPassMissSerializer(serializers.Serializer):
     id = serializers.CharField()
     name = serializers.CharField()
     score = serializers.IntegerField()
@@ -66,18 +66,29 @@ class LowMustPassSerializer(serializers.Serializer):
 class BrandScoreSerializer(serializers.Serializer):
     """One number per photo. Weighted average of the criterion scores (ADR 0018)."""
 
-    score_version = serializers.CharField(help_text="Version of the formula, score-1.")
+    score_version = serializers.CharField(help_text="Version of the formula, score-2.")
     score = serializers.IntegerField(
         allow_null=True,
-        help_text="0 to 100. High weight counts 3, medium 2, low 1. Null when no criterion "
-        "got a number.",
+        help_text="0 to 100. High weight counts 3, medium 2, low 1. Capped when a must-pass "
+        "criterion scored below 100 (see `cap`). Null when no criterion got a number.",
+    )
+    uncapped_score = serializers.IntegerField(
+        allow_null=True, help_text="The weighted average before the must-pass cap."
+    )
+    capped = serializers.BooleanField(
+        help_text="True when a must-pass criterion below 100 lowered the score to the cap."
+    )
+    cap = serializers.IntegerField(
+        allow_null=True,
+        help_text="Highest score allowed: 80 when the worst must-pass criterion scored 75, "
+        "60 for 50, 40 for 25 or 0. Null when every must-pass criterion scored 100.",
     )
     scored_count = serializers.IntegerField(help_text="Criteria that got 100, 75, 50, 25 or 0.")
     not_scored_count = serializers.IntegerField(
         help_text="Criteria answered cannot_assess or not_applicable, left out of the score."
     )
-    low_must_pass = LowMustPassSerializer(
-        many=True, help_text="Must-pass criteria that scored 25 or 0, in card order."
+    must_pass_misses = MustPassMissSerializer(
+        many=True, help_text="Must-pass criteria that scored below 100, in card order."
     )
 
 

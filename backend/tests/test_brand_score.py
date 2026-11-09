@@ -30,16 +30,47 @@ def test_cannot_assess_and_not_applicable_are_left_out_not_counted_as_zero():
     assert (result["scored_count"], result["not_scored_count"]) == (1, 2)
 
 
-def test_low_must_pass_criteria_are_listed_even_when_the_average_is_high():
-    answers = [answer(f"ok{i}", "high", 100) for i in range(5)]
-    answers += [answer("light", "high", 25, must_pass=True), answer("soft", "low", 0)]
+def test_a_broken_must_pass_caps_the_score_at_40_even_when_the_average_is_high():
+    answers = [answer(f"ok{i}", "high", 100) for i in range(9)]
+    answers += [answer("light", "high", 0, must_pass=True)]
     result = brand_score(answers)
-    assert result["score"] > 80
-    assert result["low_must_pass"] == [{"id": "light", "name": "Light", "score": 25}]
+    assert result["uncapped_score"] == 90
+    assert (result["score"], result["capped"], result["cap"]) == (40, True, 40)
+    assert result["must_pass_misses"] == [{"id": "light", "name": "Light", "score": 0}]
 
 
-def test_a_must_pass_at_50_is_not_listed():
-    assert brand_score([answer("light", "high", 50, must_pass=True)])["low_must_pass"] == []
+@pytest.mark.parametrize("must_pass_score,cap", [(75, 80), (50, 60), (25, 40), (0, 40)])
+def test_any_must_pass_below_100_caps_the_score_and_lower_means_a_lower_cap(must_pass_score, cap):
+    answers = [answer(f"ok{i}", "high", 100) for i in range(19)]
+    answers += [answer("light", "high", must_pass_score, must_pass=True)]
+    result = brand_score(answers)
+    assert result["uncapped_score"] > cap
+    assert (result["score"], result["cap"], result["capped"]) == (cap, cap, True)
+
+
+def test_the_worst_must_pass_sets_the_cap():
+    answers = [answer(f"ok{i}", "high", 100) for i in range(9)]
+    answers += [
+        answer("light", "high", 75, must_pass=True),
+        answer("art", "high", 50, must_pass=True),
+    ]
+    result = brand_score(answers)
+    assert result["cap"] == 60
+    assert [m["id"] for m in result["must_pass_misses"]] == ["light", "art"]
+
+
+def test_the_cap_never_raises_a_score_that_is_already_lower():
+    answers = [answer("light", "high", 0, must_pass=True), answer("focus", "high", 25)]
+    result = brand_score(answers)
+    assert (result["score"], result["uncapped_score"], result["capped"]) == (13, 13, False)
+    assert result["cap"] == 40
+
+
+def test_with_every_must_pass_at_100_there_is_no_cap():
+    answers = [answer("light", "high", 100, must_pass=True), answer("b", "low", 25)]
+    result = brand_score(answers)
+    assert result["score"] == result["uncapped_score"] == 81
+    assert (result["capped"], result["cap"], result["must_pass_misses"]) == (False, None, [])
 
 
 def test_no_numbers_gives_a_null_score_and_no_answers_gives_nothing():
@@ -49,7 +80,7 @@ def test_no_numbers_gives_a_null_score_and_no_answers_gives_nothing():
 
 
 def test_the_formula_is_versioned():
-    assert brand_score([answer("a", "low", 75)])["score_version"] == "score-1"
+    assert brand_score([answer("a", "low", 75)])["score_version"] == "score-2"
 
 
 # ---------- the API ----------
@@ -64,9 +95,10 @@ def test_a_run_shows_its_brand_score_next_to_the_answers():
     detail = client.get(f"{API}/analysis-runs/{run.pk}").json()["data"]
 
     score = detail["brand_score"]
-    assert 0 < score["score"] < 100
+    assert score["capped"] is True and score["score"] == 40
+    assert score["uncapped_score"] > 40
     assert score["scored_count"] == len(detail["result"]["answers"])
-    assert [c["id"] for c in score["low_must_pass"]] == ["bright_readable_lighting"]
+    assert [c["id"] for c in score["must_pass_misses"]] == ["bright_readable_lighting"]
     # Worked out on read: the stored result is unchanged.
     run.refresh_from_db()
     assert "brand_score" not in run.result

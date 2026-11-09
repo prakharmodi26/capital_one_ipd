@@ -20,7 +20,8 @@ function saveShown(shown) {
 
 /**
  * The weighted brand match score of one photo (ADR 0018). A number to compare photos by,
- * not a pass or fail. Must-pass criteria that scored 25 or 0 are always shown next to it.
+ * not a pass or fail. Must-pass criteria below 100 are always shown next to it and cap the
+ * score (80% for 75, 60% for 50, 40% for 25 or 0). The uncapped average is shown too.
  * Each person can hide it; the choice is remembered in this browser and applies everywhere.
  */
 export function BrandScore({ score }) {
@@ -55,9 +56,10 @@ export function BrandScore({ score }) {
         {score.scored_count} criteria scored{score.not_scored_count > 0 ? `, ${score.not_scored_count} could not be scored` : ""}. Weighted
         average of the criterion scores: high weight counts 3 times, medium 2, low 1.
       </p>
-      {score.low_must_pass.length > 0 && (
+      {score.must_pass_misses.length > 0 && (
         <p className="form-notice">
-          <strong>Must-pass criteria that scored low:</strong> {score.low_must_pass.map((c) => `${c.name} (${c.score})`).join(", ")}
+          <strong>Must-pass criteria below 100:</strong> {score.must_pass_misses.map((c) => `${c.name} (${c.score})`).join(", ")}
+          {score.capped && `. The score is capped at ${score.score}% because of this (${score.uncapped_score}% without the cap).`}
         </p>
       )}
     </div>
