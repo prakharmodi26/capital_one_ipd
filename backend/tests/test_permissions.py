@@ -67,6 +67,7 @@ PERMISSIONS = {
     ("POST", "batches/<uuid:batch_id>/retry-failures"): USER,
     ("POST", "guidelines/answer-cards"): ADMIN,
     ("GET", "guidelines/answer-cards/<uuid:generation_id>"): ADMIN,
+    ("GET", "audit-events"): ADMIN,
 }
 
 HTTP_METHODS = ("get", "post", "put", "patch", "delete")
