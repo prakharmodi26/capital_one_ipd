@@ -11,7 +11,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from modules.accounts.models import AccessRequest, User
-from modules.audit.models import AuditEvent
+from modules.audit.services import record_event
 from shared.api.exceptions import Conflict
 
 _DJANGO_USER_KEY = "_auth_user_id"
@@ -28,8 +28,17 @@ def sign_in(request, user):
     login(request, user)
 
 
-def create_user(*, email, username, password, role):
-    return User.objects.create_user(email=email, username=username, password=password, role=role)
+@transaction.atomic
+def create_user(*, email, username, password, role, actor=None):
+    user = User.objects.create_user(email=email, username=username, password=password, role=role)
+    record_event(
+        actor=actor,
+        action="user.created",
+        target_type="user",
+        target_id=user.pk,
+        after={"role": user.role, "status": user.status},
+    )
+    return user
 
 
 def update_profile(user, *, name=None, team=None, preferences=None):
@@ -45,9 +54,10 @@ def update_profile(user, *, name=None, team=None, preferences=None):
 
 
 @transaction.atomic
-def update_user(user_id, *, role=None, status=None):
+def update_user(user_id, *, role=None, status=None, actor=None):
     """Change a user's role and/or status. Deactivating ends all their sessions."""
     user = User.objects.select_for_update().get(pk=user_id)
+    before = {"role": user.role, "status": user.status}
 
     removes_admin = (
         user.role == User.Role.ADMIN
@@ -68,16 +78,33 @@ def update_user(user_id, *, role=None, status=None):
         user.deactivated_at = None
 
     user.save(update_fields=["role", "status", "deactivated_at"])
+    after = {"role": user.role, "status": user.status}
+    if after != before:
+        record_event(
+            actor=actor,
+            action="user.updated",
+            target_type="user",
+            target_id=user.pk,
+            before=before,
+            after=after,
+        )
     return user
 
 
 @transaction.atomic
-def reset_password(user_id, *, password):
+def reset_password(user_id, *, password, actor=None):
     """Set a new password chosen by the admin and sign the user out everywhere."""
     user = User.objects.select_for_update().get(pk=user_id)
     user.set_password(password)
     user.save(update_fields=["password"])
     end_sessions(user)
+    record_event(
+        actor=actor,
+        action="user.password_reset",
+        target_type="user",
+        target_id=user.pk,
+        after={"sessions_revoked": True},
+    )
     return user
 
 
@@ -139,6 +166,13 @@ def approve_access_request(request_id, *, admin):
     user.save()
 
     _decide(access, AccessRequest.Status.APPROVED, admin)
+    record_event(
+        actor=admin,
+        action="user.created",
+        target_type="user",
+        target_id=user.pk,
+        after={"role": user.role, "status": user.status, "source": "approved_request"},
+    )
     return user
 
 
@@ -163,6 +197,13 @@ def _decide(access, status, admin):
     access.decided_by = admin
     access.password_hash = ""  # we don't need it anymore, so don't keep it around
     access.save(update_fields=["status", "decided_at", "decided_by", "password_hash"])
+    record_event(
+        actor=admin,
+        action=f"access_request.{status}",
+        target_type="access_request",
+        target_id=access.pk,
+        after={"status": status},
+    )
 
 
 # Serializes concurrent bootstrap runs so two of them cannot both create an admin.
@@ -181,7 +222,7 @@ def bootstrap_first_admin(*, email, username, password):
             email=email, username=username, password=password, role=User.Role.ADMIN
         )
         # No actor: the account is created by the deployment, not by a signed-in user.
-        AuditEvent.objects.create(
+        record_event(
             actor=None,
             action="user.bootstrap_admin",
             target_type="user",

@@ -160,6 +160,11 @@ Sign-in safeguards:
   `LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_IP` and
   `LOGIN_FAILURE_WINDOW_SECONDS`. If Redis is unreachable the limiter allows
   the attempt and logs a warning.
+- Each accepted sign-in attempt is appended to the administrative audit log:
+  success, generic invalid-credentials failure, or rate-limited rejection.
+  Sign-out and account creation, role/status changes, and password resets are
+  also audited. Failure events do not include the submitted email, password,
+  or client IP. Request correlation IDs are recorded when available.
 
 Permissions are enforced in the API on every route. A missing or expired session
 returns 401 `UNAUTHENTICATED`; a signed-in user calling an admin-only route gets

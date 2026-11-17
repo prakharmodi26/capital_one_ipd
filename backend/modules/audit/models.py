@@ -7,8 +7,26 @@ from django.utils import timezone
 from shared.models import AppendOnlyModel
 
 
+class AuditEventQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValueError("AuditEvent is append-only")
+
+    def delete(self):
+        raise ValueError("AuditEvent is append-only")
+
+    def bulk_create(self, objs, **kwargs):
+        if kwargs.get("update_conflicts"):
+            raise ValueError("AuditEvent is append-only")
+        return super().bulk_create(objs, **kwargs)
+
+
+AuditEventManager = models.Manager.from_queryset(AuditEventQuerySet)
+
+
 class AuditEvent(AppendOnlyModel):
     """Administrative and security event. Metadata must be safe: no secrets or payloads."""
+
+    objects = AuditEventManager()
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     actor = models.ForeignKey(

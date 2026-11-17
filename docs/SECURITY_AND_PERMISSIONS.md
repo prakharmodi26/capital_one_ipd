@@ -132,7 +132,9 @@ payloads, exports, or audit-event metadata.
 
 Audit at least:
 
-- Sign-in success/failure categories and sign-out.
+- Sign-in success, generic invalid-credentials failure, and rate-limited
+  rejection categories, plus sign-out. Failed sign-in metadata must not contain
+  the submitted email, password, or client IP.
 - User creation, role/status change, and password reset.
 - Guideline creation, activation, and rollback.
 - Review transitions and concurrency conflicts (once review exists).
