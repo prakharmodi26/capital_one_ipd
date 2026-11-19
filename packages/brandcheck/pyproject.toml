@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "brandcheck"
-version = "0.1.0"
+version = "0.2.0"
 description = "Score brand photos against a photography guideline with a vision model"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,13 +15,31 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+anthropic = ["anthropic>=0.40"]
+mcp = ["mcp>=1.23"]
 test = ["pytest>=8"]
 
 [project.scripts]
 brandcheck = "brandcheck.cli:main"
+brandcheck-mcp = "brandcheck.mcp_server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/brandcheck"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["brandcheck", "conftest"]
+
+[tool.ruff.lint.per-file-ignores]
+# Kept as close as possible to the backend copies.
+"src/brandcheck/cards.py" = ["E501"]
+"src/brandcheck/compiler.py" = ["E501"]

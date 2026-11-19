@@ -1,0 +1,69 @@
+name: brandcheck package
+
+on:
+  push:
+    paths:
+      - "packages/brandcheck/**"
+      - ".github/workflows/brandcheck.yml"
+  pull_request:
+    paths:
+      - "packages/brandcheck/**"
+      - ".github/workflows/brandcheck.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/brandcheck
+    shell: bash
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff check src tests
+      - run: uvx ruff format --check src tests
+
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python ${{ matrix.python }}
+      - run: uv pip install -e ".[test,mcp,anthropic]"
+      - run: uv run --no-sync pytest -q
+
+  oldest-dependencies:
+    name: Test with the oldest allowed dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python 3.10
+      - run: uv pip install --resolution lowest-direct "jsonschema==4.23.0" "openai==2.0.0" "pillow==11.0.0" pytest -e .
+      - run: uv run --no-sync pytest -q
+
+  wheel:
+    name: Build and test the installed wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - name: Install the wheel in a clean environment, outside the repo
+        run: |
+          uv venv /tmp/clean --python 3.12
+          VIRTUAL_ENV=/tmp/clean uv pip install dist/*.whl pytest
+          /tmp/clean/bin/brandcheck --version
+          /tmp/clean/bin/python -m pytest -q -p no:cacheprovider tests

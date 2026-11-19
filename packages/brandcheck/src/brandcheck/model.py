@@ -61,9 +61,7 @@ class VisionModel(Protocol):
 class OpenAICompatibleModel:
     """A vision model behind an OpenAI-compatible API (the team's Qwen3-VL server, for one)."""
 
-    def __init__(
-        self, *, base_url: str, api_key: str, model: str, timeout: float = 120.0
-    ) -> None:
+    def __init__(self, *, base_url: str, api_key: str, model: str, timeout: float = 120.0) -> None:
         self.base_url = base_url
         self.api_key = api_key
         self.model = model

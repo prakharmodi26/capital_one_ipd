@@ -38,7 +38,9 @@ def test_no_logprobs_means_no_confidence(card, photo_bytes):
 
 
 def test_cannot_assess_is_not_scored(card, photo_bytes):
-    result = check_photo(photo_bytes, card, FakeModel(scores={"aerial_photo_orientation": "not_applicable"}))
+    result = check_photo(
+        photo_bytes, card, FakeModel(scores={"aerial_photo_orientation": "not_applicable"})
+    )
     answer = next(a for a in result["answers"] if a["id"] == "aerial_photo_orientation")
     assert answer["score"] is None
     assert result["brand_score"]["not_scored_count"] == 1
