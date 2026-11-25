@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { RedirectIfAuthenticated, RequireAuth, RequireRole } from "./auth/guards";
 import { AppShell } from "./layout/AppShell";
@@ -6,7 +6,6 @@ import { NAV_ITEMS } from "./navigation";
 import { AnalyzePage } from "./pages/AnalyzePage";
 import { BatchPage } from "./pages/BatchPage";
 import { BatchesPage } from "./pages/BatchesPage";
-import { GuidelinesPage } from "./pages/GuidelinesPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -19,13 +18,22 @@ import { UsersPage } from "./pages/UsersPage";
 import { useServerStatus } from "./server/context";
 import { ServerBanner } from "./server/ServerStatus";
 
+const GuidelinesPage = lazy(async () => {
+  const { GuidelinesPage } = await import("./pages/GuidelinesPage");
+  return { default: GuidelinesPage };
+});
+
 // Which component renders each nav path.
 const PAGES = {
   "/": <OverviewPage />,
   "/analyze": <AnalyzePage />,
   "/batches": <BatchesPage />,
   "/history": <HistoryPage />,
-  "/guidelines": <GuidelinesPage />,
+  "/guidelines": (
+    <Suspense fallback={<p className="muted">Loading guidelines…</p>}>
+      <GuidelinesPage />
+    </Suspense>
+  ),
   "/settings": <SettingsPage />,
   "/admin/users": <UsersPage />,
   "/admin/access-requests": <AccessRequestsPage />,

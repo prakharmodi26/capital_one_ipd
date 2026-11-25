@@ -1,21 +1,39 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { AppRoutes } from "../App";
 import { cardTiming } from "../answerCard";
 import { AuthProvider } from "../auth/AuthProvider";
 import { GUIDELINE_TEMPLATE } from "../guidelineTemplate";
+import { MANUAL_CARD_VERSION, SCORING_PENDING_MESSAGE } from "../manualCard";
 import { GUIDELINE_V1, guidelineHash, installFakeBackend } from "../test/fakeBackend";
 
 function openGuidelines() {
-  render(
+  return render(
     <MemoryRouter initialEntries={["/guidelines"]}>
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>
     </MemoryRouter>,
   );
+}
+
+// jsdom does not lay out contenteditable selection. Drive the actual CodeMirror document.
+function codeView(editor) {
+  return EditorView.findFromDOM(editor.closest(".cm-editor"));
+}
+
+function codeText(editor) {
+  return codeView(editor).state.doc.toString();
+}
+
+function editCode(editor, text, { append = false } = {}) {
+  const view = codeView(editor);
+  act(() => view.dispatch({ changes: {
+    from: append ? view.state.doc.length : 0, to: view.state.doc.length, insert: text,
+  } }));
 }
 
 const history = () => screen.getByRole("list", { name: "Guideline versions" });
@@ -36,6 +54,11 @@ function lastSave(fetchMock) {
 }
 
 const SAVE_DISABLED_STALE = "The guideline changed after the card was generated. Generate a new card before saving or testing.";
+
+// Load the editor bundle before timing interactions with the page.
+beforeAll(async () => {
+  await import("./GuidelinesPage");
+});
 
 // Generation finishes in milliseconds in tests instead of minutes.
 beforeEach(() => {
@@ -75,9 +98,12 @@ describe("as an admin", () => {
     openGuidelines();
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
-    expect(editor).toHaveValue(GUIDELINE_V1.markdown);
+    expect(codeText(editor)).toBe(GUIDELINE_V1.markdown);
+    expect(editor).toHaveAttribute("contenteditable", "true");
+    expect(editor.closest(".cm-editor").querySelector(".cm-lineNumbers")).toHaveTextContent("1");
+    expect(editor.querySelector(".cm-line span")).not.toBeNull();
 
-    await user.type(editor, "Avoid harsh shadows.");
+    editCode(editor, "Avoid harsh shadows.", { append: true });
     expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
     await generateCard(user);
     await user.click(screen.getByRole("button", { name: "Save and use" }));
@@ -85,7 +111,7 @@ describe("as an admin", () => {
     const newest = await within(history()).findByRole("button", { name: /Version 2/ });
     expect(newest).toHaveTextContent("Active");
     expect(within(history()).getByRole("button", { name: /Version 1/ })).not.toHaveTextContent("Active");
-    expect(screen.getByRole("textbox", { name: "Guideline (Markdown)" })).toHaveValue(
+    expect(codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }))).toBe(
       `${GUIDELINE_V1.markdown}Avoid harsh shadows.`,
     );
 
@@ -101,11 +127,12 @@ describe("as an admin", () => {
     openGuidelines();
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
-    expect(editor).toHaveValue("");
+    expect(codeText(editor)).toBe("");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText("No versions saved yet.")).toBeInTheDocument();
 
-    await user.type(editor, "# First rules");
+    editCode(editor, "# First rules");
+    await user.click(screen.getByRole("button", { name: "Generate from guideline" }));
     expect(screen.getByText("Generate an answer card before saving or testing.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
     await generateCard(user);
@@ -114,19 +141,18 @@ describe("as an admin", () => {
     const first = await within(history()).findByRole("button", { name: /Version 1/ });
     expect(first).toHaveTextContent("Active");
     expect(screen.getByText("Started from version 1")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Guideline (Markdown)" })).toHaveValue("# First rules");
+    expect(codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }))).toBe("# First rules");
   });
 
   it("does not allow saving when nothing changed or the guideline is empty", async () => {
     installFakeBackend({ signedInAs: "admin" });
-    const user = userEvent.setup();
     openGuidelines();
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
     const save = screen.getByRole("button", { name: "Save and use" });
     expect(save).toBeDisabled();
 
-    await user.clear(editor);
+    editCode(editor, "");
     expect(save).toBeDisabled();
   });
 
@@ -136,10 +162,10 @@ describe("as an admin", () => {
     openGuidelines();
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
-    await user.type(editor, "temporary words");
+    editCode(editor, "temporary words", { append: true });
     await user.click(screen.getByRole("button", { name: "Discard changes" }));
 
-    expect(editor).toHaveValue(GUIDELINE_V1.markdown);
+    expect(codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }))).toBe(GUIDELINE_V1.markdown);
   });
 
   it("keeps the edits and explains when someone saved a newer version first", async () => {
@@ -150,12 +176,12 @@ describe("as an admin", () => {
     openGuidelines();
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
-    await user.type(editor, "My change.");
+    editCode(editor, "My change.", { append: true });
     await generateCard(user);
     await user.click(screen.getByRole("button", { name: "Save and use" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Someone saved a newer version");
-    expect(editor).toHaveValue(`${GUIDELINE_V1.markdown}My change.`);
+    expect(codeText(editor)).toBe(`${GUIDELINE_V1.markdown}My change.`);
   });
 
   const v2 = { ...GUIDELINE_V1, id: "guideline-2", sequence: 2, markdown: "# Second", is_active: true };
@@ -171,7 +197,7 @@ describe("as an admin", () => {
 
     await waitFor(() => expect(within(history()).getByRole("button", { name: /Version 1/ })).toHaveTextContent("Active"));
     expect(within(history()).getByRole("button", { name: /Version 2/ })).not.toHaveTextContent("Active");
-    expect(screen.getByRole("textbox", { name: "Guideline (Markdown)" })).toHaveValue(GUIDELINE_V1.markdown);
+    expect(codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }))).toBe(GUIDELINE_V1.markdown);
     expect(screen.queryByRole("button", { name: "Roll back to this version" })).not.toBeInTheDocument();
 
     // The newer version is still there and can be made active again.
@@ -186,7 +212,7 @@ describe("as an admin", () => {
     openGuidelines();
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
-    await user.type(editor, " My edit.");
+    editCode(editor, " My edit.", { append: true });
     await user.click(within(history()).getByRole("button", { name: /Version 1/ }));
     await user.click(screen.getByRole("button", { name: "Roll back to this version" }));
 
@@ -196,12 +222,12 @@ describe("as an admin", () => {
 
     await user.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Guideline (Markdown)" })).toHaveValue("# Second My edit.");
+    expect(codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }))).toBe("# Second My edit.");
 
     await user.click(screen.getByRole("button", { name: "Roll back to this version" }));
     await user.click(screen.getByRole("button", { name: "Discard edits and continue" }));
     await waitFor(() => expect(within(history()).getByRole("button", { name: /Version 1/ })).toHaveTextContent("Active"));
-    expect(screen.getByRole("textbox", { name: "Guideline (Markdown)" })).toHaveValue(GUIDELINE_V1.markdown);
+    expect(codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }))).toBe(GUIDELINE_V1.markdown);
   });
 
   it("explains when the active guideline changed before the rollback", async () => {
@@ -236,7 +262,8 @@ describe("answer card", () => {
     openGuidelines();
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
-    await user.type(editor, "# Rules{enter}Prefer bright, natural light.");
+    editCode(editor, "# Rules\nPrefer bright, natural light.");
+    await user.click(screen.getByRole("button", { name: "Generate from guideline" }));
     expect(screen.getByText("No answer card yet. Generate one before saving.")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Generate answer card" }));
@@ -290,10 +317,10 @@ describe("answer card", () => {
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
     // Line endings and outer whitespace don't count as a change to the text.
-    await user.type(editor, "  ");
+    editCode(editor, "  ", { append: true });
     expect(screen.queryByText(/changed after this card was generated/)).not.toBeInTheDocument();
 
-    await user.type(editor, "Avoid harsh shadows.");
+    editCode(editor, "Avoid harsh shadows.", { append: true });
     expect(screen.getByRole("alert")).toHaveTextContent("The guideline changed after this card was generated");
     expect(screen.getByText(SAVE_DISABLED_STALE)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save and use" })).toBeDisabled();
@@ -452,7 +479,7 @@ describe("answer card", () => {
     await user.click(within(criteria()).getByRole("button", { name: "Confirm remove criterion 3" }));
     expect(test).toBeEnabled();
 
-    await user.type(editor, "Avoid harsh shadows.");
+    editCode(editor, "Avoid harsh shadows.", { append: true });
     expect(test).toBeDisabled();
     expect(screen.getByText(SAVE_DISABLED_STALE)).toBeInTheDocument();
   });
@@ -508,15 +535,20 @@ describe("answer card", () => {
 });
 
 describe("guideline template", () => {
-  it("fills an empty editor straight away and offers writing guidance", async () => {
+  it("inserts the final Markdown template and offers no separate format guide", async () => {
     installFakeBackend({ signedInAs: "admin", guidelineVersions: [] });
     const user = userEvent.setup();
     openGuidelines();
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
-    expect(screen.getByText("How to write a guideline that makes a good answer card")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Insert template" }));
-    expect(editor).toHaveValue(GUIDELINE_TEMPLATE);
+    expect(screen.queryByRole("button", { name: "Format guide" })).not.toBeInTheDocument();
+    expect(codeText(editor)).toBe("");
+    await user.click(screen.getByRole("button", { name: "Start from template" }));
+    expect(codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }))).toBe(GUIDELINE_TEMPLATE);
+    const markdown = codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }));
+    expect(markdown).toContain("# [Brand] photography rules\n\n## Bright, even lighting\nApplies to: every photo");
+    expect(markdown).toContain("## [Rule name]\nApplies to: [which photos this rule judges: every photo, portraits, product shots ...]");
+    expect(markdown).not.toMatch(/About our photography|Not scored|Weight|Must-pass|rule_id/);
     expect(screen.getByRole("status")).toHaveTextContent("Inserted the template");
   });
 
@@ -526,16 +558,146 @@ describe("guideline template", () => {
     openGuidelines();
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
-    await user.click(screen.getByRole("button", { name: "Insert template" }));
+    await user.click(screen.getByRole("button", { name: "Start from template" }));
     expect(screen.getByRole("alertdialog", { name: "Replace guideline text" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Keep my text" }));
-    expect(editor).toHaveValue(GUIDELINE_V1.markdown);
+    expect(codeText(editor)).toBe(GUIDELINE_V1.markdown);
 
-    await user.click(screen.getByRole("button", { name: "Insert template" }));
+    await user.click(screen.getByRole("button", { name: "Start from template" }));
     await user.click(screen.getByRole("button", { name: "Replace with template" }));
-    expect(editor).toHaveValue(GUIDELINE_TEMPLATE);
+    expect(codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }))).toBe(GUIDELINE_TEMPLATE);
     // New text needs a new card.
     expect(screen.getByText(SAVE_DISABLED_STALE)).toBeInTheDocument();
+  });
+});
+
+describe("hand-made answer card", () => {
+  const rule = (number) => within(screen.getByRole("region", { name: `Rule ${number}` }));
+  const add = () => screen.getByRole("button", { name: "Add rule" });
+  const save = () => screen.getByRole("button", { name: "Save and use" });
+  const problems = () => screen.getByRole("alert", { name: "Hand-made card problems" });
+  const fill = (number, label, value) => fireEvent.change(rule(number).getByLabelText(label), { target: { value } });
+  const jsonEditor = () => screen.getByRole("textbox", { name: "Hand-made answer card JSON" });
+
+  it("creates, reorders and saves rules without Markdown, then preserves hidden ids across renames", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "admin", guidelineVersions: [] });
+    const user = userEvent.setup();
+    const page = openGuidelines();
+
+    await user.click(await screen.findByRole("button", { name: "Add rule" }));
+    expect(rule(1).queryByRole("textbox", { name: "ID" })).not.toBeInTheDocument();
+    fill(1, "Rule name", "Natural light");
+    fireEvent.blur(rule(1).getByLabelText("Rule name"));
+    fill(1, "Applies to", "every photo");
+    fill(1, "What to look for", "Do use daylight.\nAvoid harsh light.");
+    expect(rule(1).getByLabelText("What to look for")).toHaveAccessibleDescription(
+      "Describe what a passing photo shows and what makes it fail, one point per line.",
+    );
+
+    await user.click(add());
+    fill(2, "Rule name", "Natural light");
+    fireEvent.blur(rule(2).getByLabelText("Rule name"));
+    fill(2, "Rule name", "Direction of gaze");
+    fill(2, "Applies to", "portraits");
+    fill(2, "What to look for", "Allow a direct or off-camera gaze.");
+    await user.click(rule(2).getByRole("button", { name: "Move rule 2 up" }));
+    await user.click(add());
+    await user.click(rule(3).getByRole("button", { name: "Remove rule 3" }));
+
+    await user.click(screen.getByRole("button", { name: "JSON code" }));
+    const gaze = { name: "Direction of gaze", applies_to: "portraits", look_for: ["Allow a direct or off-camera gaze."] };
+    const light = { name: "Natural light", applies_to: "every photo", look_for: ["Do use daylight.", "Avoid harsh light."] };
+    expect(JSON.parse(codeText(jsonEditor()))).toEqual({ rules: [gaze, light] });
+    await user.click(save());
+    expect(await within(history()).findByRole("button", { name: /Version 1/ })).toHaveTextContent("Active");
+    expect(lastSave(fetchMock)).toEqual({
+      markdown: "", expected_sequence: 0, answer_card: {
+        card_version: MANUAL_CARD_VERSION, fields: [{ id: "natural_light_2", ...gaze }, { id: "natural_light", ...light }],
+      },
+    });
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/answer-cards"))).toBe(false);
+    page.unmount();
+    openGuidelines();
+    expect(await screen.findByText(SCORING_PENDING_MESSAGE)).toBeInTheDocument();
+    expect(rule(1).getByLabelText("Rule name")).toHaveValue("Direction of gaze");
+    expect(rule(2).getByLabelText("What to look for")).toHaveValue("Do use daylight.\nAvoid harsh light.");
+
+    await user.click(screen.getByRole("button", { name: "JSON code" }));
+    const renamed = { ...gaze, name: "Portrait gaze" };
+    editCode(jsonEditor(), JSON.stringify({ rules: [light, renamed] }));
+    await user.click(save());
+    expect(await within(history()).findByRole("button", { name: /Version 2/ })).toHaveTextContent("Active");
+    expect(lastSave(fetchMock).answer_card.fields).toEqual([
+      { id: "natural_light", ...light }, { id: "natural_light_2", ...renamed },
+    ]);
+  });
+
+  it("shows form and code validation and reflects valid JSON edits in the form", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "admin", guidelineVersions: [] });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    await user.click(await screen.findByRole("button", { name: "Add rule" }));
+    await user.click(save());
+    expect(problems()).toHaveTextContent("Rule 1 needs a name");
+
+    await user.click(screen.getByRole("button", { name: "JSON code" }));
+    const editor = jsonEditor();
+    editCode(editor, "{");
+    expect(problems()).toHaveTextContent("Enter valid JSON.");
+    expect(screen.getByRole("button", { name: "Form" })).toBeDisabled();
+    await user.click(save());
+
+    const light = { name: "Daylight", applies_to: "every photo", look_for: ["Use soft light."] };
+    const revise = (rules) => editCode(editor, JSON.stringify({ rules }));
+    revise([{ ...light, id: "hidden" }]);
+    expect(problems()).toHaveTextContent("Rule 1 needs name and applies_to as text");
+    revise([light, { ...light, look_for: [" "] }]);
+    expect(problems()).toHaveTextContent("Rule 2 needs at least one point");
+    await user.click(save());
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+
+    revise([light]);
+    expect(screen.queryByRole("alert", { name: "Hand-made card problems" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Form" }));
+    expect(rule(1).getByLabelText("Rule name")).toHaveValue("Daylight");
+    expect(rule(1).getByLabelText("What to look for")).toHaveValue("Use soft light.");
+  });
+
+  it("builds draft rules locally and reports text it cannot place", async () => {
+    const fetchMock = installFakeBackend({ signedInAs: "admin", guidelineVersions: [] });
+    const user = userEvent.setup();
+    openGuidelines();
+
+    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    editCode(editor, [
+      "# Brand photography rules",
+      "An opening note.",
+      "## Even light",
+      "Applies to: every photo",
+      "- Bright light across the scene.",
+      "- No harsh contrast.",
+      "An extra note inside the rule.",
+      "## Missing applicability",
+      "- This point has no Applies to line.",
+      "## Missing points",
+      "Applies to: product shots",
+      "### Supporting material",
+      "- This bullet belongs to supporting material.",
+    ].join("\n"));
+
+    await user.click(screen.getByRole("button", { name: "Build card from guideline" }));
+    expect(rule(1).getByLabelText("Rule name")).toHaveValue("Even light");
+    expect(rule(1).getByLabelText("Applies to")).toHaveValue("every photo");
+    expect(rule(1).getByLabelText("What to look for")).toHaveValue("Bright light across the scene.\nNo harsh contrast.");
+    expect(screen.queryByRole("region", { name: "Rule 2" })).not.toBeInTheDocument();
+    const report = screen.getByText("Guideline text that could not be placed").closest('[role="status"]');
+    expect(report).toHaveTextContent("An opening note.");
+    expect(report).toHaveTextContent("An extra note inside the rule.");
+    expect(report).toHaveTextContent("This point has no Applies to line.");
+    expect(report).toHaveTextContent("## Missing points");
+    expect(report).toHaveTextContent("This bullet belongs to supporting material.");
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   });
 });
 
@@ -568,11 +730,11 @@ describe("Markdown import and export", () => {
     const user = userEvent.setup();
     openGuidelines();
 
-    const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
+    await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
     const file = new File(["# Imported guideline\n\nUse warm tones.\n"], "new-rules.md", { type: "text/markdown" });
     await user.upload(importInput(), file);
 
-    await waitFor(() => expect(editor).toHaveValue("# Imported guideline\n\nUse warm tones.\n"));
+    await waitFor(() => expect(codeText(screen.getByRole("textbox", { name: "Guideline (Markdown)" }))).toBe("# Imported guideline\n\nUse warm tones.\n"));
     expect(screen.getByRole("status")).toHaveTextContent("Imported new-rules.md");
     expect(within(history()).queryByRole("button", { name: /Version 2/ })).not.toBeInTheDocument();
     // The old card belongs to the old text, so a new card is needed before saving.
@@ -589,7 +751,7 @@ describe("Markdown import and export", () => {
     await user.upload(importInput(), new File(["not text"], "photo.png", { type: "image/png" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose a Markdown file (.md).");
-    expect(editor).toHaveValue(GUIDELINE_V1.markdown);
+    expect(codeText(editor)).toBe(GUIDELINE_V1.markdown);
   });
 
   it("exports exactly what is in the editor", async () => {
@@ -600,7 +762,7 @@ describe("Markdown import and export", () => {
 
     const editor = await screen.findByRole("textbox", { name: "Guideline (Markdown)" });
     await user.click(screen.getByRole("button", { name: "Export .md" }));
-    await user.type(editor, "Draft line.");
+    editCode(editor, "Draft line.", { append: true });
     await user.click(screen.getByRole("button", { name: "Export .md" }));
 
     expect(downloads.map((d) => d.name)).toEqual(["brand-guideline-v1.md", "brand-guideline-draft.md"]);
@@ -625,11 +787,9 @@ describe("Markdown import and export", () => {
 describe("live preview", () => {
   it("updates next to the editor as the admin types", async () => {
     installFakeBackend({ signedInAs: "admin" });
-    const user = userEvent.setup();
     openGuidelines();
     const editor = await screen.findByRole("textbox", { name: /Guideline \(Markdown\)/ });
-    await user.clear(editor);
-    await user.type(editor, "# Hello{Enter}{Enter}- **bold** <b>x</b>");
+    editCode(editor, "# Hello\n\n- **bold** <b>x</b>");
     const preview = screen.getByLabelText("Markdown preview");
     expect(within(preview).getByRole("heading", { name: "Hello" })).toBeInTheDocument();
     expect(preview.querySelector("li b").textContent).toBe("bold");

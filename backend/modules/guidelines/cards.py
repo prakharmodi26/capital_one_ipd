@@ -1,7 +1,4 @@
-"""The answer-card contract: meta-schema, validation and guideline hashing.
-
-A card is compiled once per guideline text. It is saved together with the guideline or not at all.
-"""
+"""Versioned answer-card schemas, validation and guideline hashing."""
 
 from __future__ import annotations
 
@@ -11,6 +8,7 @@ import re
 from jsonschema import Draft202012Validator
 
 CARD_VERSION = "card-meta-2"
+MANUAL_CARD_VERSION = "card-meta-3"
 # Five fixed scores in percent. 100 means the guideline's desired condition, 0 its contrary. Keys of "anchors".
 SCORES = ["100", "75", "50", "25", "0"]
 # What a model may answer for a score5 criterion. The score is the first token of the value, so its probability is
@@ -177,6 +175,42 @@ CARD_SCHEMA = {
 
 _validator = Draft202012Validator(CARD_SCHEMA)
 
+_manual_text = {"type": "string", "pattern": r"\S"}
+_manual_properties = {
+    "id": {**_id, "pattern": _id["pattern"].removesuffix("$") + r"\Z"},
+    "name": _manual_text,
+    "applies_to": _manual_text,
+    "look_for": {
+        "type": "array",
+        "minItems": 1,
+        "items": {**_manual_text, "pattern": r"^[^\r\n]*\S[^\r\n]*\Z"},
+    },
+}
+_manual_validator = Draft202012Validator(
+    {
+        "type": "object",
+        "properties": {
+            "card_version": {"const": MANUAL_CARD_VERSION},
+            "fields": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "properties": _manual_properties,
+                    "required": list(_manual_properties),
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "required": ["card_version", "fields"],
+        "additionalProperties": False,
+    }
+)
+
+
+def is_manual_card(card) -> bool:
+    return isinstance(card, dict) and card.get("card_version") == MANUAL_CARD_VERSION
+
 
 def _normalize_field(f):
     """Current field shape. Old cards used importance and five named levels; applies_to was retired earlier."""
@@ -194,12 +228,8 @@ def _normalize_field(f):
 
 
 def normalize_card(card):
-    """Bring any card (older saved version, precompiled sample, hand-edited JSON) to the current shape.
-
-    The locked photo_summary block is always inserted by code, never supplied by the compiler or the user, and the
-    retired per-field applies_to key is dropped. Returns a new dict; non-dict input is returned unchanged.
-    """
-    if not isinstance(card, dict):
+    """Bring generated cards to the current generated shape, preserving hand-made cards."""
+    if not isinstance(card, dict) or is_manual_card(card):
         return card
     out = {k: v for k, v in card.items() if k not in ("photo_summary", "card_version")}
     out["card_version"] = CARD_VERSION
@@ -237,18 +267,24 @@ def validate_card(card, markdown: str | None = None) -> list[str]:
     """
     if not isinstance(card, dict):
         return ["card is missing or not a JSON object"]
+    manual = is_manual_card(card)
+    validator = _manual_validator if manual else _validator
     problems = [
         f"{'/'.join(map(str, e.absolute_path)) or 'card'}: {e.message[:200]}"
-        for e in sorted(_validator.iter_errors(card), key=lambda e: list(e.absolute_path))
+        for e in sorted(validator.iter_errors(card), key=lambda e: list(e.absolute_path))
     ]
     if problems:
         return problems
-    for kind in ("fields", "mood_axes"):
-        ids = [item["id"] for item in card[kind]]
-        dupes = sorted({i for i in ids if ids.count(i) > 1})
+    for kind in ("fields",) if manual else ("fields", "mood_axes"):
+        seen = set()
+        dupes = set()
+        for item in card[kind]:
+            if item["id"] in seen:
+                dupes.add(item["id"])
+            seen.add(item["id"])
         if dupes:
-            problems.append(f"duplicate ids in {kind}: {', '.join(dupes)}")
-    if markdown is not None and card["guideline_hash"] != guideline_hash(markdown):
+            problems.append(f"duplicate ids in {kind}: {', '.join(sorted(dupes))}")
+    if not manual and markdown is not None and card["guideline_hash"] != guideline_hash(markdown):
         problems.append(
             "card was generated from different guideline text than the one being saved "
             "(guideline_hash mismatch); regenerate the card"

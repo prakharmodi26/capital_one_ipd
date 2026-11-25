@@ -8,13 +8,16 @@ import {
 } from "../api/guidelines";
 import { cardProblems, sameGuidelineText } from "../answerCard";
 import { hasRole, useAuth } from "../auth/context";
+import { rulesFromGuideline } from "../guidelineRules";
 import { GUIDELINE_TEMPLATE } from "../guidelineTemplate";
+import { SCORING_PENDING_MESSAGE, isManualCard, manualCardAsJson, manualRuleDraft, readManualRules, reconcileManualRules, storedManualCard } from "../manualCard";
 import { downloadMarkdown, readMarkdownFile } from "../markdownFile";
 import { ROLES } from "../navigation";
 import { renderMd } from "../renderMd";
 import { AnswerCardSection } from "./AnswerCardSection";
+import { CodeEditor } from "./CodeEditor";
 import { GuidelineTestArea } from "./GuidelineTestArea";
-import { GuidelineWritingHelp } from "./GuidelineWritingHelp";
+import { ManualAnswerCardEditor } from "./ManualAnswerCardEditor";
 
 export function GuidelinesPage() {
   const { user } = useAuth();
@@ -65,7 +68,7 @@ export function GuidelinesPage() {
     <section className="page">
       <header className="page-header">
         <h1>Brand guidelines</h1>
-        <p className="muted">The rules every photo is checked against, and every version saved so far.</p>
+        <p className="muted">Manage photography guidelines, answer cards, and version history.</p>
       </header>
 
       {loadError && (
@@ -107,18 +110,24 @@ export function GuidelinesPage() {
 }
 
 /**
- * Admin editor. Starts from the active version and its answer card, or from an empty draft
- * before the first save; nothing is stored until "Save and use", which saves the guideline
- * and its card together.
+ * Admin editor. "Save and use" activates a new version with the selected answer card.
  */
 function GuidelineEditor({ active, onSaved, onDirtyChange }) {
   const baseMarkdown = active?.markdown ?? "";
   const baseSequence = active?.sequence ?? 0;
   const baseCard = active?.answer_card ?? null;
+  const baseManualCard = isManualCard(baseCard) ? baseCard : null;
+  const initialManualMode = !active || baseManualCard !== null;
+  const [manualMode, setManualMode] = useState(initialManualMode);
+  const [manualDraft, setManualDraft] = useState(() => ({ rows: (baseManualCard?.fields ?? []).map(manualRuleDraft), code: null }));
+  const [showManualProblems, setShowManualProblems] = useState(false);
+  const [unplacedText, setUnplacedText] = useState([]);
+  const [pendingRules, setPendingRules] = useState(null);
   const [draft, setDraft] = useState(baseMarkdown);
+  const [markdownRevision, setMarkdownRevision] = useState(0);
   // {card, source, warnings, original}: `source` is the text the card was generated from and
   // `original` the card before the admin's edits.
-  const savedCard = baseCard ? { card: baseCard, source: baseMarkdown, warnings: [], original: baseCard } : null;
+  const savedCard = baseCard && !baseManualCard ? { card: baseCard, source: baseMarkdown, warnings: [], original: baseCard } : null;
   const [card, setCard] = useState(savedCard);
   const [confirmingTemplate, setConfirmingTemplate] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -129,7 +138,12 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
   const testButton = useRef(null);
   const [testing, setTesting] = useState(false);
 
-  const unchanged = draft === baseMarkdown && (card?.card ?? null) === baseCard;
+  const manual = readManualRules(manualDraft);
+  const manualUnchanged = manual.rules && manualCardAsJson(manual.rules) === manualCardAsJson(baseManualCard?.fields ?? []);
+  const generatedUnchanged = (card?.card ?? null) === (savedCard?.card ?? null);
+  const unchanged = draft === baseMarkdown && manualMode === initialManualMode
+    && (manualMode ? manualUnchanged : generatedUnchanged);
+  const hasUnsavedEdits = !unchanged || !manualUnchanged || !generatedUnchanged;
   const empty = draft.trim() === "";
   const problems = card ? cardProblems(card.card) : [];
   // Saving and testing both need a card that belongs to this exact text and is filled in.
@@ -140,23 +154,31 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
       : problems.length > 0
         ? "Finish the answer card before saving or testing."
         : null;
-  const testCard = blockedBecause === null ? card.card : null;
+  const testCard = !manualMode && blockedBecause === null ? card.card : null;
 
   // Lets the page warn before something replaces the editor's text (e.g. a rollback).
   useEffect(() => {
-    onDirtyChange(!unchanged);
+    onDirtyChange(hasUnsavedEdits);
     return () => onDirtyChange(false);
-  }, [unchanged, onDirtyChange]);
+  }, [hasUnsavedEdits, onDirtyChange]);
 
   async function handleSave() {
+    if (manualMode && manual.problems.length > 0) {
+      setShowManualProblems(true);
+      return;
+    }
     setSaving(true);
     setError(null);
     setSaveProblems([]);
     try {
-      onSaved(await saveGuidelineVersion(draft, baseSequence, card.card));
+      const answerCard = manualMode ? storedManualCard(manualDraft.rows, manual.rules, manualDraft.code !== null) : card.card;
+      onSaved(await saveGuidelineVersion(draft, baseSequence, answerCard));
     } catch (err) {
-      setError(saveErrorMessage(err));
-      if (err instanceof ApiError && err.code === "INVALID_ANSWER_CARD") setSaveProblems(err.fieldErrors.map((f) => f.message));
+      const invalidCard = err instanceof ApiError && err.code === "INVALID_ANSWER_CARD";
+      setError(manualMode && invalidCard
+        ? "The server couldn't save these rules. Check the rule names, applicability, and points."
+        : saveErrorMessage(err));
+      if (!manualMode && invalidCard) setSaveProblems(err.fieldErrors.map((f) => f.message));
       setSaving(false);
     }
   }
@@ -169,23 +191,34 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
     setError(null);
     setNotice(null);
     try {
-      setDraft(await readMarkdownFile(file));
+      replaceMarkdown(await readMarkdownFile(file));
       setNotice(`Imported ${file.name}. Review it, then "Save and use" to make it active.`);
     } catch (err) {
       setError(err.message);
     }
   }
 
+  function replaceMarkdown(markdown) {
+    setDraft(markdown);
+    // Replacing the whole document also resets its undo history.
+    setMarkdownRevision((revision) => revision + 1);
+  }
+
   function insertTemplate() {
     setConfirmingTemplate(false);
-    setDraft(GUIDELINE_TEMPLATE);
+    replaceMarkdown(GUIDELINE_TEMPLATE);
     setError(null);
-    setNotice('Inserted the template. Replace the example rules with your own, then generate the answer card.');
+    setNotice("Inserted the template. Replace the placeholders with your guideline.");
   }
 
   function handleDiscard() {
-    setDraft(baseMarkdown);
+    replaceMarkdown(baseMarkdown);
     setCard(savedCard);
+    setManualMode(initialManualMode);
+    setManualDraft({ rows: (baseManualCard?.fields ?? []).map(manualRuleDraft), code: null });
+    setShowManualProblems(false);
+    setUnplacedText([]);
+    setPendingRules(null);
     setConfirmingTemplate(false);
     setNotice(null);
     setError(null);
@@ -194,8 +227,33 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
   }
 
   function handleExport() {
-    const name = active && unchanged ? `brand-guideline-v${active.sequence}.md` : "brand-guideline-draft.md";
+    const name = active && draft === baseMarkdown ? `brand-guideline-v${active.sequence}.md` : "brand-guideline-draft.md";
     downloadMarkdown(name, draft);
+  }
+
+  function chooseCardMode(nextManualMode) {
+    setManualMode(nextManualMode);
+    setError(null);
+    setSaveProblems([]);
+    setPendingRules(null);
+    setTesting(false);
+  }
+
+  function applyBuiltRules(rules) {
+    setManualDraft({ rows: reconcileManualRules(manualDraft.rows, rules), code: null });
+    setShowManualProblems(false);
+    setPendingRules(null);
+  }
+
+  function buildFromGuideline() {
+    const { rules, unplaced } = rulesFromGuideline(draft);
+    setUnplacedText(unplaced);
+    if (rules.length === 0) return;
+    if (manualDraft.rows.length || (manualDraft.code !== null && (manual.rules?.length || !manual.rules))) {
+      setPendingRules(rules);
+    } else {
+      applyBuiltRules(rules);
+    }
   }
 
   return (
@@ -205,14 +263,12 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
         <span className="muted small">{active ? `Started from version ${active.sequence}` : "No version saved yet"}</span>
       </div>
 
-      <GuidelineWritingHelp />
-
       <div className="panel-tools">
-        <button type="button" className="button button-ghost" disabled={confirmingTemplate}
+        <button type="button" className="button button-ghost" disabled={saving || confirmingTemplate}
           onClick={draft.trim() ? () => setConfirmingTemplate(true) : insertTemplate}>
-          Insert template
+          Start from template
         </button>
-        <button type="button" className="button button-ghost" onClick={() => fileInput.current.click()}>
+        <button type="button" className="button button-ghost" disabled={saving} onClick={() => fileInput.current.click()}>
           Import .md
         </button>
         <button type="button" className="button button-ghost" onClick={handleExport}>
@@ -243,17 +299,10 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
       )}
 
       <div className="editor-split">
-        <label className="field">
+        <div className="field">
           <span>Guideline (Markdown)</span>
-          <textarea
-            className="markdown-editor"
-            name="guideline-markdown"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            spellCheck="false"
-            rows={16}
-          />
-        </label>
+          <CodeEditor key={markdownRevision} label="Guideline (Markdown)" language="markdown" value={draft} onChange={setDraft} readOnly={saving} />
+        </div>
         <div className="field">
           <span>Preview</span>
           {draft.trim() ? (
@@ -271,9 +320,32 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
           {notice}
         </p>
       )}
-      <AnswerCardSection markdown={draft} value={card} onChange={setCard} />
+      <div className="card-mode panel-header">
+        <h3>Answer card</h3>
+        <div className="editor-toggle" role="group" aria-label="Answer card source">
+          <button type="button" className="button button-ghost" aria-pressed={manualMode} disabled={saving}
+            onClick={() => chooseCardMode(true)}>Build by hand</button>
+          <button type="button" className="button button-ghost" aria-pressed={!manualMode} disabled={saving}
+            onClick={() => chooseCardMode(false)}>Generate from guideline</button>
+        </div>
+      </div>
+      {manualMode && (
+        <ManualAnswerCardEditor draft={manualDraft} onChange={setManualDraft} rules={manual.rules}
+          problems={manual.problems} showProblems={showManualProblems} saving={saving}
+          build={{
+            disabled: empty || pendingRules !== null,
+            confirming: pendingRules !== null,
+            unplaced: unplacedText,
+            onBuild: buildFromGuideline,
+            onCancel: () => setPendingRules(null),
+            onConfirm: () => applyBuiltRules(pendingRules),
+          }} />
+      )}
+      <div hidden={manualMode} className="generated-card">
+        <AnswerCardSection markdown={draft} value={card} onChange={setCard} />
+      </div>
 
-      {card && problems.length > 0 && (
+      {!manualMode && card && problems.length > 0 && (
         <div className="form-error" role="note" aria-label="Unfinished answer card">
           <p>Finish the answer card before saving:</p>
           <ul className="problem-list">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -288,17 +360,21 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
 
       <div className="panel-actions">
         <span className="muted small">
-          {blockedBecause ?? (unchanged ? "No changes yet." : "Unsaved changes. They are lost if you leave this page.")}
+          {(manualMode ? null : blockedBecause) ?? (unchanged ? "No changes yet." : "Unsaved changes. They are lost if you leave this page.")}
         </span>
-        <button type="button" ref={testButton} className="button button-ghost" disabled={empty || saving || !testCard}
-          aria-expanded={testing} onClick={() => setTesting(true)}>Test guideline</button>
-        <button type="button" className="button button-ghost" disabled={unchanged || saving} onClick={handleDiscard}>
+        {!manualMode && (
+          <button type="button" ref={testButton} className="button button-ghost" disabled={empty || saving || !testCard}
+            aria-expanded={testing} onClick={() => setTesting(true)}>Test guideline</button>
+        )}
+        <button type="button" className="button button-ghost" disabled={!hasUnsavedEdits || saving} onClick={handleDiscard}>
           Discard changes
         </button>
-        <button type="button" className="button button-primary" disabled={unchanged || empty || saving || blockedBecause !== null} onClick={handleSave}>
+        <button type="button" className="button button-primary"
+          disabled={unchanged || saving || (!manualMode && (empty || blockedBecause !== null))} onClick={handleSave}>
           {saving ? "Saving…" : "Save and use"}
         </button>
       </div>
+      {manualMode && <p className="form-notice">{SCORING_PENDING_MESSAGE}</p>}
       {testing && <GuidelineTestArea markdown={draft} card={testCard} onClose={() => {
         setTesting(false);
         testButton.current?.focus();
@@ -312,6 +388,7 @@ function GuidelineViewer({ title, version, activation = null }) {
   const [error, setError] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const isRollback = activation && version.sequence < activation.active.sequence;
+  const manual = isManualCard(version.answer_card);
 
   async function handleActivate() {
     setConfirming(false);
@@ -334,13 +411,13 @@ function GuidelineViewer({ title, version, activation = null }) {
         </span>
       </div>
       <div className="panel-tools">
-        <button
+        {version.markdown.trim() && <button
           type="button"
           className="button button-ghost"
           onClick={() => downloadMarkdown(`brand-guideline-v${version.sequence}.md`, version.markdown)}
         >
           Export .md
-        </button>
+        </button>}
         {activation && (
           <button
             type="button"
@@ -373,7 +450,21 @@ function GuidelineViewer({ title, version, activation = null }) {
           {error}
         </p>
       )}
-      <pre className="markdown-view">{version.markdown}</pre>
+      {version.markdown.trim() && <pre className="markdown-view">{version.markdown}</pre>}
+      {manual && (
+        <>
+          <h3>Hand-made answer card</h3>
+          <p className="form-notice">{SCORING_PENDING_MESSAGE}</p>
+          <ul className="manual-card-summary">
+            {version.answer_card.fields.map((field) => (
+              <li key={field.id}>
+                <strong>{field.name}</strong> <span className="muted small">· {field.applies_to}</span>
+                <ul>{field.look_for.map((line, index) => <li key={index}>{line}</li>)}</ul>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

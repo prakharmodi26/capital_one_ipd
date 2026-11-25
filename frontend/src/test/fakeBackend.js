@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { vi } from "vitest";
+import { isManualCard } from "../manualCard";
 import { createFakeAnalysis } from "./fakeAnalysis";
 
 // Mirrors the Sprint 1 stub accounts and envelopes from backend/HANDOFF.md.
@@ -158,7 +159,7 @@ export function installFakeBackend({
       const { markdown, expected_sequence, answer_card } = JSON.parse(init.body);
       const latest = Math.max(0, ...guidelines.map((g) => g.sequence));
       if (expected_sequence !== latest) return error(409, "GUIDELINE_CONFLICT", "The guideline changed after you opened it.");
-      if (answer_card && answer_card.guideline_hash !== guidelineHash(markdown)) {
+      if (answer_card && !isManualCard(answer_card) && answer_card.guideline_hash !== guidelineHash(markdown)) {
         return error(422, "INVALID_ANSWER_CARD", "The request was invalid.", [
           { field: "answer_card", message: "card was generated from different guideline text than the one being saved (guideline_hash mismatch); regenerate the card" },
         ]);

@@ -10,6 +10,7 @@
     --accent-soft: #eef0ff;
     --danger: #c0262d;
     --danger-soft: #fdecec;
+    --code-string: #14664c;
     --radius: 10px;
     --sidebar-width: 248px;
 
@@ -39,6 +40,7 @@
         --accent-soft: #23234a;
         --danger: #ff7b80;
         --danger-soft: #3a1c20;
+        --code-string: #8dd8b9;
     }
 }
 
@@ -526,27 +528,50 @@ ul {
     font-size: 0.9rem;
 }
 
-.markdown-editor,
+.code-editor,
 .markdown-view {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.9rem;
     line-height: 1.5;
 }
 
-.markdown-editor {
-    width: 100%;
-    min-height: 18rem;
-    resize: vertical;
-    padding: 0.75rem;
+.code-editor {
+    min-width: 0;
+    color-scheme: light dark;
+    font-size: 0.85rem;
+    font-weight: 400;
     border: 1px solid var(--border);
     border-radius: 8px;
+    overflow: hidden;
     background: var(--surface);
-    color: var(--text);
 }
 
-.markdown-editor:focus {
+.code-editor:focus-within {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
+}
+
+.code-editor .cm-scroller {
+    font-family: inherit;
+    line-height: inherit;
+}
+
+.code-editor .cm-gutters {
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    border-right: 1px solid var(--border);
+}
+
+.code-editor .cm-content {
+    padding-block: 0.6rem;
+}
+
+.code-editor .cm-line {
+    padding-inline: 0.65rem;
+}
+
+.code-editor .cm-cursor {
+    border-left-color: var(--text);
 }
 
 .markdown-view {
@@ -1010,51 +1035,21 @@ ul {
     overflow: auto;
 }
 
-.guideline-help {
-    padding: 0.6rem 0.75rem;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--surface-muted);
-}
-
-.guideline-help > summary {
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 0.9rem;
-}
-
-.guideline-help[open] {
-    display: grid;
-    gap: 0.5rem;
-}
-
-.guideline-help p,
-.guideline-help ol {
-    margin: 0;
-}
-
-.guideline-help ol {
-    display: grid;
-    gap: 0.35rem;
-    padding-left: 1.25rem;
-}
-
-.guideline-help code {
-    font-size: 0.85em;
-    overflow-wrap: anywhere;
-}
-
 /* Guideline editor with live preview */
 .editor-split {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
     gap: 1rem;
     align-items: start;
 }
 
+.editor-split > .field {
+    min-width: 0;
+}
+
 .markdown-preview {
-    min-height: 18rem;
-    max-height: 28rem;
+    height: calc(22rem + 2px);
+    font-weight: 400;
     overflow: auto;
     padding: 0.5rem 1rem;
     border: 1px solid var(--border);
@@ -1079,6 +1074,7 @@ ul {
     margin: 0.4rem 0;
 }
 .markdown-preview ul {
+    list-style: disc;
     margin: 0.4rem 0;
     padding-left: 1.3rem;
 }
@@ -1086,6 +1082,92 @@ ul {
     background: var(--surface);
     padding: 0 0.25rem;
     border-radius: 3px;
+}
+
+.card-mode {
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+    align-items: center;
+}
+
+.card-mode h3,
+.manual-card-editor p,
+.manual-card-rule h4 {
+    margin: 0;
+}
+
+.editor-toggle {
+    display: inline-flex;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-muted);
+}
+
+.editor-toggle .button {
+    width: auto;
+    padding: 0.35rem 0.65rem;
+    border-color: transparent;
+    font-size: 0.85rem;
+}
+
+.editor-toggle .button[aria-pressed="true"] {
+    border-color: var(--border);
+    color: var(--accent);
+    background: var(--surface);
+}
+
+.generated-card:not([hidden]),
+.manual-card-editor,
+.manual-card-rules,
+.manual-card-rule {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.manual-card-rules {
+    margin: 0;
+    border: 0;
+    padding: 0;
+}
+
+.manual-card-rule {
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.manual-rule-inputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.65rem;
+    align-items: start;
+}
+
+.manual-rule-actions .button {
+    padding: 0.25rem 0.6rem;
+    width: auto;
+}
+
+.manual-card-summary,
+.manual-card-summary ul {
+    list-style: disc;
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.look-for-input {
+    field-sizing: content;
+    min-height: 5.6rem;
+}
+
+.unplaced-guideline-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 /* Overview dashboard */

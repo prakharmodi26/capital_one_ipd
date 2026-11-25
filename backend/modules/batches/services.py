@@ -32,6 +32,7 @@ from modules.batches.contract import (
 )
 from modules.batches.models import Batch, RejectedBatchItem
 from modules.guidelines.models import ActiveGuideline
+from modules.guidelines.services import require_scoring_supported
 from modules.submissions.models import Submission
 from modules.submissions.services import ensure_derivatives, store_original
 from shared.api.exceptions import Conflict, PayloadTooLarge
@@ -164,6 +165,7 @@ def start_batch(*, batch_id: uuid.UUID, actor, context: str = "") -> Batch:
                 "The active guideline has no answer card. Save it again with a card before "
                 "starting a batch.",
             )
+        require_scoring_supported(version.answer_card)
         AnalysisRun.objects.bulk_create(
             AnalysisRun(submission=photo, guideline_version=version, context=context)
             for photo in photos

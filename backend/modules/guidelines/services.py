@@ -58,12 +58,7 @@ def _activate(version, pointer, actor, action=GuidelineActivation.Action.ACTIVAT
 
 
 def checked_card(answer_card, markdown):
-    """Return the card in its current shape, or raise 422 naming every problem.
-
-    A guideline version is only ever saved with its card. The card must satisfy the
-    meta-schema, keep the locked photo summary, have unique ids, and carry the hash of
-    exactly this Markdown (so it was generated from it).
-    """
+    """Validate the card's schema and, for generated cards, the Markdown hash."""
     if answer_card is None:
         raise InvalidAnswerCard({"answer_card": "Generate an answer card before saving."})
     card = cards.normalize_card(answer_card)
@@ -73,6 +68,11 @@ def checked_card(answer_card, markdown):
     return card
 
 
+def require_scoring_supported(answer_card):
+    if cards.is_manual_card(answer_card):
+        raise Conflict("MANUAL_CARD_SCORING_PENDING", "Scoring with hand-made cards is coming next")
+
+
 @transaction.atomic
 def save_version(*, markdown, expected_sequence, actor, answer_card=None):
     pointer = _locked_active()
@@ -80,7 +80,9 @@ def save_version(*, markdown, expected_sequence, actor, answer_card=None):
     current_sequence = pointer.guideline_version.sequence if pointer else 0
     if expected_sequence != current_sequence:
         raise Conflict("GUIDELINE_CONFLICT", "The guideline changed after you opened it.")
-    if not isinstance(markdown, str) or not markdown.strip():
+    if not isinstance(markdown, str) or (
+        not markdown.strip() and not cards.is_manual_card(answer_card)
+    ):
         raise ValidationError({"markdown": "This field may not be blank."})
     card = checked_card(answer_card, markdown)
     latest_sequence = GuidelineVersion.objects.values_list("sequence", flat=True).first() or 0

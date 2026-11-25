@@ -147,6 +147,16 @@ describe("Analyze image", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
   });
 
+  it("shows a notice when the active card cannot be scored yet", async () => {
+    installFakeBackend({ signedInAs: "user", analysis: { uploadError: { status: 409, code: "MANUAL_CARD_SCORING_PENDING" } } });
+    renderApp("/analyze");
+
+    await uploadPhoto(userEvent.setup());
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Scoring with hand-made cards is coming next");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("blocks a photo over 20 MB before sending it", async () => {
     const fetchMock = installFakeBackend({ signedInAs: "user" });
     const user = userEvent.setup();

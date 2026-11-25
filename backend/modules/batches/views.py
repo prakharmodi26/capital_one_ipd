@@ -142,7 +142,8 @@ class BatchStartView(APIView):
             404: NOT_FOUND,
             409: error_response(
                 "BATCH_NOT_DRAFT, BATCH_EMPTY (no accepted photos), NO_ACTIVE_GUIDELINE, "
-                "or NO_ANSWER_CARD (the active guideline version has no answer card)."
+                "NO_ANSWER_CARD (the active guideline version has no answer card), or "
+                "MANUAL_CARD_SCORING_PENDING (the card is hand-made)."
             ),
         },
     )

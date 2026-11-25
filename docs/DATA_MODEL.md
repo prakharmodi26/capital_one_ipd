@@ -73,9 +73,9 @@ Session entity.
 | --- | --- |
 | `id` | Immutable version identifier. |
 | `sequence` | Human-readable monotonic version number. |
-| `markdown` | Exact portable source. |
+| `markdown` | Exact portable source. May be empty for a hand-made card. |
 | `parsed_definition` | Versioned normalized representation when available. |
-| `answer_card` | The reviewed answer card (versioned JSONB, `AI_INTEGRATION.md`). Required: a version cannot exist without a valid card whose `guideline_hash` equals this version's text hash. |
+| `answer_card` | The reviewed answer card (versioned JSONB, `AI_INTEGRATION.md`). New versions require a valid card. Generated cards also require a `guideline_hash` matching the normalized Markdown. |
 | `answer_card_version` | Meta-schema version of the card. |
 | `content_hash` | Integrity and duplicate-save detection. |
 | `contract_version` | Guideline grammar version. |
