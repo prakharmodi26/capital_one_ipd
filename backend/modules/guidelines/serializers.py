@@ -23,9 +23,9 @@ class GuidelineVersionSerializer(serializers.Serializer):
 
 
 class GuidelineSaveSerializer(serializers.Serializer):
-    markdown = serializers.CharField(trim_whitespace=False)
+    markdown = serializers.CharField(trim_whitespace=False, allow_blank=True, default="")
     expected_sequence = serializers.IntegerField(min_value=0)
-    # The card the admin reviewed (from POST /guidelines/answer-cards, maybe edited).
+    # A hand-made card or the reviewed card from POST /guidelines/answer-cards.
     answer_card = serializers.JSONField(required=False, allow_null=True)
 
 

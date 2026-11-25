@@ -120,6 +120,7 @@ def resolve_card(markdown, answer_card):
     reads the database (reads only, nothing is written).
     """
     if answer_card is not None:
+        guidelines.require_scoring_supported(answer_card)
         card = cards.normalize_card(answer_card)
         problems = cards.validate_card(card, markdown)
         if problems:

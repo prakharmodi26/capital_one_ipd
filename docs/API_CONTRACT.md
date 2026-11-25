@@ -217,12 +217,13 @@ session; writes require an active admin. Responses retain the version fields
 first. `is_active` derives from the singleton pointer, not a mutable flag on
 historical versions.
 
-`POST /guidelines/versions` accepts `markdown` and `expected_sequence` (the
+`POST /guidelines/versions` accepts `answer_card`, `markdown` and `expected_sequence` (the
 active version loaded by the editor). It creates and activates a new version
 in one transaction and returns `201`. A stale sequence returns `409` with
-`GUIDELINE_CONFLICT`, creating neither a version nor an activation. Markdown
-must be nonblank; its exact whitespace is preserved and its UTF-8 bytes are
-SHA-256 hashed. Contract version remains `1`; grammar validation is deferred.
+`GUIDELINE_CONFLICT`, creating neither a version nor an activation. Generated
+cards require nonblank Markdown. Hand-made cards can omit Markdown, which
+defaults to an empty string. The API preserves the supplied whitespace and
+hashes the UTF-8 bytes with SHA-256. Contract version remains `1`.
 New sequences increase beyond all saved versions, including after reactivation.
 
 On a fresh database, the active read returns `404` and the version list is
@@ -256,13 +257,15 @@ card; `model_busy` means every model-call slot stayed taken for the whole wait
 (ADR 0017), so trying again a moment later is fine. A generation is bound to the
 admin who started it and is discarded with the editor session.
 
-`POST /guidelines/versions` additionally requires `answer_card`: the card the
-admin reviewed. The API runs the same validation as generation (meta-schema,
+For generated cards, the API runs the same validation as generation (meta-schema,
 unique ids, the fixed photo summary block) and compares `answer_card.guideline_hash`
 with the hash of `markdown`. A missing card, an invalid card or a hash mismatch
 returns `422` and creates neither a version nor an activation. Version reads
 return `answer_card`; a version stored before the current card format returns it
-converted to the current format.
+converted to the current generated format. Hand-made `card-meta-3` cards are
+validated against their own schema and returned as saved. A live submission,
+batch start, or temporary test that would score a hand-made card returns
+`409 MANUAL_CARD_SCORING_PENDING`.
 
 #### Temporary tests
 

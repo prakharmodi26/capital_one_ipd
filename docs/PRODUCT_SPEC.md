@@ -79,7 +79,7 @@ campaigns, or trigger downstream actions.
 | Term | Meaning |
 | --- | --- |
 | Guideline | Versioned Markdown instructions that define brand expectations. |
-| Answer card | The reviewed list of criteria, mood words and fixed photo summary generated from one guideline version and saved with it. |
+| Answer card | The versioned criteria saved with a guideline version. Admins can build the card by hand or review a card generated from Markdown. |
 | Criterion | One brand quality scored for an image: one entry of the answer card. Earlier drafts called it a characteristic. |
 | Score | A criterion's answer: 100, 75, 50, 25 or 0 percent (100 is the desired condition), or "Can't assess" or "N/A", which are never scores. |
 | Weight | How much a criterion counts: high, medium or low. Replaces the earlier word importance. |
@@ -150,7 +150,10 @@ An admin has all user capabilities and can:
 ## Guideline management
 
 - There is exactly one active guideline version at a time.
-- An admin edits Markdown in the browser or imports a Markdown file.
+- An admin edits or imports Markdown in a syntax-highlighted code editor.
+  **Start from template** inserts the recommended format: one `##` heading
+  per rule, an `Applies to:` line, and bullets describing what to look for.
+  Markdown can use any format when saved.
 - The editor supports exporting Markdown for portability.
 - Unsaved edits and tests are temporary.
 - The admin can test a candidate with an uploaded JPEG or PNG and a temporary
@@ -163,17 +166,21 @@ An admin has all user capabilities and can:
 - Every activation and rollback is audited.
 - Guideline changes never reprocess existing submissions automatically.
 - Every analysis displays the guideline version it used.
-- Every guideline version carries an answer card. An admin generates it from
-  the Markdown (it takes minutes and shows progress), reviews and edits it, and
-  saves it together with the guideline. Saving fails when there is no card, the
-  card is invalid, or it was generated from different guideline text. Editing
-  the text after generating makes the card stale and it must be generated again.
-- The admin can edit each criterion's name, weight, must-pass flag, definition
+- Every newly saved version carries an answer card. An admin can build a card
+  from scratch in a form or edit the same rules as JSON. Each rule has a name,
+  which photos it applies to, and a list of points to look for. The editor
+  derives a unique internal ID from the name when creating a rule and preserves
+  it during renames. Markdown is optional. **Build card from guideline** fills
+  the draft from the recommended format and reports any text it could not place.
+  Photo checks show “Scoring with hand-made cards is coming next” when a
+  hand-made card would be used.
+- The admin can also generate a card from Markdown, review it, and save it with
+  the source text. Editing the text after generating makes the card stale and
+  it must be generated again. Saving requires a valid card and, for generated
+  cards, the matching Markdown.
+- On generated cards, the admin can edit each criterion's name, weight, must-pass flag, definition
   and the five score descriptions, add or remove criteria, and edit the mood
   words. The fixed photo summary cannot be removed or edited.
-- A guideline can state weights, must-pass flags, rule IDs and score
-  descriptions to make the card more predictable; plain prose also works and
-  needs more review.
 - A card is never regenerated silently. A guideline version cannot be used
   without its approved card.
 

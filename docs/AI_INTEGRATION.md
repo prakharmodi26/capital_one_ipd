@@ -156,9 +156,10 @@ endpoint; when log-probabilities are unavailable, probabilities are null.
 
 ## Answer card contract
 
-The card is the stable outer contract between a guideline and every analysis.
-Its meta-schema is versioned (`card-meta-2` in the prototype) and enforced
-with guided JSON at compile time and by validation in code.
+Cards use versioned schemas. `card-meta-2` is the generated card used for
+scoring. It is enforced with guided JSON at compile time and validated in code.
+
+### Generated card (`card-meta-2`)
 
 ```json
 {
@@ -245,6 +246,19 @@ operation that fails with a clear message when the card is missing, breaks the
 meta-schema, or was generated from different guideline text than the text being
 saved. Weight, must pass and score descriptions are the admin's to change;
 `guideline_hash` and the photo summary block are not.
+
+### Hand-made card (`card-meta-3`)
+
+The save API accepts a hand-made card containing `card_version` and an ordered
+`fields` array. Each rule contains exactly `id`, `name`, `applies_to`, and
+`look_for`. IDs match `^[a-z][a-z0-9_]{1,40}$` and are unique within the card.
+Names and applicability must be nonblank. `look_for` is a nonempty list of
+single-line, nonblank points. Saving requires at least one rule. The editor's
+JSON view shows `{"rules": [...]}` with `name`, `applies_to`, and `look_for`.
+The same versioning and rollback apply with or without guideline Markdown.
+
+This version is for authoring only. Live and batch analysis and temporary
+guideline tests return `MANUAL_CARD_SCORING_PENDING` if they would use it.
 
 ## Per-photo analysis calls
 

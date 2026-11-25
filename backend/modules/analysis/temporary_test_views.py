@@ -63,7 +63,8 @@ class TemporaryTestView(APIView):
             200: TestOutput,
             409: error_response(
                 "NO_ANSWER_CARD: no answer card was sent and no saved version has one for "
-                "this text. Generate the answer card first."
+                "this text. Generate the answer card first. MANUAL_CARD_SCORING_PENDING: "
+                "the supplied card is hand-made."
             ),
             503: error_response(
                 "MODEL_BUSY: every model-call slot stayed taken for the whole wait. "

@@ -108,11 +108,7 @@ export function AnswerCardSection({ markdown, value, onChange }) {
 
   return (
     <section className="answer-card" aria-labelledby="answer-card-heading">
-      <div className="panel-header">
-        <h3 id="answer-card-heading">Answer card</h3>
-        {value && <span className="muted small">{value.card.fields.length} criteria</span>}
-      </div>
-      <p className="muted small">
+      <p id="answer-card-heading" className="muted small">
         The questions every photo is scored on, generated from the guideline above. Review and edit them, then save
         them together with the guideline.
       </p>

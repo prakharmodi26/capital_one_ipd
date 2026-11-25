@@ -14,6 +14,7 @@ import {
   statusLabel,
 } from "../analysisStatus";
 import { useAuth } from "../auth/context";
+import { SCORING_PENDING, SCORING_PENDING_MESSAGE } from "../manualCard";
 import { Pagination } from "./Pagination";
 
 const UPLOADS_AT_ONCE = 4;
@@ -79,7 +80,9 @@ export function BatchPage() {
       await load();
       if (doneText) setMessage({ kind: "notice", text: doneText });
     } catch (err) {
-      setMessage({ kind: "error", text: actionErrorMessage(err) });
+      setMessage(err.code === SCORING_PENDING
+        ? { kind: "notice", text: SCORING_PENDING_MESSAGE }
+        : { kind: "error", text: actionErrorMessage(err) });
     } finally {
       setBusy(false);
       setConfirmingCancel(false);

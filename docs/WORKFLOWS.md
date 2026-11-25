@@ -22,10 +22,8 @@ stateDiagram-v2
 
 1. The editor loads the active immutable version, with its answer card, into a
    temporary candidate.
-2. The admin edits or imports Markdown. The editor offers writing guidance and
-   a template in the structured rule layout the generator copies most
-   faithfully (an ID heading, then `Rule:`, `Weight:`, `Must-pass:` and the
-   five score lines). Inserting the template over existing text asks first.
+2. The admin edits or imports Markdown. **Start from template** inserts the
+   recommended format in the code editor. Replacing existing text asks first.
 3. **Generate answer card** compiles the candidate text into a card: one model
    call with guided JSON, validated in code, retried once with the problems as
    feedback (`AI_INTEGRATION.md`). The admin sees progress for the minutes it
@@ -54,6 +52,14 @@ stateDiagram-v2
 Opening a version saved before the card format changed converts the card in
 code: the fixed photo summary is added and old field names are mapped to the
 current ones, without rewriting the stored version.
+
+**Build by hand** starts a blank card unless the active version already has one.
+The admin can add, edit, reorder, and remove rules in the form or edit the same
+rules as JSON. **Build card from guideline** reads each level-two heading,
+`Applies to:` line, and bullet list into a draft rule without a model call. The
+editor reports text it could not place. **Save and use** follows the same version
+and activation steps. Markdown is optional. Photo checks show the scoring notice
+when they would use a hand-made card.
 
 ### Temporary test area
 
