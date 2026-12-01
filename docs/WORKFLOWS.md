@@ -37,7 +37,8 @@ stateDiagram-v2
    writing ordinary analysis, submission, or chat records. Testing is
    unavailable while a rule has a problem.
 6. `Save and use` first shows the editor's problems (a rule without a name, a
-   Meets point or a Misses point); the server validates again and compares the
+   Meets point or a Misses point, or one that shares its name with another
+   rule); the server validates again and compares the
    optimistic version. Markdown may be empty.
 7. One transaction creates the immutable guideline version with its rules,
    deactivates the prior version, activates the new version, and writes an audit

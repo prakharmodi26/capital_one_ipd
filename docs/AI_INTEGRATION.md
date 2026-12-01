@@ -245,7 +245,8 @@ makes rules about protected traits.
 The admin edits the rules as a form (one box per point; rules collapse to a
 summary line when there are more than three) or as JSON without ids, and saves
 guideline and rules in one operation. The editor says which rule lacks a name,
-a Meets point or a Misses point before saving; the server validates again. The
+a Meets point or a Misses point, or shares its name with another rule, before
+saving; the server validates again. The
 guideline Markdown may be empty. Saving creates a new active version.
 
 ## Per-photo analysis calls

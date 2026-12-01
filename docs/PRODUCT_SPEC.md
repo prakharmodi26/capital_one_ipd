@@ -172,7 +172,8 @@ An admin has all user capabilities and can:
   rule is created and keeps it on rename. Markdown is optional. **Build rules
   from guideline** fills the rules from the recommended format by plain code,
   with no model, and lists any text it could not place. The editor says which
-  rule lacks a name, a Meets point or a Misses point.
+  rule lacks a name, a Meets point or a Misses point, or shares its name with
+  another rule (names are compared ignoring case and surrounding spaces).
 - As a secondary path, **draft rules from the guideline with AI** asks the model
   for rules in the same format; the draft fills the same editor for review.
   Rules are never regenerated silently.
