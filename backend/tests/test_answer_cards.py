@@ -1,4 +1,4 @@
-"""Answer-card generation (backlog 9.1): compiler, contract checks and the two endpoints."""
+"""Answer-card drafting by the model (secondary path): compiler, checks and the two endpoints."""
 
 import copy
 import json
@@ -10,14 +10,19 @@ import pytest
 from modules.guidelines import answer_cards, cards, compiler, tasks
 from shared.model_cap import CallOrigin
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
-from tests.card_helpers import adapter_factory
+from tests.card_helpers import SAMPLE_CARD, adapter_factory
 from tests.test_api_basics import login
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MARKDOWN = (FIXTURES / "guideline-v3.md").read_text(encoding="utf-8")
-SAMPLE_CARD = json.loads((FIXTURES / "answer-card-v3.json").read_text(encoding="utf-8"))
-# What the model returns: the card without the parts code adds.
-MODEL_OUTPUT = {k: SAMPLE_CARD[k] for k in ("fields", "mood_axes", "not_compiled")}
+# What the model returns: the rules without ids, applicability as text.
+MODEL_OUTPUT = {
+    "rules": [
+        {k: v for k, v in rule.items() if k != "id"}
+        | {"applies_to": rule["applies_to"] or "Every photo"}
+        for rule in SAMPLE_CARD["rules"]
+    ]
+}
 PATH = "/api/v1/guidelines/answer-cards"
 
 
@@ -38,25 +43,40 @@ class FakeAdapter:
 
 
 def broken_output():
-    """Valid JSON that breaks the card contract: two criteria share an id."""
+    """Valid JSON that breaks the card contract: a rule with no Misses line."""
     output = copy.deepcopy(MODEL_OUTPUT)
-    output["fields"][1]["id"] = output["fields"][0]["id"]
+    output["rules"][1]["misses"] = []
     return output
 
 
 # ---------- compiler ----------
 
 
-def test_compile_adds_code_owned_parts_and_validates():
+def test_compile_adds_ids_and_the_version_and_validates():
     adapter = FakeAdapter()
     result = compiler.compile_card(MARKDOWN, adapter)
-    card = result["card"]
-    assert result["attempts"] == 1
-    assert card["card_version"] == cards.CARD_VERSION
-    assert card["guideline_hash"] == cards.guideline_hash(MARKDOWN)
-    assert card["photo_summary"] == cards.PHOTO_SUMMARY
-    assert cards.validate_card(card, MARKDOWN) == []
-    assert result["quote_warnings"] == []
+    assert result == {"card": SAMPLE_CARD, "attempts": 1}  # every photo is stored as null
+    assert cards.validate_card(result["card"]) == []
+
+
+def test_ids_come_from_the_names_and_stay_unique():
+    output = copy.deepcopy(MODEL_OUTPUT)
+    output["rules"][1]["name"] = output["rules"][0]["name"].replace(",", "")
+    card, problems = compiler.card_from_draft(output)
+    assert problems == []
+    assert [r["id"] for r in card["rules"]] == [
+        "bright_natural_light",
+        "bright_natural_light_2",
+        "no_illustration_on_the_photo",
+    ]
+
+
+def test_a_draft_that_repeats_a_rule_name_is_refused():
+    output = copy.deepcopy(MODEL_OUTPUT)
+    output["rules"][1]["name"] = output["rules"][0]["name"]
+    card, problems = compiler.card_from_draft(output)
+    assert card is None
+    assert problems == [f"rule names must be unique: {output['rules'][0]['name']}"]
 
 
 def test_compile_asks_for_a_long_answer_with_the_compile_timeout(settings):
@@ -67,7 +87,7 @@ def test_compile_asks_for_a_long_answer_with_the_compile_timeout(settings):
     assert call["name"] == "answer_card"
     assert call["max_tokens"] == compiler.MAX_OUTPUT_TOKENS
     assert call["timeout"] == 321
-    assert call["schema"] == cards.COMPILE_SCHEMA
+    assert call["schema"] == compiler.DRAFT_SCHEMA
     assert call["messages"][0] == {"role": "system", "content": compiler.SYSTEM}
     assert "<<<" in call["messages"][1]["content"]
 
@@ -77,8 +97,8 @@ def test_compile_retries_once_with_the_problems():
     result = compiler.compile_card(MARKDOWN, adapter)
     assert result["attempts"] == 2
     retry_prompt = adapter.calls[1]["messages"][1]["content"]
-    assert "Your previous card was rejected" in retry_prompt
-    assert "duplicate ids in fields" in retry_prompt
+    assert "Your previous rules were rejected" in retry_prompt
+    assert "rules/1/misses" in retry_prompt
 
 
 def test_compile_retries_after_text_that_is_not_json():
@@ -89,7 +109,7 @@ def test_compile_retries_after_text_that_is_not_json():
 def test_compile_gives_up_after_two_invalid_cards():
     with pytest.raises(compiler.CompileFailed) as failed:
         compiler.compile_card(MARKDOWN, FakeAdapter(broken_output(), broken_output()))
-    assert any("duplicate ids" in p for p in failed.value.problems)
+    assert any("rules/1/misses" in p for p in failed.value.problems)
 
 
 def test_compile_refuses_a_guideline_that_is_too_long():
@@ -97,25 +117,6 @@ def test_compile_refuses_a_guideline_that_is_too_long():
     with pytest.raises(ValueError):
         compiler.compile_card("x" * (compiler.MAX_MARKDOWN_CHARS + 1), adapter)
     assert adapter.calls == []
-
-
-def test_card_from_other_text_fails_the_hash_check():
-    card = compiler.compile_card(MARKDOWN, FakeAdapter())["card"]
-    problems = cards.validate_card(card, MARKDOWN + "\nOne more rule.")
-    assert any("guideline_hash mismatch" in p for p in problems)
-    # Line endings and outer whitespace do not count as a change.
-    assert cards.validate_card(card, "\n" + MARKDOWN.replace("\n", "\r\n") + "  ") == []
-
-
-def test_old_cards_are_converted_to_the_current_shape():
-    old = copy.deepcopy(SAMPLE_CARD)
-    old["card_version"] = "card-meta-1"
-    del old["photo_summary"]
-    field = old["fields"][0]
-    field["importance"] = "must"
-    del field["weight"]
-    assert cards.validate_card(old) != []
-    assert cards.validate_card(cards.normalize_card(old), MARKDOWN) == []
 
 
 def test_adapter_passes_name_tokens_and_timeout(monkeypatch, settings):
@@ -209,7 +210,7 @@ def test_admin_starts_a_generation_and_reads_the_card(accounts, worker):
     assert body["attempts"] == 1
     assert body["error"] is None
     assert body["finished_at"]
-    assert cards.validate_card(body["card"], MARKDOWN) == []
+    assert body["card"] == SAMPLE_CARD
     # The guideline text and the owner never come back from the API.
     assert "markdown" not in body
     assert "owner_id" not in body
@@ -284,7 +285,7 @@ def test_failures_end_with_a_safe_error_and_no_card(accounts, worker, replies, c
     assert body["error"]["code"] == code
     assert body["error"]["message"] == tasks.ERRORS[code]
     if code == "invalid_card":
-        assert any("duplicate ids" in p for p in body["error"]["problems"])
+        assert any("rules/1/misses" in p for p in body["error"]["problems"])
     else:
         assert "problems" not in body["error"]
 

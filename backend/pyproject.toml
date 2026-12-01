@@ -5,6 +5,8 @@ description = "Django API and Celery workers for the brand photo analysis app"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "argon2-cffi>=25.1.0",
+    # The rule scorer and image preparation, shared with the package (packages/brandcheck).
+    "brandcheck",
     "boto3>=1.35",
     "celery[redis]>=5.5",
     "django>=5.2,<5.3",
@@ -17,6 +19,9 @@ dependencies = [
     "pydantic-settings>=2.15.0",
     "uvicorn>=0.40",
 ]
+
+[tool.uv.sources]
+brandcheck = { path = "../packages/brandcheck" }
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"

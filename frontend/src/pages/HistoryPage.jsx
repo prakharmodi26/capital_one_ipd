@@ -155,11 +155,11 @@ function HistoryFilters({ params, options, onApply }) {
       <div className="form-grid">
         <label className="field">
           <span>File name contains</span>
-          <input type="text" value={draft.filename} onChange={set("filename")} />
+          <input type="text" name="filename" value={draft.filename} onChange={set("filename")} />
         </label>
         <label className="field">
           <span>Status</span>
-          <select value={draft.status} onChange={set("status")}>
+          <select name="status" value={draft.status} onChange={set("status")}>
             <option value="">Any</option>
             {STATUSES.map((status) => (
               <option key={status} value={status}>
@@ -170,7 +170,7 @@ function HistoryFilters({ params, options, onApply }) {
         </label>
         <label className="field">
           <span>Uploaded by</span>
-          <select value={draft.uploaded_by} onChange={set("uploaded_by")}>
+          <select name="uploaded_by" value={draft.uploaded_by} onChange={set("uploaded_by")}>
             <option value="">Anyone</option>
             {options.users.map((user) => (
               <option key={user.id} value={user.id}>
@@ -181,7 +181,7 @@ function HistoryFilters({ params, options, onApply }) {
         </label>
         <label className="field">
           <span>Source</span>
-          <select value={draft.source} onChange={set("source")}>
+          <select name="source" value={draft.source} onChange={set("source")}>
             <option value="">Live and batch</option>
             <option value="live">Live uploads</option>
             <option value="batch">Batches</option>
@@ -189,7 +189,7 @@ function HistoryFilters({ params, options, onApply }) {
         </label>
         <label className="field">
           <span>Guideline version</span>
-          <select value={draft.guideline_version_id} onChange={set("guideline_version_id")}>
+          <select name="guideline_version_id" value={draft.guideline_version_id} onChange={set("guideline_version_id")}>
             <option value="">Any</option>
             {options.versions.map((version) => (
               <option key={version.id} value={version.id}>
@@ -200,11 +200,11 @@ function HistoryFilters({ params, options, onApply }) {
         </label>
         <label className="field">
           <span>From</span>
-          <input type="date" value={draft.created_from} onChange={set("created_from")} />
+          <input type="date" name="created_from" value={draft.created_from} onChange={set("created_from")} />
         </label>
         <label className="field">
           <span>To</span>
-          <input type="date" value={draft.created_to} onChange={set("created_to")} />
+          <input type="date" name="created_to" value={draft.created_to} onChange={set("created_to")} />
         </label>
       </div>
       <div className="panel-actions">

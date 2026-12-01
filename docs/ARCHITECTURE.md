@@ -16,10 +16,11 @@ deployment are outside this system.
 Workers also prepare each image with one shared image-prep step
 (`VISUAL_ANALYSIS.md`). A code-only measurement stage (NumPy, OpenCV,
 scikit-image) is designed but built last, after a separate go-ahead (ADR 0015).
-Neither adds a service. Each guideline version carries an answer card that an
-admin generates and reviews; the card tells the analysis which criteria to score
-(`AI_INTEGRATION.md`). The model is any capable vision model behind an
-OpenAI-compatible API (ADR 0016).
+Neither adds a service. Each guideline version carries an answer card, the
+brand's photo rules, written by an admin; the analysis judges every rule in its
+own model call (`AI_INTEGRATION.md`, ADR 0019). The scorer is plain Python in
+the brandcheck package (`brandcheck.scorer`, ADR 0020). The model is any capable
+vision model behind an OpenAI-compatible API (ADR 0016).
 
 ## System context
 
@@ -53,6 +54,9 @@ backend/
   manage.py     Django management entry point
 infra/
   docker/       Container and local infrastructure configuration
+packages/
+  brandcheck/   The brandcheck Python package; its rule scorer and image
+                preparation are the ones the backend runs (ADR 0020)
 ```
 
 The Django API, the Celery workers and the scheduling process import the same
@@ -99,11 +103,12 @@ ownership boundaries.
 - Fetch the original, make or reuse the prepared model copy, and extract
   whitelisted metadata (`VISUAL_ANALYSIS.md`). The measurement pack is added
   last (ADR 0015).
-- Take a slot from the shared model-call cap, then call the model adapter for
-  the card call and the summary call in parallel.
-- Check every reply (normal stop reason, full schema with Pydantic and JSON
-  Schema, every criterion answered exactly once). A failed check fails the run
-  at once. There is no repair or re-ask (ADR 0011).
+- Call the model adapter once per rule (grouped by `ANALYSIS_RULES_PER_CALL`),
+  plus the picture-kind check when a rule names a kind, all in parallel; each
+  call takes its own slot from the shared model-call cap (ADR 0019).
+- Check every reply (normal stop reason, full JSON Schema, every rule answered
+  exactly once). A failed check fails the run at once. There is no repair or
+  re-ask (ADR 0011).
 - On a connection error, timeout, 429/5xx or a full model-call cap, record the
   attempt and put the run back on `queued` with a retry time instead of waiting
   inside the worker.
@@ -181,8 +186,8 @@ A shared Redis cap limits all model calls (analysis worker, answer-card
 generation, guideline test) to 16 at once, with 4 slots kept for live photos.
 It sits in the model adapter, so every caller is covered; a slot is held only
 while the HTTP call runs, and expires on its own if its holder dies. A call
-waits for a free slot: workers up to a bounded time, the guideline test (a web
-request) a shorter one before it answers `503 MODEL_BUSY`. If Redis cannot be
+waits for a free slot for a bounded time; the guideline test's calls wait as long
+as a worker's, in shorter tries, before it answers `503 MODEL_BUSY`. If Redis cannot be
 reached the call goes ahead and a warning is logged (ADR 0017). The cap, worker
 concurrency, retry tries and waits, upload rate limits, call timeout and image
 size are all settings (ADR 0016).
@@ -196,7 +201,7 @@ worker management (ADR 0012).
 
 One Python adapter owns model endpoint configuration, authentication, timeouts,
 request mapping, response mapping, and streaming support. It serves three request
-types: card compilation, card analysis and photo summary, and chat. The adapter uses the
+types: card compilation, rule and picture-kind calls, and chat. The adapter uses the
 OpenAI Python SDK with the configured endpoint's OpenAI-compatible base URL and
 credentials (`VISION_MODEL_*`, ADR 0016). It does not call OpenAI-hosted models.
 Domain services do not depend on SDK-specific response objects.
@@ -227,7 +232,7 @@ sequenceDiagram
     W->>D: Claim run with a claim token
     W->>S: Read image, or the stored model copy
     W->>W: Prepare image, read metadata
-    W->>M: Answer the card and write the summary (two calls in parallel)
+    W->>M: One call per rule plus the picture-kind check (in parallel)
     M-->>W: Return structured responses
     W->>W: Check every reply and sanitize
     W->>D: Commit result (claim holder only) or record the attempt
@@ -254,10 +259,11 @@ Live and bulk submissions use one pipeline:
    is stored once per image and reused on retries.
 7. Compute the measurement pack on the prepared image (stored, not sent to the
    model). Deferred until the measurement work lands (ADR 0015).
-8. Render the pinned answer card, the prompt templates and the user's context.
-9. Call the model to answer the card and, in parallel, to write the photo
-   summary.
-10. Check every reply: normal stop reason, full schema, every criterion answered
+8. Render the pinned card's rules, the prompt templates and the user's context.
+9. Call the model once per rule (grouped by `ANALYSIS_RULES_PER_CALL`) and, when
+   a rule names a kind of photo, once for the picture-kind check, all in
+   parallel (ADR 0019).
+10. Check every reply: normal stop reason, full schema, every rule answered
     exactly once. A reply that fails fails the run at once. There is no repair
     or re-ask (ADR 0011).
 11. Sanitize the output.

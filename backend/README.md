@@ -138,7 +138,9 @@ tests share the other slots (12 at the defaults), so they cannot starve a live u
 calls do not shrink that share while no more of them run than the reserve. A slot is held only
 while the HTTP call runs and expires on its own if its holder dies. When the cap is full a call
 waits for a free slot: up to `MODEL_CALL_WAIT_SECONDS` (60) in a worker, and up to
-`MODEL_CALL_TEST_WAIT_SECONDS` (10) in the guideline test, which answers `503 MODEL_BUSY`. If
+`MODEL_CALL_TEST_WAIT_SECONDS` (10) per try in the guideline test, whose calls try again until
+`MODEL_CALL_WAIT_SECONDS` have passed since the test started and then answer
+`503 MODEL_BUSY` (a chat message tries once). If
 Redis cannot be reached the call goes ahead and a warning is logged; worker concurrency still
 bounds the load. The log line "Model slot taken" carries `slots_in_use` and `slot_cap`; the
 API's JSON logs show them, the workers' plain-text Celery logs only the message.

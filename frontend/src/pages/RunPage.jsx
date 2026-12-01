@@ -192,7 +192,7 @@ export function RunPage() {
         </div>
       </div>
 
-      {status.status === "succeeded" && run.result && <RunResult run={run} />}
+      {status.status === "succeeded" && (run.result || run.older_result) && <RunResult run={run} />}
       <AttemptsPanel attempts={attempts} isAdmin={user.role === "admin"} />
     </section>
   );

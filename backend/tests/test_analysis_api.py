@@ -10,7 +10,7 @@ from django.test import Client
 from PIL import Image
 
 from modules.accounts.models import User
-from modules.analysis import pipeline
+from modules.analysis import card_analysis, pipeline
 from modules.analysis.contract import FAILURES
 from modules.analysis.models import AnalysisRun
 from modules.audit.models import AuditEvent
@@ -18,7 +18,16 @@ from modules.guidelines.models import ActiveGuideline
 from modules.submissions.models import Submission
 from shared.storage import MemoryStorage
 from shared.vision import ModelUnavailable
-from tests.analysis_helpers import MOOD_IDS, RESPONSE, FakeModel, make_run, png_bytes, reply
+from tests.analysis_helpers import (
+    FIRST,
+    KINDS,
+    RULE_IDS,
+    SECOND,
+    FakeModel,
+    make_run,
+    png_bytes,
+    reply,
+)
 from tests.test_api_basics import login
 
 API = "/api/v1"
@@ -82,23 +91,21 @@ def test_a_succeeded_run_is_read_in_the_contract_shape(uploader):
     assert detail["measurements"] is None
     assert not {key for key in detail if "verdict" in key}
 
+    assert detail["older_result"] is None
+    assert "brand_score" not in detail
     result = detail["result"]
-    assert result["result_version"] == "result-1"
-    assert result["photo_summary"]["response_to_user"] == RESPONSE
-    card = run.guideline_version.answer_card
-    assert [a["id"] for a in result["answers"]] == [c["id"] for c in card["fields"]]
-    scored = result["answers"][0]
-    assert scored["score"] == 100 and scored["confidence"] is not None
-    assert set(scored["score_probabilities"]) == {
-        "100",
-        "75",
-        "50",
-        "25",
-        "0",
-        "cannot_assess",
-        "not_applicable",
+    assert set(result) == {"result_version", "answers", "file_facts"}
+    assert result["result_version"] == "result-2"
+    assert [a["id"] for a in result["answers"]] == RULE_IDS
+    assert set(result["answers"][0]) == {
+        "id",
+        "name",
+        "applies_to",
+        "level",
+        "justification",
+        "decided_by",
     }
-    assert [m["id"] for m in result["mood"]] == list(MOOD_IDS)
+    assert result["answers"][0]["level"] == "meets"
     facts = result["file_facts"]
     assert (facts["format"], facts["width"], facts["height"]) == ("PNG", 64, 48)
     assert facts["size_bytes"] == run.submission.image_blob.size_bytes
@@ -112,8 +119,8 @@ def test_the_provenance_pins_the_guideline_card_prompt_and_model(uploader):
     assert provenance["guideline_sequence"] == guideline.sequence
     assert provenance["guideline_content_hash"] == guideline.content_hash
     assert provenance["answer_card_version"] == guideline.answer_card["card_version"]
-    assert provenance["prompt_template_version"] == "card-answer-2"
-    assert provenance["output_schema_version"] == "result-1"
+    assert provenance["prompt_template_version"] == card_analysis.PROMPT_VERSION
+    assert provenance["output_schema_version"] == "result-2"
     assert provenance["image_prep_version"] == "prep-1"
     assert provenance["measurement_pack_version"] is None
     assert provenance["model_requested"] == "fake-model"
@@ -121,10 +128,52 @@ def test_the_provenance_pins_the_guideline_card_prompt_and_model(uploader):
     assert provenance["request_params"]["temperature"] == 0
 
 
-def test_no_context_means_a_null_context_and_a_null_response_to_user(uploader):
+def test_no_context_means_a_null_context(uploader):
     detail = data(get(uploader, f"/analysis-runs/{succeeded_run().pk}"))
     assert detail["context"] is None
-    assert detail["result"]["photo_summary"]["response_to_user"] is None
+
+
+OLDER_RESULT = {
+    "result_version": "result-1",
+    "photo_summary": {"content_description": "A person by a window."},
+    "answers": [
+        {
+            "id": "natural_light",
+            "name": "Natural light",
+            "weight": "high",
+            "must_pass": True,
+            "answer": "75",
+            "score": 75,
+            "confidence": 0.91,
+            "score_probabilities": {"75": 0.91},
+            "evidence": "Soft daylight.",
+        }
+    ],
+    "mood": [
+        {"id": "calm", "positive_word": "calm", "opposite_word": "tense", "answer": "present"}
+    ],
+    "file_facts": {},
+}
+
+
+def test_an_older_result_is_read_plainly_and_never_rewritten(uploader):
+    run = succeeded_run()
+    AnalysisRun.objects.filter(pk=run.pk).update(result=OLDER_RESULT)
+    detail = data(get(uploader, f"/analysis-runs/{run.pk}"))
+    assert detail["result"] is None
+    assert detail["older_result"] == {
+        "result_version": "result-1",
+        "answers": [
+            {
+                "id": "natural_light",
+                "name": "Natural light",
+                "answer": "75",
+                "evidence": "Soft daylight.",
+            }
+        ],
+        "file_facts": None,
+    }
+    assert AnalysisRun.objects.get(pk=run.pk).result == OLDER_RESULT
 
 
 def test_a_queued_run_has_no_result_and_shows_what_the_next_try_will_use(uploader):
@@ -132,13 +181,13 @@ def test_a_queued_run_has_no_result_and_shows_what_the_next_try_will_use(uploade
     detail = data(get(uploader, f"/analysis-runs/{run.pk}"))
     assert (detail["status"], detail["try_count"]) == ("queued", 0)
     assert detail["result"] is None and detail["started_at"] is None
-    assert detail["provenance"]["prompt_template_version"] == "card-answer-2"
+    assert detail["provenance"]["prompt_template_version"] == card_analysis.PROMPT_VERSION
     assert detail["provenance"]["model_returned"] is None
     assert detail["provenance"]["image_prep_version"] is None
 
 
 def test_a_failed_run_carries_the_fixed_message_of_its_code(uploader):
-    run = failed_run(reply('{"fields": {"real_and', finish_reason="length"))
+    run = failed_run(reply('{"bright_natural', finish_reason="length"))
     detail = data(get(uploader, f"/analysis-runs/{run.pk}"))
     assert detail["status"] == "failed" and detail["result"] is None
     assert detail["error_code"] == "model_output_too_long"
@@ -214,7 +263,8 @@ def test_the_status_follows_the_run_from_queued_to_failed(uploader):
 
 
 def two_attempt_run():
-    """A run whose first try broke (card call 503, summary call fine) and second succeeded."""
+    """A run whose first try broke (the first rule's call 503, the rest fine) and second
+    succeeded."""
     run, model = make_run(), FakeModel()
     model.card.append(ModelUnavailable("http", 503, request_id="req-503"))
     assert pipeline.process(run.pk, model) == "queued"
@@ -254,19 +304,29 @@ def test_regular_users_never_see_request_ids_or_raw_replies(uploader, other):
 def test_admins_see_the_request_ids_and_the_raw_replies(admin):
     run = two_attempt_run()
     first, second = data(get(admin, f"/analysis-runs/{run.pk}/attempts"))
-    assert first["model_request_id"] == "req-503, req-summary"  # the card call's error answer too
-    assert first["raw_responses"] == {"card": None, "summary": first["raw_responses"]["summary"]}
-    assert first["raw_responses"]["summary"].startswith("{")
-    # The second try repeated only the card call: the summary reply of the first was kept.
-    assert second["model_request_id"] == "req-card"
-    assert second["raw_responses"]["card"].startswith("{")
-    assert second["raw_responses"]["summary"] is None
+    ids = first["model_request_id"].split(", ")
+    assert "req-503" in ids and f"req-{SECOND}" in ids  # the error answer too
+    assert FIRST not in first["raw_responses"]  # no reply came back for the failed call
+    assert first["raw_responses"][SECOND].startswith("{")
+    # The second try repeated only the failed call: the others were kept.
+    assert second["model_request_id"] == f"req-{FIRST}"
+    assert set(second["raw_responses"]) == {FIRST}
 
 
-def test_the_request_ids_of_both_calls_of_a_try_are_listed_card_first(admin):
+def test_the_request_ids_of_every_call_of_a_try_are_listed(admin):
     run = succeeded_run()
     (attempt,) = data(get(admin, f"/analysis-runs/{run.pk}/attempts"))
-    assert attempt["model_request_id"] == "req-card, req-summary"
+    assert set(attempt["model_request_id"].split(", ")) == {
+        f"req-{KINDS}",
+        *(f"req-rules:{i}" for i in RULE_IDS),
+    }
+
+
+def test_older_attempts_show_their_card_and_summary_replies(admin):
+    run = succeeded_run()
+    run.attempts.update(raw_replies=None, raw_card_reply="{card}", raw_summary_reply="{summary}")
+    (attempt,) = data(get(admin, f"/analysis-runs/{run.pk}/attempts"))
+    assert attempt["raw_responses"] == {"card": "{card}", "summary": "{summary}"}
 
 
 def test_an_admin_reading_raw_replies_is_audited_once_per_read(admin):
@@ -281,8 +341,8 @@ def test_an_admin_reading_raw_replies_is_audited_once_per_read(admin):
 
 
 def test_an_admin_read_with_no_raw_reply_to_show_is_not_audited(admin):
-    run = failed_run(ModelUnavailable("http", 400))  # no call got an answer... except summary
-    AnalysisRun.objects.get(pk=run.pk).attempts.update(raw_card_reply=None, raw_summary_reply=None)
+    run = failed_run(ModelUnavailable("http", 400))  # the other calls did get answers
+    AnalysisRun.objects.get(pk=run.pk).attempts.update(raw_replies=None)
     get(admin, f"/analysis-runs/{run.pk}/attempts")
     assert not AuditEvent.objects.filter(action="analysis.raw_replies_read").exists()
 
@@ -315,7 +375,7 @@ def test_retry_puts_the_failed_run_back_on_the_queue_and_returns_its_status(
 
 
 def test_retry_accepts_a_failure_whose_can_retry_is_false(uploader):
-    run = failed_run(reply('{"fields": {"real_and', finish_reason="length"))
+    run = failed_run(reply('{"bright_natural', finish_reason="length"))
     assert data(get(uploader, f"/analysis-runs/{run.pk}"))["can_retry"] is False
     assert uploader.post(f"{API}/analysis-runs/{run.pk}/retry").status_code == 202
 

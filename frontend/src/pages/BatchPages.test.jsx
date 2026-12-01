@@ -90,6 +90,12 @@ describe("a draft batch", () => {
     expect(JSON.parse(start[1].body)).toEqual({ context: "Spring look" });
     expect(screen.getByText("Spring look")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Start analysis" })).not.toBeInTheDocument();
+    expect(screen.getByText("The batch has started.")).toBeInTheDocument();
+
+    // Once every photo is done, "has started" is out of date and goes away.
+    for (const run of fetchMock.analysis.state.runs.values()) if (run.status === "queued") run.status = "succeeded";
+    await waitFor(() => expect(screen.getByText("Completed")).toBeInTheDocument(), { timeout: 4000 });
+    expect(screen.queryByText("The batch has started.")).not.toBeInTheDocument();
   });
 
   it("waits out an upload rate limit by itself and carries on", async () => {

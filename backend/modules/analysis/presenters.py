@@ -7,8 +7,7 @@ functions map the stored rows onto the plain dicts those serializers read.
 from django.conf import settings
 
 from modules.analysis import card_analysis
-from modules.analysis.brand_score import brand_score
-from modules.analysis.contract import FAILURES, RESULT_VERSION
+from modules.analysis.contract import FAILURES, OLDER_RESULT_VERSION, RESULT_VERSION
 from modules.analysis.models import AnalysisAttempt, AnalysisRun
 
 NO_FAILURE = {"error_code": None, "error_message": None, "can_retry": None}
@@ -64,6 +63,35 @@ def _provenance(run: AnalysisRun) -> dict:
     }
 
 
+def _results(result: dict | None) -> dict:
+    """A current result as stored, or an older (result-1) one as `older_result`.
+
+    Older results are never rewritten in storage. They are read here into their plain
+    answers: the criterion, the answer it got on that format's 0 to 100 scale, and the
+    evidence, and the file facts. Their weights, confidence, mood words and summary are
+    left out.
+    """
+    if not result or result.get("result_version") != OLDER_RESULT_VERSION:
+        return {"result": result, "older_result": None}
+    answers = [
+        {
+            "id": a.get("id"),
+            "name": a.get("name"),
+            "answer": a.get("answer"),
+            "evidence": a.get("evidence"),
+        }
+        for a in result.get("answers") or []
+    ]
+    return {
+        "result": None,
+        "older_result": {
+            "result_version": OLDER_RESULT_VERSION,
+            "answers": answers,
+            "file_facts": result.get("file_facts") or None,
+        },
+    }
+
+
 def run_detail(run: AnalysisRun) -> dict:
     return {
         "id": run.pk,
@@ -71,17 +99,25 @@ def run_detail(run: AnalysisRun) -> dict:
         "context": run.context or None,
         **run_state(run),
         "provenance": _provenance(run),
-        "result": run.result,
-        "brand_score": brand_score((run.result or {}).get("answers")),
+        **_results(run.result),
         "measurements": run.measurements,
         "version": run.version,
     }
 
 
 def _request_ids(attempt: AnalysisAttempt) -> str | None:
-    """The model's request ids of the try's calls, card first, comma separated."""
-    ids = [(attempt.calls.get(name) or {}).get("model_request_id") for name in ("card", "summary")]
+    """The model's request ids of the try's calls, in call order, comma separated."""
+    ids = [(call or {}).get("model_request_id") for call in attempt.calls.values()]
     return ", ".join(i for i in ids if i) or None
+
+
+def _raw_responses(attempt: AnalysisAttempt) -> dict:
+    """The raw reply text per call key. Older attempts kept a card and a summary reply."""
+    if attempt.raw_replies is not None:
+        return {key: reply.get("content") for key, reply in attempt.raw_replies.items()}
+    if attempt.raw_card_reply is None and attempt.raw_summary_reply is None:
+        return {}
+    return {"card": attempt.raw_card_reply, "summary": attempt.raw_summary_reply}
 
 
 def attempt_data(attempt: AnalysisAttempt, *, with_raw: bool) -> dict:
@@ -97,8 +133,5 @@ def attempt_data(attempt: AnalysisAttempt, *, with_raw: bool) -> dict:
     }
     if with_raw:
         data["model_request_id"] = _request_ids(attempt)
-        data["raw_responses"] = {
-            "card": attempt.raw_card_reply,
-            "summary": attempt.raw_summary_reply,
-        }
+        data["raw_responses"] = _raw_responses(attempt)
     return data

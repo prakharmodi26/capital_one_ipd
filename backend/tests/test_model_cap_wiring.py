@@ -6,6 +6,9 @@ generation and the admin guideline test.
 """
 
 import json
+import threading
+import time
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -24,13 +27,7 @@ from tests.card_helpers import adapter_factory
 from tests.test_answer_cards import FakeAdapter as CardAdapter
 from tests.test_answer_cards import start as start_generation
 from tests.test_api_basics import login
-from tests.test_temporary_guideline_tests import (
-    CARD_REPLY,
-    SUMMARY_REPLY,
-    FakeAdapter,
-    image_file,
-    with_card,
-)
+from tests.test_temporary_guideline_tests import FakeAdapter, image_file, with_card
 
 pytestmark = pytest.mark.django_db
 TEST_PATH = "/api/v1/guidelines/tests"
@@ -109,8 +106,7 @@ def test_a_full_cap_sends_the_photo_back_to_wait_and_is_not_an_outage(
 
 def test_a_busy_failure_from_the_adapter_is_the_busy_code():
     run, model = make_run(), FakeModel()
-    model.card.append(ModelBusy())
-    model.summary.append(ModelBusy())
+    model.fail_every_call(ModelBusy())
     pipeline.process(run.pk, model)
     assert fresh(run).attempts.get().error_code == "model_busy"
 
@@ -170,6 +166,41 @@ def test_the_guideline_test_is_busy_when_the_cap_stays_full(
     model_that_would_answer.assert_not_called()
 
 
+def test_the_guideline_test_answers_while_most_shared_slots_are_taken(
+    admin, model_that_would_answer, settings
+):
+    """A batch call holds one of the two shared slots, so the test's four calls (three rules and
+    the kind check) find the cap full at first. They take turns on the free slot within the
+    analysis wait instead of failing the test as busy."""
+    settings.MODEL_CALL_CAP = 3
+    settings.MODEL_CALL_LIVE_RESERVE = 1
+    settings.MODEL_CALL_WAIT_SECONDS = 5
+    settings.MODEL_CALL_TEST_WAIT_SECONDS = 0
+    model, lock, flight = FakeModel(), threading.Lock(), {"now": 0, "most": 0}
+
+    def answer(*, messages, response_format, **_):
+        with lock:
+            flight["now"] += 1
+            flight["most"] = max(flight["most"], flight["now"])
+        time.sleep(0.05)
+        with lock:
+            flight["now"] -= 1
+        schema = response_format["json_schema"]
+        reply = model.complete(messages, schema["schema"], name=schema["name"])
+        message = SimpleNamespace(content=reply.content)
+        choice = SimpleNamespace(finish_reason="stop", message=message, logprobs=None)
+        return SimpleNamespace(choices=[choice], model="fake-model", id="req")
+
+    model_that_would_answer.side_effect = answer
+    with model_cap.model_slot(CallOrigin.BATCH, timeout=180):
+        response = admin.post(TEST_PATH, with_card("# Unsaved\nUse natural light"))
+    assert response.status_code == 200
+    answers = response.json()["data"]["analysis"]["result"]["answers"]
+    assert [a["level"] for a in answers] == ["meets", "meets", "meets"]
+    assert model_that_would_answer.call_count == 4
+    assert flight["most"] == 1
+
+
 def test_the_guideline_test_waits_a_bounded_time_for_a_slot(
     admin, model_that_would_answer, full_cap, settings
 ):
@@ -183,7 +214,7 @@ def test_the_guideline_test_waits_a_bounded_time_for_a_slot(
 
 
 def test_a_chat_message_is_busy_too(admin, monkeypatch):
-    adapter = FakeAdapter([CARD_REPLY, SUMMARY_REPLY, ModelBusy()])
+    adapter = FakeAdapter([ModelBusy()])
     monkeypatch.setattr(
         "modules.analysis.temporary_test_views.QwenAdapter", adapter_factory(adapter)
     )

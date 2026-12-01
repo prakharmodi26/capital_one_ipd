@@ -16,7 +16,7 @@ from modules.audit.models import AuditEvent
 from modules.submissions.models import Submission
 from shared.api.exceptions import Conflict
 from shared.vision import ModelUnavailable
-from tests.analysis_helpers import FakeModel, make_run
+from tests.analysis_helpers import FIRST, FakeModel, make_run
 
 pytestmark = pytest.mark.django_db
 
@@ -134,8 +134,7 @@ def test_a_retry_gets_a_full_new_round_of_tries(settings):
     run = make_run()
     model = FakeModel()
     for _ in range(6):
-        model.card.append(ModelUnavailable("timeout"))
-        model.summary.append(ModelUnavailable("timeout"))
+        model.fail_every_call(ModelUnavailable("timeout"))
     for _ in range(3):
         pipeline.process(run.pk, model)
         AnalysisRun.objects.filter(pk=run.pk).update(retry_at=None)
@@ -147,14 +146,14 @@ def test_a_retry_gets_a_full_new_round_of_tries(settings):
     assert AnalysisRun.objects.get(pk=run.pk).try_number == 1
 
 
-def test_a_retry_asks_the_model_again_for_both_answers():
+def test_a_retry_asks_the_model_again_for_every_answer():
     run = make_run()
     model = FakeModel()
-    model.summary.append(ModelUnavailable("http", 400))
-    assert pipeline.process(run.pk, model) == "failed"  # the card call succeeded, the summary not
+    model.other.append(ModelUnavailable("http", 400))
+    assert pipeline.process(run.pk, model) == "failed"  # the first rule's call succeeded
     retry_run(run.pk, actor=run.submission.uploaded_by)
     assert pipeline.process(run.pk, model) == "succeeded"
-    assert len(model.calls_named("full_card")) == 2  # nothing is copied from the earlier try
+    assert len(model.calls_for(FIRST)) == 2  # nothing is copied from the earlier try
 
 
 def test_the_retry_goes_to_the_live_queue_even_for_a_batch_photo(monkeypatch):

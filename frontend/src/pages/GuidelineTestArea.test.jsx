@@ -13,18 +13,16 @@ const preview = {
   analysis: {
     result: {
       mode: "answer_card",
-      photo_summary: { content_description: "A naturally lit scene.", vibe_and_mood: "Calm." },
       answers: [
-        { id: "light", name: "Bright natural light", weight: "high", must_pass: true, answer: "100", score: 100, confidence: null, evidence: "Soft light on the table." },
+        { id: "light", name: "Bright natural light", applies_to: null, level: "meets", justification: "A naturally lit scene.", decided_by: "model" },
       ],
-      mood: [],
     },
-    provenance: { guideline: "Unsaved candidate", schema_version: "card-meta-2", returned_model: "fake-qwen" },
+    provenance: { guideline: "Unsaved candidate", schema_version: "card-meta-4", returned_model: "fake-qwen" },
   },
 };
 const image = () => new File(["fake-image"], "scene.png", { type: "image/png" });
 
-const CARD = makeCard("Prefer natural light.");
+const CARD = makeCard();
 
 function Harness({ initialCard = CARD }) {
   const [open, setOpen] = useState(true);
@@ -33,7 +31,7 @@ function Harness({ initialCard = CARD }) {
   return <>
     <button onClick={() => setOpen(true)}>Open test</button>
     <button onClick={() => setDraft("Prefer warm colors.")}>Edit draft</button>
-    <button onClick={() => setCard({ ...CARD, fields: CARD.fields.slice(1) })}>Edit card</button>
+    <button onClick={() => setCard({ ...CARD, rules: CARD.rules.slice(1) })}>Edit card</button>
     {open && <GuidelineTestArea markdown={draft} card={card} onClose={() => setOpen(false)} />}
   </>;
 }
@@ -57,9 +55,9 @@ it("tests the unsaved candidate, chats with pinned context, and discards everyth
   expect(runGuidelineTest.mock.calls[0][0]).toBe("Prefer natural light.");
   expect(runGuidelineTest.mock.calls[0][1]).toBe(CARD);
   expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
-  expect(screen.getByText(/Suggestion only/)).toBeInTheDocument();
+  expect(screen.getByText(/Suggestions only/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Edit draft" }));
-  expect(screen.getByText(/The draft or its answer card has changed/)).toBeInTheDocument();
+  expect(screen.getByText(/The guideline or its rules have changed/)).toBeInTheDocument();
   for (const question of ["Why this lighting?", "What could improve?"]) {
     await user.type(screen.getByRole("textbox", { name: "Question about the test" }), question);
     await user.click(screen.getByRole("button", { name: "Send message" }));
@@ -74,6 +72,15 @@ it("tests the unsaved candidate, chats with pinned context, and discards everyth
   expect(screen.queryByText("Why this lighting?")).not.toBeInTheDocument();
   expect(screen.getByLabelText(/Test image/).files).toHaveLength(0);
   expect(screen.getByRole("button", { name: "Run test analysis" })).toBeDisabled();
+});
+
+it("tests rules that come without guideline text, as an analysis of them would", async () => {
+  const user = userEvent.setup();
+  render(<GuidelineTestArea markdown="" card={CARD} onClose={() => {}} />);
+  await run(user);
+  expect(runGuidelineTest.mock.calls[0][0]).toBe("");
+  expect(runGuidelineTest.mock.calls[0][1]).toBe(CARD);
+  expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
 });
 
 it("aborts an in-flight request on close and ignores late results on reopening", async () => {
@@ -128,51 +135,43 @@ it("shows a safe model error, permits retry, and retains a failed chat question"
   expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
 });
 
-it("shows each answer-card criterion with its score and confidence, and no overall verdict", async () => {
+it("shows each rule's level and justification, grouped, with no score or verdict", async () => {
   runGuidelineTest.mockResolvedValue({
     context: "signed-card-context",
     analysis: {
       result: {
         mode: "answer_card",
-        photo_summary: { content_description: "A person reads by a window.", vibe_and_mood: "Calm and bright." },
         answers: [
-          { id: "light", name: "Bright natural light", weight: "high", must_pass: true, answer: "75", score: 75, confidence: 0.82, evidence: "Daylight from the left." },
-          { id: "people", name: "Relaxed people", weight: "medium", must_pass: false, answer: "not_applicable", score: null, confidence: null, evidence: "No people." },
+          { id: "light", name: "Bright natural light", applies_to: null, level: "misses", justification: "Hard shadows cross the face.", decided_by: "model" },
+          { id: "people", name: "Relaxed people", applies_to: "photos of people", level: "not_applicable", justification: null, decided_by: "picture_kind_check" },
+          { id: "blur", name: "Readable background", applies_to: null, level: "cannot_assess", justification: "The photo is too small to tell.", decided_by: "model" },
         ],
-        mood: [{ id: "bright_vs_dark", positive_word: "bright", opposite_word: "dark", answer: "present" }],
       },
-      computed_verdict: null,
-      provenance: { guideline: "Version 3", schema_version: "card-meta-2", returned_model: "fake-qwen" },
+      provenance: { guideline: "Version 3", schema_version: "card-meta-4", returned_model: "fake-qwen" },
     },
   });
   const user = userEvent.setup();
   render(<Harness />);
   await run(user);
-  const rows = within(screen.getByRole("list", { name: "Guideline scores" })).getAllByRole("listitem");
-  expect(rows).toHaveLength(2);
-  expect(rows[0]).toHaveTextContent("Bright natural light");
-  expect(rows[0]).toHaveTextContent("75 / 100");
-  expect(rows[0]).toHaveTextContent("confidence 82%");
-  expect(rows[0]).toHaveTextContent("high weight · must pass");
-  expect(rows[1]).toHaveTextContent("N/A");
-  expect(rows[1]).not.toHaveTextContent("confidence");
-  expect(screen.getByText("A person reads by a window.")).toBeInTheDocument();
-  expect(screen.getByText(/Suggestion only/)).toBeInTheDocument();
-  expect(screen.getByText(/Version 3 · card-meta-2/)).toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Misses (1)" })).getByText("Hard shadows cross the face.")).toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Not applicable (1)" })).getByText("This photo is not one of: photos of people.")).toBeInTheDocument();
+  expect(within(screen.getByRole("region", { name: "Can't assess (1)" })).getByText("Readable background")).toBeInTheDocument();
+  expect(screen.queryByText(/%|\/ 100|confidence|weight|must pass/i)).not.toBeInTheDocument();
+  expect(screen.getByText(/Version 3 · card-meta-4/)).toBeInTheDocument();
 });
-it("runs only with an answer card, and says when the tested card has changed", async () => {
+it("runs only with valid rules, and says when the tested rules have changed", async () => {
   const user = userEvent.setup();
   const { unmount } = render(<Harness initialCard={null} />);
   await user.upload(screen.getByLabelText(/Test image/), image());
   expect(screen.getByRole("button", { name: "Run test analysis" })).toBeDisabled();
-  expect(screen.getByText(/Tests use the answer card/)).toBeInTheDocument();
+  expect(screen.getByText(/Tests use the rules/)).toBeInTheDocument();
   unmount();
 
   render(<Harness />);
   await run(user);
   expect(screen.queryByText(/has changed/)).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Edit card" }));
-  expect(screen.getByText(/The draft or its answer card has changed/)).toBeInTheDocument();
+  expect(screen.getByText(/The guideline or its rules have changed/)).toBeInTheDocument();
 });
 
 it("says when the model is busy, for the test and for a chat question", async () => {
