@@ -16,9 +16,10 @@ deployment are outside this system.
 Workers also prepare each image with one shared image-prep step
 (`VISUAL_ANALYSIS.md`). A code-only measurement stage (NumPy, OpenCV,
 scikit-image) is designed but built last, after a separate go-ahead (ADR 0015).
-Neither adds a service. Each guideline version carries an answer card that an
-admin generates and reviews; the card tells the analysis which criteria to score
-(`AI_INTEGRATION.md`). The model is any capable vision model behind an
+Neither adds a service. Each guideline version carries an answer card, the
+brand's photo rules, written by an admin; the analysis judges every rule in its
+own model call (`AI_INTEGRATION.md`, ADR 0019). The scorer is plain Python in
+`backend/shared/rule_scorer.py`. The model is any capable vision model behind an
 OpenAI-compatible API (ADR 0016).
 
 ## System context

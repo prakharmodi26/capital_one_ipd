@@ -165,7 +165,7 @@ function Rule({ rule, number, open, problems, first, last, onToggle, onEdit, onN
     <section className="rule-card" aria-label={`Rule ${number}`}>
       <div className="rule-header">
         <button type="button" className="rule-toggle" aria-expanded={open} aria-controls={`${id}-body`} onClick={onToggle}>
-          <span className="rule-chevron" aria-hidden="true">{open ? "▾" : "▸"}</span>
+          <svg className="rule-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
           <span className="rule-title">
             <strong>{rule.name.trim() || `Rule ${number}`}</strong>
             <span className="muted small">{rule.applies_to.trim() || "Every photo"}{counts.length > 0 && ` · ${counts.join(" · ")}`}</span>

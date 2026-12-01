@@ -8,69 +8,57 @@ specification remains authoritative for scope and permissions.
 ```mermaid
 stateDiagram-v2
     [*] --> Editing: Admin opens active version
-    Editing --> Generating: Generate answer card
-    Generating --> Reviewing: Valid card returned
-    Generating --> Editing: Generation failed
-    Reviewing --> Editing: Edit guideline text
-    Reviewing --> Reviewing: Admin edits criteria
+    Editing --> Editing: Edit Markdown or rules, build rules from guideline
+    Editing --> Drafting: Draft rules with AI (secondary)
+    Drafting --> Editing: Draft replaces the rules after confirming, or fails
     Editing --> Discarded: Close or refresh
-    Reviewing --> Discarded: Close or refresh
-    Reviewing --> Active: Save and use
+    Editing --> Active: Save and use (rules valid)
     Active --> Superseded: Another version activated
     Superseded --> Active: Admin rollback/reactivation
 ```
 
-1. The editor loads the active immutable version, with its answer card, into a
-   temporary candidate.
+1. The editor loads the active immutable version, with its rules, into a
+   temporary candidate. A version whose card is in an older format loads with no
+   rules and a note saying they need saving again.
 2. The admin edits or imports Markdown. **Start from template** inserts the
-   recommended format in the code editor. Replacing existing text asks first.
-3. **Generate answer card** compiles the candidate text into a card: one model
-   call with guided JSON, validated in code, retried once with the problems as
-   feedback (`AI_INTEGRATION.md`). The admin sees progress for the minutes it
-   takes. A failure leaves the admin in the editor with a clear error; there is no
-   card and nothing can be saved.
-4. The admin reviews the card: criteria, weights, must-pass flags, score
-   descriptions, mood words and the passages left out. Everything except the
-   guideline hash and the fixed photo summary is editable through the form; the
-   raw JSON is shown read-only. Removing a criterion or mood word, and
-   generating a new card over an edited one, ask for confirmation. Any edit of
-   the guideline text makes the card stale: it must be generated again.
-5. Test requests use the candidate and its card as shown in the editor, including
-   unsaved card edits, an uploaded image and a temporary chat without writing
-   ordinary analysis, submission, or chat records. Testing is unavailable until
-   the card matches the text and is complete, the same condition as saving.
-6. `Save and use` validates the candidate and its card. It fails without a card,
-   with a card that breaks the meta-schema, or with a card generated from
-   different text (hash mismatch). It compares the optimistic version.
-7. One transaction creates the immutable guideline version with its card,
+   recommended format in the code editor. Replacing existing text, by the
+   template or an imported file, asks first.
+3. The admin writes the rules in the form or as JSON (without ids), or selects
+   **Build rules from guideline**, which turns Markdown in the recommended format
+   into rules by plain code, keeps the hidden ids of rules it matches by name,
+   and lists the text it could not place. Replacing existing rules asks first.
+4. As a secondary path, **draft rules from the guideline with AI** runs one model
+   call in a background job (minutes, with progress), validated in code and
+   retried once with the problems as feedback (`AI_INTEGRATION.md`). On success
+   the draft replaces the rules after the admin confirms; on failure the admin
+   sees a clear error and the rules are unchanged.
+5. Test requests use the Markdown and the rules as shown in the editor,
+   including unsaved edits, an uploaded image and a temporary chat without
+   writing ordinary analysis, submission, or chat records. Testing is
+   unavailable while a rule has a problem.
+6. `Save and use` first shows the editor's problems (a rule without a name, a
+   Meets point or a Misses point); the server validates again and compares the
+   optimistic version. Markdown may be empty.
+7. One transaction creates the immutable guideline version with its rules,
    deactivates the prior version, activates the new version, and writes an audit
    event.
 8. A stale candidate receives a conflict and does not overwrite newer work.
 9. Rollback reactivates an existing immutable version, and with it that version's
-   card, and writes an audit event.
+   rules, and writes an audit event.
 
-Opening a version saved before the card format changed converts the card in
-code: the fixed photo summary is added and old field names are mapped to the
-current ones, without rewriting the stored version.
-
-**Build by hand** starts a blank card unless the active version already has one.
-The admin can add, edit, reorder, and remove rules in the form or edit the same
-rules as JSON. **Build card from guideline** reads each level-two heading,
-`Applies to:` line, and bullet list into a draft rule without a model call. The
-editor reports text it could not place. **Save and use** follows the same version
-and activation steps. Markdown is optional. Photo checks show the scoring notice
-when they would use a hand-made card.
+Stored versions are never rewritten. A version with an older card can be viewed
+and reactivated, but photos cannot be analyzed with it until its rules are saved
+again.
 
 ### Temporary test area
 
 An admin selects **Test guideline** in the Markdown editor, uploads a JPEG or
 PNG of at most 20 MB, and selects **Run test analysis**. The test uses the draft
-as it existed when the request began. It answers the answer card generated
-from exactly that text (the card being reviewed, or a saved version's card),
-shows the photo summary and criterion scores as a real analysis does, and opens
-a temporary explanatory chat. There is no verdict and no pass or fail. When the
-text has no card yet, the test is refused with `409 NO_ANSWER_CARD` and the
-admin generates the answer card first. Editing the draft later leaves that chat
+as it existed when the request began. It judges the rules in the editor with
+the same calls as a real analysis, shows each rule's level and justification
+grouped by level, names the saved version when the rules and text equal it, and
+opens a temporary explanatory chat. There is no verdict, score or pass or fail.
+Editing the draft later leaves that chat
 pinned to the tested candidate; another test starts a fresh conversation.
 The UI shows pending and retryable error states for model calls.
 
@@ -89,17 +77,18 @@ flowchart TD
     Limit -->|No| Slow[429 RATE_LIMITED with Retry-After]
     Limit -->|Yes| Validate[Validate size and decoded image]
     Validate -->|Invalid| Reject[Show upload error]
-    Validate -->|Valid| Card0{Active guideline has a card?}
-    Card0 -->|No| NoCard[409 NO_ANSWER_CARD]
+    Validate -->|Valid| Card0{Active guideline has current rules?}
+    Card0 -->|No card| NoCard[409 NO_ANSWER_CARD]
+    Card0 -->|Older format| Outdated[409 ANSWER_CARD_OUTDATED]
     Card0 -->|Yes| Store[Store original, make thumbnail]
     Store --> Create[Create submission and pinned run]
     Create --> Queue[Send to the live queue]
     Queue --> Claim[Worker claims the run with a claim token]
     Claim --> Prep[Prepare image, reuse the stored model copy]
-    Prep --> Card[Card call: every criterion and the mood words]
-    Prep --> Sum[Summary call: photo summary and response]
-    Card --> Check{Both replies pass every check?}
-    Sum --> Check
+    Prep --> Rules[One call per rule, all at once]
+    Prep --> Kinds[Picture-kind check, when a rule names a kind]
+    Rules --> Check{Every reply passes every check?}
+    Kinds --> Check
     Check -->|Transport failure, tries remain| Wait[Record attempt, queue again with retry time]
     Wait --> Queue
     Check -->|Any other failure, or tries used up| Failed[Mark run failed with error code]
@@ -110,17 +99,20 @@ flowchart TD
 
 The run pins the active guideline, and with it the answer card, at creation. A
 later guideline activation does not affect queued or running work. The context
-text, when given, is stored with the run and passed to both model calls.
+text, when given, is stored with the run and passed to every rule call.
 Every upload calls the model; a result is never copied from an earlier run of
 the same image (ADR 0013).
 
-The two model calls run in parallel. The run succeeds only when both replies
-are valid, so a partial answer is never saved as a success. If one call already
-succeeded when the other fails for a transport reason, only the failed call is
-redone on the next try.
+All of a photo's calls are sent at once (`ANALYSIS_RULES_PER_CALL` can group
+rules into fewer calls); the shared model-call cap bounds how many reach the
+model together. A rule whose kind of photo the picture-kind check rules out is
+not applicable. The run succeeds only when every reply is valid, so a partial
+answer is never saved as a success. Calls that succeeded are kept when others
+fail for a transport reason, and only the failed calls are redone on the next
+try.
 
 Every reply is checked for a normal stop reason, the full schema, and every
-criterion of the pinned card answered exactly once. A reply that fails the
+rule of the call answered exactly once. A reply that fails the
 check fails the run at once as `model_output_invalid`, or
 `model_output_too_long` when it was cut off. There is no automatic repair or
 re-ask (ADR 0011). Only connection errors, timeouts, 429/5xx and a full
@@ -219,15 +211,15 @@ flowchart LR
 ## Verdict calculation (deferred)
 
 No overall verdict is computed yet (`decisions/0010-scored-criteria-without-overall-verdict.md`),
-and this phase ends at a validated answer card and photo summary
-(`decisions/0015-verdict-human-review-and-measurements-deferred.md`).
-A successful run stores per-criterion scores, weights and must-pass flags, and
-the result page shows them. When a decision policy exists:
+and this phase ends at one validated level and justification per rule
+(`decisions/0019-rule-levels-one-rule-per-call.md`,
+`decisions/0015-verdict-human-review-and-measurements-deferred.md`).
+The result page shows the rules grouped by level. When a decision policy exists:
 
 1. The worker validates every returned answer against the pinned card and output
    schema and sanitizes returned strings.
 2. The worker loads the decision policy pinned to the guideline version.
-3. The backend applies that policy to the criterion answers.
+3. The backend applies that policy to the rule answers.
 4. The backend stores the computed verdict and policy version.
 5. The UI renders the result; it never recalculates a verdict.
 
@@ -337,7 +329,7 @@ stateDiagram-v2
 
 Only the batch creator or an admin can upload into, start, cancel or retry a
 batch; everyone can see every batch. Upload is limited to 600 photos per minute
-per user. Batch export (CSV flattening scores, lossless JSON) and rename come
+per user. Batch export (CSV flattening rule levels, lossless JSON) and rename come
 later.
 
 ## Duplicates

@@ -44,6 +44,7 @@ export function BatchPage() {
       read().then(([loadedBatch, loadedPhotos]) => {
         setBatch(loadedBatch);
         setPhotos(loadedPhotos);
+        return loadedBatch;
       }),
     [read],
   );
@@ -77,8 +78,9 @@ export function BatchPage() {
     setMessage(null);
     try {
       await action();
-      await load();
-      if (doneText) setMessage({ kind: "notice", text: doneText });
+      const after = await load();
+      // Says what was set in motion, so it stops showing once the photos it started are done.
+      if (doneText) setMessage({ kind: "progress", text: doneText, status: after.status });
     } catch (err) {
       setMessage(err.code === OUTDATED
         ? { kind: "notice", text: OUTDATED_MESSAGE }
@@ -135,7 +137,7 @@ export function BatchPage() {
           model is back.
         </p>
       )}
-      {message && (
+      {message && !(message.kind === "progress" && message.status !== "completed" && batch.status === "completed") && (
         <p className={message.kind === "error" ? "form-error" : "form-notice"} role={message.kind === "error" ? "alert" : "status"}>
           {message.text}
         </p>

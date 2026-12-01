@@ -8,13 +8,13 @@ import { RuleAnswers } from "./RuleAnswers";
  */
 export function RunResult({ run }) {
   const { result, older_result: older, provenance } = run;
-  const facts = (result ?? {}).file_facts;
+  const facts = (result ?? older).file_facts;
   return (
     <div className="run-result">
       <div className="panel" aria-label="Rules">
         <div className="panel-header">
-          <h2>Rules</h2>
-          <span className="muted small">Suggestions only. Each rule is judged on its own.</span>
+          <h2>{result ? "Rules" : "Criteria"}</h2>
+          {result && <span className="muted small">Suggestions only. Each rule is judged on its own.</span>}
         </div>
         {result ? <RuleAnswers answers={result.answers} /> : <OlderAnswers result={older} />}
       </div>

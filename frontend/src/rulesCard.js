@@ -90,8 +90,8 @@ export function readRules({ rows, code }) {
     else if (rule.name.length > NAME_MAX) problems.push(`${label}: shorten the name to ${NAME_MAX} characters or fewer.`);
     for (const { key, label: kind, required } of LINE_KINDS) {
       const lines = rule[key];
-      if (required && !lines.length) problems.push(`${label} needs at least one ${kind} line.`);
-      else if (lines.some((line) => !line.trim() || /[\r\n]/.test(line))) problems.push(`${label}: write each ${kind} line on one line, with no blank ones.`);
+      if (required && !lines.length) problems.push(`${label} needs at least one ${kind} point.`);
+      else if (lines.some((line) => !line.trim() || /[\r\n]/.test(line))) problems.push(`${label}: write each ${kind} point on one line, with no blank ones.`);
     }
     if (typeof rule.applies_to === "string" && /[\r\n]/.test(rule.applies_to)) problems.push(`${label}: write Applies to on one line.`);
   });

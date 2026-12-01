@@ -10,6 +10,12 @@
 
 This plan defines sequencing. It does not override the product specification.
 
+**Rule levels** (decision record 0019) take precedence over the phase text below
+where they differ: the card is the admin's rules (Meets, Misses, Mixed, Not a
+fault), each rule is judged in its own model call as meets, mixed or misses with
+a justification, and there are no scores, weights, must-pass flags, confidence,
+mood words or photo summary.
+
 **Sprint 3 changes** (decision records 0011 to 0016) take precedence over the
 phase text below where they differ: there is no repair of invalid model output
 and no exact-result reuse; the scope of the analysis phases ends at a validated

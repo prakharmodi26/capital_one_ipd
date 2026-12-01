@@ -171,6 +171,7 @@ def test_an_older_result_is_read_plainly_and_never_rewritten(uploader):
                 "evidence": "Soft daylight.",
             }
         ],
+        "file_facts": None,
     }
     assert AnalysisRun.objects.get(pk=run.pk).result == OLDER_RESULT
 

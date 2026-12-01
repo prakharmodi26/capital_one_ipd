@@ -198,9 +198,9 @@ and fails when a route has none.
 - `GET /guidelines/active`
 - `GET /guidelines/versions`
 - `GET /guidelines/versions/{id}`
-- `POST /guidelines/answer-cards` to start generating an answer card from
-  Markdown (admin).
-- `GET /guidelines/answer-cards/{id}` to read that generation's status and, when
+- `POST /guidelines/answer-cards` to start an AI draft of the rules from
+  Markdown (admin, secondary path).
+- `GET /guidelines/answer-cards/{id}` to read that draft's status and, when
   done, the validated card.
 - `POST /guidelines/tests` for temporary test sessions.
 - `POST /guidelines/versions` for `Save and use`.
@@ -220,9 +220,9 @@ historical versions.
 `POST /guidelines/versions` accepts `answer_card`, `markdown` and `expected_sequence` (the
 active version loaded by the editor). It creates and activates a new version
 in one transaction and returns `201`. A stale sequence returns `409` with
-`GUIDELINE_CONFLICT`, creating neither a version nor an activation. Generated
-cards require nonblank Markdown. Hand-made cards can omit Markdown, which
-defaults to an empty string. The API preserves the supplied whitespace and
+`GUIDELINE_CONFLICT`, creating neither a version nor an activation. `answer_card`
+is required and must be a `card-meta-4` rules card (`AI_INTEGRATION.md`).
+Markdown may be omitted or blank, and defaults to an empty string. The API preserves the supplied whitespace and
 hashes the UTF-8 bytes with SHA-256. Contract version remains `1`.
 New sequences increase beyond all saved versions, including after reactivation.
 
@@ -242,49 +242,47 @@ recorded as a `rollback` activation; otherwise it is recorded as `activate`. It 
 hashes, and creation metadata remain unchanged. Unknown IDs return `404`.
 General administrative audit events are a separate backlog item.
 
-#### Answer card generation
+#### Answer card drafting (secondary)
 
-`POST /guidelines/answer-cards` takes `markdown` (at most 60,000 characters in the
-first version, because the compile call must fit the model context) and returns
-`202` with a generation id; it keeps no guideline version. Generation takes
-minutes, which is longer than the 120-second cap on synchronous model calls
-(ADR 0008), so it runs as a background job under ADR 0003 and the editor polls
-`GET /guidelines/answer-cards/{id}`. The read returns a status (`running`,
-`succeeded`, `failed`), and on success the validated card (`AI_INTEGRATION.md`)
-with its `guideline_hash` and any non-blocking warnings (for example quotes not
-found verbatim in the guideline). A failure returns a safe error category and no
-card; `model_busy` means every model-call slot stayed taken for the whole wait
-(ADR 0017), so trying again a moment later is fine. A generation is bound to the
-admin who started it and is discarded with the editor session.
+`POST /guidelines/answer-cards` takes `markdown` (at most 60,000 characters,
+because the call must fit the model context) and returns `202` with a draft id;
+it keeps no guideline version. Drafting takes minutes, longer than the
+120-second cap on synchronous model calls (ADR 0008), so it runs as a background
+job under ADR 0003 and the editor polls `GET /guidelines/answer-cards/{id}`. The
+read returns `id`, `status` (`running`, `succeeded`, `failed`), `created_at`,
+`finished_at`, `attempts`, and on success `card`: a validated `card-meta-4`
+rules card with ids made by code. A failure returns a safe `error` (`code`,
+`message`, and for `invalid_card` the schema `problems`) and no card;
+`model_busy` means every model-call slot stayed taken for the whole wait
+(ADR 0017). A draft is bound to the admin who started it and expires after two
+hours.
 
-For generated cards, the API runs the same validation as generation (meta-schema,
-unique ids, the fixed photo summary block) and compares `answer_card.guideline_hash`
-with the hash of `markdown`. A missing card, an invalid card or a hash mismatch
-returns `422` and creates neither a version nor an activation. Version reads
-return `answer_card`; a version stored before the current card format returns it
-converted to the current generated format. Hand-made `card-meta-3` cards are
-validated against their own schema and returned as saved. A live submission,
-batch start, or temporary test that would score a hand-made card returns
-`409 MANUAL_CARD_SCORING_PENDING`.
+On save, the API validates the card (schema, unique ids, Meets and Misses
+present) and returns `422 INVALID_ANSWER_CARD` with the problems for a missing
+or invalid card, including a card in an older format, creating neither a
+version nor an activation. Version reads return `answer_card` as stored: a
+`card-meta-4` card, or an older `card-meta-2` or `card-meta-3` card on versions
+saved before rule levels. A live submission, batch start or temporary test with
+an older card returns `409 ANSWER_CARD_OUTDATED`.
 
 #### Temporary tests
 
-The test answers an answer card, as a real analysis does. It returns no verdict
-and no pass or fail (ADR 0015). It uses the shared image-prep step (ADR 0011).
+The test judges the rules, as a real analysis does. It returns no verdict, score
+or pass or fail. It uses the shared image-prep step (ADR 0011).
 
 Both endpoints require an admin session and CSRF token, return `200` with the
 standard data envelope and `Cache-Control: no-store`, and retain no resource.
 
 - `POST /guidelines/tests`: multipart `markdown` (1 to 100,000 characters),
   `file` (JPEG/PNG, at most 20 MB) and an optional `answer_card` (JSON text, the
-  card to test with). Without `answer_card`, the newest saved version whose card
-  was generated from exactly this text is used. When there is neither, it
-  returns `409 NO_ANSWER_CARD`, asking the admin to generate the answer card
-  first. Returns `{analysis, context}`. `analysis` has `result` (`mode:
-  "answer_card"`, the photo summary, one answer per criterion with its
-  confidence, and the mood words) and `provenance` (where the card came from,
-  its guideline hash, the prompt and card versions and the model). `context` is
-  signed browser-held data for chat, not a durable analysis identifier.
+  card to test with). Without `answer_card`, the newest saved version with
+  exactly this text and a current card is used. When there is neither, it
+  returns `409 NO_ANSWER_CARD`. Returns `{analysis, context}`. `analysis` has
+  `result` (`mode: "answer_card"` and `answers`, one per rule in the run-result
+  shape) and `provenance` (`guideline`: "Version N" when the card equals that
+  saved version's card for the same text, else "Unsaved candidate"; the prompt
+  and card versions; the requested and returned model). `context` is signed
+  browser-held data for chat, not a durable analysis identifier.
 - `POST /guidelines/tests/messages`: multipart `context`, the same `file`, and
   `messages` (JSON array of alternating `{role, content}` objects, beginning
   and ending with a user message). Accepts up to ten previous turns and one
@@ -295,13 +293,13 @@ standard data envelope and `Cache-Control: no-store`, and retain no resource.
 Uploads are decoded, MIME/extension checked, bounded to 40 million pixels,
 orientation-normalized, resized to at most 2,048 pixels per side and stripped
 of metadata in memory. No temporary upload is written to disk. Invalid inputs
-return `400`, a sent card that is invalid or belongs to other text
-`422 INVALID_ANSWER_CARD`, invalid media `415`, oversize images `413`, a
+return `400`, a sent card that is invalid `422 INVALID_ANSWER_CARD`, a sent card
+in an older format `409 ANSWER_CARD_OUTDATED`, invalid media `415`, oversize images `413`, a
 guideline, image and chat that exceed the model's context or output budget
 `400 MODEL_INPUT_TOO_LONG`, and unavailable or invalid model replies
-`502 MODEL_UNAVAILABLE`. A test makes two model calls (the card and the photo
-summary) and a chat message one, each without retries. When only the summary
-call fails, the answers are returned with a null `photo_summary`. Every model
+`502 MODEL_UNAVAILABLE`. A test makes the same calls as an analysis (one per
+rule, plus the picture-kind check when a rule names a kind), all at once, and a
+chat message one, each without retries; any failed call fails the test. Every model
 call takes a slot from the shared model-call cap (ADR 0017). A test runs inside a
 web request, so it waits only `MODEL_CALL_TEST_WAIT_SECONDS` (10 s) for a free
 slot; when none frees up in time it returns `503 MODEL_BUSY` with
@@ -399,41 +397,35 @@ until the run succeeded.
       "guideline_version_id": "uuid",
       "guideline_sequence": 3,
       "guideline_content_hash": "sha256 hex",
-      "answer_card_version": "card-meta-2",
-      "prompt_template_version": "card-answer-1",
-      "output_schema_version": "result-1",
+      "answer_card_version": "card-meta-4",
+      "prompt_template_version": "rule-levels-1",
+      "output_schema_version": "result-2",
       "image_prep_version": "prep-1",
       "measurement_pack_version": null,
       "model_requested": "qwen3-vl-32b",
       "model_returned": "qwen3-vl-32b",
-      "request_params": {"temperature": 0, "logprobs": true}
+      "request_params": {"temperature": 0, "calls": 20, "rules_per_call": 1,
+                         "picture_kind_check": true, "logprobs": false}
     },
     "result": {
-      "result_version": "result-1",
-      "photo_summary": {
-        "content_description": "A sunlit street corner with a small shop.",
-        "vibe_and_mood": "Warm and calm.",
-        "sentiment": {"label": "positive", "analysis": "The scene is welcoming."},
-        "mood_words": ["warm", "calm", "everyday"],
-        "response_to_user": "The light looks bright and even. ..."
-      },
+      "result_version": "result-2",
       "answers": [
         {
-          "id": "real_and_true_feel",
-          "name": "Real and true feel",
-          "weight": "high",
-          "must_pass": true,
-          "answer": "75",
-          "score": 75,
-          "confidence": 0.9,
-          "score_probabilities": {"100": 0.05, "75": 0.9, "50": 0.03, "25": 0.01,
-                                  "0": 0.005, "cannot_assess": 0.003, "not_applicable": 0.002},
-          "evidence": "One sentence naming what is visible."
+          "id": "bright_natural_light",
+          "name": "Bright, natural light",
+          "applies_to": null,
+          "level": "misses",
+          "justification": "Hard shadows fall across both faces from a light on the left.",
+          "decided_by": "model"
+        },
+        {
+          "id": "card_product_shots",
+          "name": "Card product shots",
+          "applies_to": "photos that show a physical Capital One card",
+          "level": "not_applicable",
+          "justification": null,
+          "decided_by": "picture_kind_check"
         }
-      ],
-      "mood": [
-        {"id": "authentic_vs_artificial", "positive_word": "authentic",
-         "opposite_word": "artificial", "answer": "present"}
       ],
       "file_facts": {
         "format": "JPEG", "width": 4032, "height": 3024, "megapixels": 12.2,
@@ -442,11 +434,7 @@ until the run succeeded.
         "exposure_time_seconds": 0.008, "iso": 64, "flash": null
       }
     },
-    "brand_score": {
-      "score_version": "score-2", "score": 40, "uncapped_score": 82,
-      "capped": true, "cap": 40, "scored_count": 22, "not_scored_count": 2,
-      "must_pass_misses": [{"id": "bright_readable_lighting", "name": "Bright, readable lighting", "score": 25}]
-    },
+    "older_result": null,
     "measurements": null,
     "version": 1
   }
@@ -454,41 +442,26 @@ until the run succeeded.
 ```
 
 - **Versioning.** `result.result_version` names the shape of `result`
-  (`result-1`). A reader must support every stored version, so old and new runs
-  can be read together. `provenance` pins everything that produced the run.
-- **One answer per criterion** of the run's pinned answer card, in card order.
-  `id` is the card's criterion id and `name`, `weight` and `must_pass` come from
-  the card, never from the model. `answer` is one of `100`, `75`, `50`, `25`,
-  `0`, `cannot_assess` or `not_applicable`. `score` is the number for the five
-  scores and null for the other two; they are never mapped to a number.
-  `evidence` is one sentence for people, never parsed.
-- **Probabilities.** `score_probabilities` has the probability of every possible
-  answer, keyed by answer; `confidence` is the chosen answer's probability.
-  Both are null when the model gave no log-probabilities. They are
-  uncalibrated and decide nothing.
-- **Photo summary.** `response_to_user` is present only when context was given
-  (otherwise null). It answers from what is visible and never judges pass or
-  fail.
+  (`result-2`). `provenance` pins everything that produced the run.
+- **One answer per rule** of the run's pinned card, in card order. `id`, `name`
+  and `applies_to` come from the card, never from the model. `level` is one of
+  `meets`, `mixed`, `misses`, `cannot_assess` or `not_applicable`.
+  `justification` is what the model saw, for people, never parsed. `decided_by`
+  is `model`, or `picture_kind_check` when the photo is not the kind the rule
+  applies to; then `level` is `not_applicable` and `justification` is null.
+- **Older results.** A run saved in the older `result-1` format has `result:
+  null` and `older_result: {result_version: "result-1", answers: [{id, name,
+  answer, evidence}]}`: its stored answers read plainly, where `answer` is the
+  stored `100`, `75`, `50`, `25`, `0`, `cannot_assess` or `not_applicable`. The
+  stored document is never rewritten. A run that has not succeeded has both
+  null.
 - **File facts** are the whitelisted metadata of `VISUAL_ANALYSIS.md`. A fact
   that is absent is null, never guessed.
 - **Measurements.** `measurements` and `provenance.measurement_pack_version` are
   null until the measurement work lands (ADR 0015). They are never sent to the
   model.
-- **Brand match score.** `brand_score` is the weighted average of the numeric
-  scores, where a high-weight criterion counts 3, medium 2 and low 1.
-  `cannot_assess` and `not_applicable` are left out, not counted as 0, and
-  counted in `not_scored_count`. A must-pass criterion is meant to be met
-  fully, so `must_pass_misses` lists every must-pass criterion below 100 and the
-  worst one caps `score`: 80 for 75, 60 for 50, 40 for 25 or 0 (`cap`, null when
-  none missed). A photo that breaks a strict rule never shows a high match.
-  `uncapped_score` is the average before the cap and `capped` says whether the
-  cap lowered it. It is worked out
-  when the run is read, never stored, and is null while the run has no answers.
-  `score_version` names the formula (ADR 0018). The admin guideline test
-  returns the same object as `result.brand_score`.
-- **No verdict.** There is no verdict, no pass or fail, and no
-  `decision_policy_version` (ADR 0015). The brand match score is a number to
-  compare photos by, not a pass or fail (ADR 0018).
+- **No verdict and no score.** There is no verdict, no overall score, no pass or
+  fail, and no `decision_policy_version` (ADR 0019).
 - **Run state.** `status` is `pending_upload`, `queued`, `processing`,
   `succeeded`, `failed` or `cancelled`. `try_count` is the number of tries
   started in the current round, shown as "try N of `max_tries`"; a manual retry
@@ -508,6 +481,7 @@ until the run succeeded.
 | `model_output_too_long` | The reply was cut off | false |
 | `image_missing` | The photo is not in storage | false |
 | `answer_card_missing` | The guideline has no card | false |
+| `answer_card_outdated` | The guideline's card is in an older format (queued before rule levels) | false |
 | `abandoned` | A worker crashed and tries ran out | true |
 | `internal_error` | Anything else | true |
 
@@ -536,7 +510,7 @@ attempt has:
 | `outcome` | everyone | `running`, `succeeded`, `failed`, `retry_scheduled` (a transient failure put the run back on the queue) or `abandoned` (the worker crashed). |
 | `error_code` | everyone | Null unless the try failed. |
 | `model_request_id` | admins only | The model's request ids of the try's calls, card first, comma separated (a call that was not made again has none). Null when no call was answered. Omitted for everyone else. |
-| `raw_responses` | admins only | `{card, summary}` raw model replies, each a string or null. Omitted for everyone else. Never written to logs. |
+| `raw_responses` | admins only | The raw reply text per call key (`kinds`, `rules:<ids>`); attempts saved before `result-2` use `card` and `summary`. Omitted for everyone else. Never written to logs. Log-probabilities are never returned. |
 
 #### Retry
 

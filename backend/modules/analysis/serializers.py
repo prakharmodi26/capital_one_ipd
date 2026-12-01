@@ -39,24 +39,6 @@ class RuleAnswerSerializer(serializers.Serializer):
     )
 
 
-class OlderAnswerSerializer(serializers.Serializer):
-    id = serializers.CharField(allow_null=True)
-    name = serializers.CharField(allow_null=True)
-    answer = serializers.CharField(
-        allow_null=True,
-        help_text="As stored: 100, 75, 50, 25 or 0 on the older scale, or cannot_assess or "
-        "not_applicable.",
-    )
-    evidence = serializers.CharField(allow_null=True)
-
-
-class OlderResultSerializer(serializers.Serializer):
-    """A result saved in the older result-1 format, read into its plain stored answers."""
-
-    result_version = serializers.CharField()
-    answers = OlderAnswerSerializer(many=True)
-
-
 class FileFactsSerializer(serializers.Serializer):
     """Whitelisted facts about the original file. Absent facts are null, never guessed."""
 
@@ -75,6 +57,25 @@ class FileFactsSerializer(serializers.Serializer):
     exposure_time_seconds = serializers.FloatField(allow_null=True)
     iso = serializers.IntegerField(allow_null=True)
     flash = serializers.CharField(allow_null=True)
+
+
+class OlderAnswerSerializer(serializers.Serializer):
+    id = serializers.CharField(allow_null=True)
+    name = serializers.CharField(allow_null=True)
+    answer = serializers.CharField(
+        allow_null=True,
+        help_text="As stored: 100, 75, 50, 25 or 0 on the older scale, or cannot_assess or "
+        "not_applicable.",
+    )
+    evidence = serializers.CharField(allow_null=True)
+
+
+class OlderResultSerializer(serializers.Serializer):
+    """A result saved in the older result-1 format, read into its plain stored answers."""
+
+    result_version = serializers.CharField()
+    answers = OlderAnswerSerializer(many=True)
+    file_facts = FileFactsSerializer(allow_null=True)
 
 
 class RunResultSerializer(serializers.Serializer):
