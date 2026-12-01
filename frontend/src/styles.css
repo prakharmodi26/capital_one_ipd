@@ -682,6 +682,9 @@ input[type="file"]::file-selector-button {
     font-weight: 600;
     cursor: pointer;
 }
+.test-summary {
+    margin-bottom: 1rem;
+}
 .test-conversation {
     list-style: none;
     margin: 0;
@@ -1177,6 +1180,13 @@ input[type="file"]::file-selector-button {
 .run-result {
   display: grid;
   gap: 1rem;
+}
+
+.word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
 }
 
 .photo-cell {
