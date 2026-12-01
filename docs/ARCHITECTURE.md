@@ -103,11 +103,12 @@ ownership boundaries.
 - Fetch the original, make or reuse the prepared model copy, and extract
   whitelisted metadata (`VISUAL_ANALYSIS.md`). The measurement pack is added
   last (ADR 0015).
-- Take a slot from the shared model-call cap, then call the model adapter for
-  the card call and the summary call in parallel.
-- Check every reply (normal stop reason, full schema with Pydantic and JSON
-  Schema, every criterion answered exactly once). A failed check fails the run
-  at once. There is no repair or re-ask (ADR 0011).
+- Call the model adapter once per rule (grouped by `ANALYSIS_RULES_PER_CALL`),
+  plus the picture-kind check when a rule names a kind, all in parallel; each
+  call takes its own slot from the shared model-call cap (ADR 0019).
+- Check every reply (normal stop reason, full JSON Schema, every rule answered
+  exactly once). A failed check fails the run at once. There is no repair or
+  re-ask (ADR 0011).
 - On a connection error, timeout, 429/5xx or a full model-call cap, record the
   attempt and put the run back on `queued` with a retry time instead of waiting
   inside the worker.
@@ -200,7 +201,7 @@ worker management (ADR 0012).
 
 One Python adapter owns model endpoint configuration, authentication, timeouts,
 request mapping, response mapping, and streaming support. It serves three request
-types: card compilation, card analysis and photo summary, and chat. The adapter uses the
+types: card compilation, rule and picture-kind calls, and chat. The adapter uses the
 OpenAI Python SDK with the configured endpoint's OpenAI-compatible base URL and
 credentials (`VISION_MODEL_*`, ADR 0016). It does not call OpenAI-hosted models.
 Domain services do not depend on SDK-specific response objects.
@@ -231,7 +232,7 @@ sequenceDiagram
     W->>D: Claim run with a claim token
     W->>S: Read image, or the stored model copy
     W->>W: Prepare image, read metadata
-    W->>M: Answer the card and write the summary (two calls in parallel)
+    W->>M: One call per rule plus the picture-kind check (in parallel)
     M-->>W: Return structured responses
     W->>W: Check every reply and sanitize
     W->>D: Commit result (claim holder only) or record the attempt
@@ -258,10 +259,11 @@ Live and bulk submissions use one pipeline:
    is stored once per image and reused on retries.
 7. Compute the measurement pack on the prepared image (stored, not sent to the
    model). Deferred until the measurement work lands (ADR 0015).
-8. Render the pinned answer card, the prompt templates and the user's context.
-9. Call the model to answer the card and, in parallel, to write the photo
-   summary.
-10. Check every reply: normal stop reason, full schema, every criterion answered
+8. Render the pinned card's rules, the prompt templates and the user's context.
+9. Call the model once per rule (grouped by `ANALYSIS_RULES_PER_CALL`) and, when
+   a rule names a kind of photo, once for the picture-kind check, all in
+   parallel (ADR 0019).
+10. Check every reply: normal stop reason, full schema, every rule answered
     exactly once. A reply that fails fails the run at once. There is no repair
     or re-ask (ADR 0011).
 11. Sanitize the output.
