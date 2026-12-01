@@ -2,15 +2,44 @@ import { formatDate } from "../analysisStatus";
 import { RuleAnswers } from "./RuleAnswers";
 
 /**
- * The validated result of one run: one level and justification per rule of the guideline's
- * rules. There is no score and no verdict; the answers are suggestions. A run saved in the older
- * format (`older_result`) shows its stored answers as they were.
+ * The validated result of one run: the photo summary and one level and justification per rule of
+ * the guideline's rules. There is no score and no verdict; the answers are suggestions. A run saved
+ * without a summary shows none. A run saved in the older format (`older_result`) shows its stored
+ * answers as they were.
  */
 export function RunResult({ run }) {
   const { result, older_result: older, provenance } = run;
   const facts = (result ?? older).file_facts;
+  const summary = result?.photo_summary;
   return (
     <div className="run-result">
+      {summary && (
+        <div className="panel" aria-label="Photo summary">
+          <div className="panel-header">
+            <h2>Photo summary</h2>
+          </div>
+          <p>{summary.content_description}</p>
+          <p className="muted">{summary.vibe_and_mood}</p>
+          <p>
+            <span className="badge">Sentiment: {summary.sentiment.label}</span> <span className="muted small">{summary.sentiment.analysis}</span>
+          </p>
+          {summary.mood_words.length > 0 && (
+            <p className="word-list">
+              {summary.mood_words.map((word) => (
+                <span key={word} className="badge">
+                  {word}
+                </span>
+              ))}
+            </p>
+          )}
+          {summary.response_to_user && (
+            <div className="form-notice" aria-label="Answer to your question">
+              <strong>Answer to your question:</strong> {summary.response_to_user}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="panel" aria-label="Rules">
         <div className="panel-header">
           <h2>{result ? "Rules" : "Criteria"}</h2>

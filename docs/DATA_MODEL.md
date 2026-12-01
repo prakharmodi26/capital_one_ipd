@@ -167,7 +167,8 @@ One independent analysis of a submission:
   until the measurement work lands (ADR 0015).
 - Validated versioned result document (`result-2`): one answer per rule of the
   pinned card (level, justification, and whether the model or the picture-kind
-  check decided it) and the file facts. Runs saved before rule levels keep their
+  check decided it), the display-only photo summary (absent on runs saved
+  before it came back) and the file facts. Runs saved before rule levels keep their
   `result-1` document (scores, weights, confidence, mood words, photo summary)
   unchanged; the API reads it into its plain stored answers (`older_result`).
 - `computed_verdict`, `effective_verdict` and the decision-policy version:
@@ -344,8 +345,8 @@ object storage or the server session. Closing or refreshing discards it.
 
 - Parsed guideline definition.
 - The answer card.
-- Rule answers (level, justification); older results with scores,
-  probabilities, photo summary and mood words.
+- Rule answers (level, justification) and the photo summary; older results
+  with scores, probabilities, photo summary and mood words.
 - Textual evidence.
 - Uncertainty details.
 - Model usage/provenance extensions.

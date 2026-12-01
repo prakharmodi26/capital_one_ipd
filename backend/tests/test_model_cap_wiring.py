@@ -169,9 +169,9 @@ def test_the_guideline_test_is_busy_when_the_cap_stays_full(
 def test_the_guideline_test_answers_while_most_shared_slots_are_taken(
     admin, model_that_would_answer, settings
 ):
-    """A batch call holds one of the two shared slots, so the test's four calls (three rules and
-    the kind check) find the cap full at first. They take turns on the free slot within the
-    analysis wait instead of failing the test as busy."""
+    """A batch call holds one of the two shared slots, so the test's five calls (three rules, the
+    kind check and the summary) find the cap full at first. They take turns on the free slot
+    within the analysis wait instead of failing the test as busy."""
     settings.MODEL_CALL_CAP = 3
     settings.MODEL_CALL_LIVE_RESERVE = 1
     settings.MODEL_CALL_WAIT_SECONDS = 5
@@ -197,7 +197,7 @@ def test_the_guideline_test_answers_while_most_shared_slots_are_taken(
     assert response.status_code == 200
     answers = response.json()["data"]["analysis"]["result"]["answers"]
     assert [a["level"] for a in answers] == ["meets", "meets", "meets"]
-    assert model_that_would_answer.call_count == 4
+    assert model_that_would_answer.call_count == 5
     assert flight["most"] == 1
 
 

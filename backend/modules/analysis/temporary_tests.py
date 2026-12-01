@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal
 
@@ -135,20 +136,30 @@ def resolve_card(markdown, answer_card):
     return version.answer_card, f"Version {version.sequence}"
 
 
-def card_preview(card, source, image_url, adapter):
+def _summary(image_url, adapter):
     try:
-        answers, replies = card_analysis.score_photo(card, image_url, adapter)
-    except ModelBudgetExceeded:
-        raise ModelBudgetError() from None
-    except ModelBusy:
-        raise ModelBusyError() from None
-    except ModelUnavailable:
-        raise ModelServiceError() from None
-    except card_analysis.AnswerFailed as exc:
-        logger.warning("Model call failed", extra={"model_failure": "invalid_rule_answer"})
-        raise ModelServiceError() from exc
+        return card_analysis.summarize_photo(image_url, adapter)
+    except (ModelBudgetExceeded, ModelUnavailable, card_analysis.AnswerFailed):
+        return None  # the rule answers still stand without the summary
+
+
+def card_preview(card, source, image_url, adapter):
+    # The summary call goes out with the rule calls; if it fails the test shows no summary.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        summary = pool.submit(_summary, image_url, adapter)
+        try:
+            answers, replies = card_analysis.score_photo(card, image_url, adapter)
+        except ModelBudgetExceeded:
+            raise ModelBudgetError() from None
+        except ModelBusy:
+            raise ModelBusyError() from None
+        except ModelUnavailable:
+            raise ModelServiceError() from None
+        except card_analysis.AnswerFailed as exc:
+            logger.warning("Model call failed", extra={"model_failure": "invalid_rule_answer"})
+            raise ModelServiceError() from exc
     return {
-        "result": {"mode": "answer_card", "answers": answers},
+        "result": {"mode": "answer_card", "photo_summary": summary.result(), "answers": answers},
         "provenance": {
             "guideline": source,
             "prompt_version": card_analysis.PROMPT_VERSION,

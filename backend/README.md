@@ -105,12 +105,13 @@ uv run python manage.py run_scheduler
 
 Worker concurrency is the `--concurrency` flag on each command (in Compose it is
 `LIVE_WORKER_CONCURRENCY` and `BATCH_WORKER_CONCURRENCY`). 2 and 6 suit the current model
-server: 8 photos with two calls each is at most 16 model calls at once. Postgres holds
+server: 8 photos at once, and the shared model-call cap (`MODEL_CALL_CAP`, 16) bounds how many
+of their calls reach the model together. Postgres holds
 every run and decides; Redis only carries run ids.
 
-- **Workers** claim a run atomically, read the photo, make the two model calls
-  (card and summary) in parallel, check both replies and save the result. Only the
-  claim holder can save.
+- **Workers** claim a run atomically, read the photo, make the model calls (one per
+  rule, the picture-kind check when a rule names a kind, and the photo summary) in
+  parallel, check every reply and save the result. Only the claim holder can save.
 - **`run_scheduler`** ticks every `ANALYSIS_SCHEDULER_TICK_SECONDS`. It sends new
   runs the API could not send, retries whose wait is over and runs sent but never
   claimed, and it recovers a run whose worker died (its claim expired). It keeps

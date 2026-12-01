@@ -88,8 +88,10 @@ flowchart TD
     Claim --> Prep[Prepare image, reuse the stored model copy]
     Prep --> Rules[One call per rule, all at once]
     Prep --> Kinds[Picture-kind check, when a rule names a kind]
+    Prep --> Summary[Photo summary call, display only]
     Rules --> Check{Every reply passes every check?}
     Kinds --> Check
+    Summary --> Check
     Check -->|Transport failure, tries remain| Wait[Record attempt, queue again with retry time]
     Wait --> Queue
     Check -->|Any other failure, or tries used up| Failed[Mark run failed with error code]
@@ -100,14 +102,16 @@ flowchart TD
 
 The run pins the active guideline, and with it the answer card, at creation. A
 later guideline activation does not affect queued or running work. The context
-text, when given, is stored with the run and passed to every rule call.
+text, when given, is stored with the run and passed to every rule call and to
+the photo summary call.
 Every upload calls the model; a result is never copied from an earlier run of
 the same image (ADR 0013).
 
 All of a photo's calls are sent at once (`ANALYSIS_RULES_PER_CALL` can group
 rules into fewer calls); the shared model-call cap bounds how many reach the
 model together. A rule whose kind of photo the picture-kind check rules out is
-not applicable. The run succeeds only when every reply is valid, so a partial
+not applicable. The photo summary call is sent with the rule calls; its reply is
+shown above the rules and never changes a rule's level. The run succeeds only when every reply is valid, so a partial
 answer is never saved as a success. Calls that succeeded are kept when others
 fail for a transport reason, and only the failed calls are redone on the next
 try.

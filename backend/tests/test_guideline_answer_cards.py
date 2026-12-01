@@ -13,7 +13,7 @@ from modules.guidelines import cards
 from modules.guidelines.models import GuidelineActivation, GuidelineVersion
 from modules.submissions.models import Submission
 from shared.vision import ModelReply
-from tests.analysis_helpers import FakeModel
+from tests.analysis_helpers import SUMMARY, SUMMARY_KEY, FakeModel, reply
 from tests.card_helpers import KIND, RULE_IDS, SAMPLE_CARD, adapter_factory
 from tests.test_answer_cards import MARKDOWN
 from tests.test_api_basics import login
@@ -177,12 +177,12 @@ def test_regular_users_still_cannot_save(admin):
 
 
 class TestModel(FakeModel):
-    """The fake model, plus a chat answer for calls that are not rule or kind calls."""
+    """The fake model, plus a chat answer for calls that are not rule, kind or summary calls."""
 
     __test__ = False
 
     def complete(self, messages, schema, **kwargs):
-        if kwargs.get("name") not in ("picture_kinds", "rule_answers"):
+        if kwargs.get("name") not in ("picture_kinds", "rule_answers", "photo_summary"):
             self.calls.append({"messages": messages, "schema": schema, "key": "chat", **kwargs})
             return ModelReply(
                 '{"answer": "The first rule was mixed."}', "fake-qwen", "fake-qwen-returned"
@@ -266,7 +266,8 @@ def test_image_test_uses_the_saved_card_and_gives_levels(admin, qwen):
     analysis = response.json()["data"]["analysis"]
     result = analysis["result"]
     assert result["mode"] == "answer_card"
-    assert set(result) == {"mode", "answers"}  # no score, no summary, no mood
+    assert set(result) == {"mode", "photo_summary", "answers"}  # no score, no mood pairs
+    assert result["photo_summary"] == {**SUMMARY, "response_to_user": None}
     assert analysis["provenance"]["guideline"] == "Version 1"
     assert analysis["provenance"]["schema_version"] == cards.CARD_VERSION
     assert [a["id"] for a in result["answers"]] == RULE_IDS
@@ -281,8 +282,17 @@ def test_image_test_uses_the_saved_card_and_gives_levels(admin, qwen):
     }
     assert second["level"] == "not_applicable" and second["decided_by"] == "picture_kind_check"
     assert sorted(c["key"] for c in qwen.calls) == sorted(
-        ["kinds", *(f"rules:{i}" for i in RULE_IDS)]
+        ["kinds", *(f"rules:{i}" for i in RULE_IDS), "summary"]
     )
+
+
+def test_an_image_test_whose_summary_fails_still_gives_the_rule_levels(admin, qwen):
+    qwen.queues[SUMMARY_KEY].append(reply("not json"))
+    response = run_test(admin, card=SAMPLE_CARD)
+    assert response.status_code == 200
+    result = response.json()["data"]["analysis"]["result"]
+    assert result["photo_summary"] is None
+    assert [a["level"] for a in result["answers"]] == ["meets", "meets", "meets"]
 
 
 def test_image_test_writes_nothing(admin, qwen):

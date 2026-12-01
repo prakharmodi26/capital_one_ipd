@@ -102,6 +102,10 @@ export function GuidelineTestArea({ markdown, card, onClose }) {
           <div className="test-result">
             <h3>Temporary analysis result</h3>
             <p className="muted small">Suggestions only. Each rule is judged on its own.</p>
+            {test.analysis.result.photo_summary && <div className="test-summary">
+              <p>{test.analysis.result.photo_summary.content_description}</p>
+              <p className="muted">{test.analysis.result.photo_summary.vibe_and_mood}</p>
+            </div>}
             <RuleAnswers answers={test.analysis.result.answers} />
             <p className="muted small">{test.analysis.provenance.guideline ?? "Unsaved candidate"} · {test.analysis.provenance.schema_version} · {test.analysis.provenance.returned_model}</p>
             {(markdown !== test.markdown || JSON.stringify(card) !== test.card) && <p className="form-notice">The guideline or its rules have changed. Run another test to use your latest edits. This chat uses the tested candidate.</p>}

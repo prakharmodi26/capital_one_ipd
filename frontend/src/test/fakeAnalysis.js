@@ -5,10 +5,17 @@
 export const ADMIN_ID = "00000000-0000-4000-8000-0000000000a2";
 const ADMIN = { id: ADMIN_ID, username: "demo_admin" };
 
-/** The validated result of a succeeded run: one answer per rule of the card. */
-export function makeResult() {
+/** The validated result of a succeeded run: the photo summary and one answer per rule of the card. */
+export function makeResult(context) {
   return {
     result_version: "result-2",
+    photo_summary: {
+      content_description: "A harbor at dawn with two small boats.",
+      vibe_and_mood: "Calm and quiet.",
+      sentiment: { label: "positive", analysis: "The scene is peaceful." },
+      mood_words: ["calm", "quiet"],
+      response_to_user: context ? "The light looks bright and even." : null,
+    },
     answers: [
       { id: "bright_natural_light", name: "Bright natural light", applies_to: null, level: "mixed", justification: "Sunlight falls on the water, but the boats are in hard shadow.", decided_by: "model" },
       { id: "relaxed_people", name: "Relaxed people", applies_to: "photos of people", level: "not_applicable", justification: null, decided_by: "picture_kind_check" },
@@ -70,7 +77,7 @@ export function createFakeAnalysis({ json, error }, { outcome = "succeeded", upl
 
   const runView = (run) => ({
     ...statusView(run), submission_id: run.submission_id, context: run.context || null, provenance: PROVENANCE, measurements: null, version: 1,
-    result: run.status === "succeeded" ? makeResult() : null,
+    result: run.status === "succeeded" ? makeResult(run.context) : null,
     older_result: null,
   });
 

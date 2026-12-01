@@ -3,9 +3,9 @@
 1. Claim: switch the run from `queued` to `processing` atomically, with a claim token.
 2. Prepare: load the stored model copy of the photo (made once per image).
 3. Call: every call of the photo runs at once (`card_analysis.requests_for`): one per rule by
-   default, plus the picture-kind check when a rule names a kind. A call whose valid reply a
-   previous try kept is not repeated. The shared model-call cap bounds how many reach the
-   model together.
+   default, plus the picture-kind check when a rule names a kind, plus the photo summary call
+   (display only, never read for a rule's level). A call whose valid reply a previous try kept
+   is not repeated. The shared model-call cap bounds how many reach the model together.
 4. Check: stop reason, full schema, every rule answered exactly once, sanitized strings.
 5. Save: only the claim holder may write. A run succeeds only when every reply is valid.
    Otherwise the run is queued again with a retry time (connection errors, timeouts,
@@ -193,6 +193,10 @@ def _reusable(partial: dict | None, key: str, copy_name: str) -> dict | None:
     """The stored valid call of an earlier try, if it still fits this try."""
     if not partial or partial.get("prompt_version") != card_analysis.PROMPT_VERSION:
         return None
+    if key == card_analysis.SUMMARY and (
+        partial.get("summary_prompt_version") != card_analysis.SUMMARY_PROMPT_VERSION
+    ):
+        return None
     if partial.get("copy") != copy_name:
         return None
     stored = (partial.get("calls") or {}).get(key)
@@ -245,7 +249,10 @@ def _run_try(run: AnalysisRun, adapter: VisionAdapter, outcome: TryOutcome) -> N
     except StorageUnavailable:
         raise AnalysisFailure("internal_error", ["storage unavailable"]) from None
 
-    requests = card_analysis.requests_for(card, photo.data_url(), user_context=run.context)
+    image_url = photo.data_url()
+    rule_requests = card_analysis.requests_for(card, image_url, user_context=run.context)
+    summary_request = card_analysis.summary_request(image_url, user_context=run.context)
+    requests = [*rule_requests, summary_request]
     copy_name = derivatives.model_copy_name()
     calls = {}
     todo = []
@@ -264,6 +271,7 @@ def _run_try(run: AnalysisRun, adapter: VisionAdapter, outcome: TryOutcome) -> N
     valid = {key: c for key, c in outcome.calls.items() if c.status != "failed"}
     outcome.partial = {
         "prompt_version": card_analysis.PROMPT_VERSION,
+        "summary_prompt_version": card_analysis.SUMMARY_PROMPT_VERSION,
         "copy": copy_name,
         "calls": {key: _partial_entry(c) for key, c in valid.items()},
     }
@@ -276,12 +284,14 @@ def _run_try(run: AnalysisRun, adapter: VisionAdapter, outcome: TryOutcome) -> N
             outage=any(f.outage for f in failures),
         )
 
-    answers = card_analysis.answers_from(
-        card, {key: _checked(c) for key, c in outcome.calls.items()}
-    )
+    checked = {key: _checked(c) for key, c in outcome.calls.items()}
+    # The summary is display only: its reply never reaches the rule answers.
+    summary = checked.pop(card_analysis.SUMMARY)
+    answers = card_analysis.answers_from(card, checked)
     meta = _model_names(outcome.calls)
     outcome.result = {
         "result_version": RESULT_VERSION,
+        "photo_summary": {"response_to_user": None, **summary},
         "answers": answers,
         "file_facts": file_facts(photo.metadata, run.submission.image_blob.size_bytes),
     }
@@ -296,7 +306,9 @@ def _run_try(run: AnalysisRun, adapter: VisionAdapter, outcome: TryOutcome) -> N
             "calls": len(requests),
             "rules_per_call": settings.ANALYSIS_RULES_PER_CALL,
             "picture_kind_check": card_analysis.KINDS in outcome.calls,
-            "max_tokens": max(r.max_tokens for r in requests),
+            "max_tokens": max(r.max_tokens for r in rule_requests),
+            "summary_prompt_version": card_analysis.SUMMARY_PROMPT_VERSION,
+            "summary_max_tokens": summary_request.max_tokens,
             "logprobs": settings.VISION_MODEL_REQUEST_LOGPROBS,
             "timeout_seconds": settings.VISION_MODEL_WORKER_TIMEOUT_SECONDS,
             "image_max_side": settings.VISION_MODEL_IMAGE_MAX_SIDE,

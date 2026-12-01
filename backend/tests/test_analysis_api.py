@@ -21,8 +21,11 @@ from shared.vision import ModelUnavailable
 from tests.analysis_helpers import (
     FIRST,
     KINDS,
+    RESPONSE,
     RULE_IDS,
     SECOND,
+    SUMMARY,
+    SUMMARY_KEY,
     FakeModel,
     make_run,
     png_bytes,
@@ -94,8 +97,9 @@ def test_a_succeeded_run_is_read_in_the_contract_shape(uploader):
     assert detail["older_result"] is None
     assert "brand_score" not in detail
     result = detail["result"]
-    assert set(result) == {"result_version", "answers", "file_facts"}
+    assert set(result) == {"result_version", "photo_summary", "answers", "file_facts"}
     assert result["result_version"] == "result-2"
+    assert result["photo_summary"] == {**SUMMARY, "response_to_user": RESPONSE}
     assert [a["id"] for a in result["answers"]] == RULE_IDS
     assert set(result["answers"][0]) == {
         "id",
@@ -319,7 +323,17 @@ def test_the_request_ids_of_every_call_of_a_try_are_listed(admin):
     assert set(attempt["model_request_id"].split(", ")) == {
         f"req-{KINDS}",
         *(f"req-rules:{i}" for i in RULE_IDS),
+        f"req-{SUMMARY_KEY}",
     }
+
+
+def test_a_run_saved_without_a_summary_reads_with_a_null_summary(uploader):
+    run = succeeded_run()
+    stored = {k: v for k, v in run.result.items() if k != "photo_summary"}
+    AnalysisRun.objects.filter(pk=run.pk).update(result=stored)
+    result = data(get(uploader, f"/analysis-runs/{run.pk}"))["result"]
+    assert result["photo_summary"] is None
+    assert [a["id"] for a in result["answers"]] == RULE_IDS
 
 
 def test_older_attempts_show_their_card_and_summary_replies(admin):

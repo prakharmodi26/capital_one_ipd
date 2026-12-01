@@ -245,7 +245,14 @@ def check_photo(
         cache_file.parent.mkdir(parents=True, exist_ok=True)
         temp = cache_file.with_suffix(f".{threading.get_ident()}.tmp")
         temp.write_text(json.dumps(result.to_dict()), encoding="utf-8")
-        temp.replace(cache_file)  # written whole or not at all
+        try:
+            temp.replace(cache_file)  # written whole or not at all
+        except PermissionError:
+            # Windows refuses the replace while another thread replaces the same file; that
+            # thread writes the same result for the same key, so its copy is kept.
+            temp.unlink(missing_ok=True)
+            if not cache_file.exists():
+                raise
     return result
 
 
