@@ -153,7 +153,7 @@ def rule_id(name: str, used: set[str]) -> str:
 
 
 # Bump when any prompt below, a schema, or a call's token budget changes.
-PROMPT_VERSION = "rule-levels-1"
+PROMPT_VERSION = "rule-levels-2"
 KINDS = "kinds"
 
 SYSTEM = (
@@ -202,9 +202,13 @@ def _object(properties: dict) -> dict:
 
 
 def rule_block(rule: dict) -> str:
-    """One rule as the model reads it: its id, name and lines, labelled as the admin wrote them."""
+    """One rule as the model reads it: its id, name and lines, labelled as the admin wrote them,
+    then, for a rule about one kind of photo, the line naming that kind (as in the Capital One
+    rule experiment, where one rule per call scored best with it)."""
     lines = [f"[{rule['id']}]", f"Field: {rule['name']}", "What to look for:"]
     lines += [f"- {label}: {text}" for kind, label in LINE_KINDS.items() for text in rule[kind]]
+    if rule["applies_to"]:
+        lines.append(f"Does not apply when: The picture is not this kind: {rule['applies_to']}.")
     return "\n".join(lines)
 
 

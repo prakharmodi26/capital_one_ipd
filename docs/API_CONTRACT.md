@@ -398,7 +398,7 @@ until the run succeeded.
       "guideline_sequence": 3,
       "guideline_content_hash": "sha256 hex",
       "answer_card_version": "card-meta-4",
-      "prompt_template_version": "rule-levels-1",
+      "prompt_template_version": "rule-levels-2",
       "output_schema_version": "result-2",
       "image_prep_version": "prep-1",
       "measurement_pack_version": null,

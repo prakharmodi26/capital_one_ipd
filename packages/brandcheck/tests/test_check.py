@@ -46,6 +46,13 @@ def test_the_model_reads_each_rule_as_written(card, photo_bytes):
         "- Not a fault: Soft, gradual shadows that give faces shape are fine."
     )
     assert model.rule_calls()[0]["messages"][0]["content"] == scorer.SYSTEM
+    kind_rule = next(
+        c for c in model.rule_calls() if "real_unposed_moments" in c["schema"]["properties"]
+    )
+    assert kind_rule["messages"][1]["content"][0]["text"].endswith(
+        "- Misses: Someone staring at a phone screen is the main action of the photo.\n"
+        f"Does not apply when: The picture is not this kind: {KIND}."
+    )
     kinds = next(c for c in model.calls if c["name"] == "picture_kinds")
     assert kinds["messages"][1]["content"][0]["text"].endswith(f"\n- {KIND}")
 

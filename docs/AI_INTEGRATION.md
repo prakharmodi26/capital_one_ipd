@@ -289,8 +289,10 @@ What to look for:
 ```
 
 The wording is the one proven in the Capital One rule experiment, which is why
-it still says "field". The rule's `applies_to` is not in the rule call; the
-picture-kind check handles it. The schema has one object per rule id in the
+it still says "field". A rule with an `applies_to` ends with one more line, as
+in that experiment: `Does not apply when: The picture is not this kind:
+<applies_to>.` The picture-kind check still decides whether such a rule applies
+(`rule-levels-2`; `rule-levels-1` had no such line). The schema has one object per rule id in the
 call, `justification` (1 to 700 characters) first, then `level` in
 {`meets`, `mixed`, `misses`, `cannot_assess`, `not_applicable`}. A grouped call
 lists several rule blocks and answers each.

@@ -130,6 +130,8 @@ def test_same_calls_and_answers_for_the_same_card_and_photo(
     ] == [(r.name, r.level, r.justification, r.applies_to, r.decided_by) for r in result.rules]
     assert result.rule(SAMPLE_CARD["rules"][1]["name"]).decided_by == "picture_kind_check"
     assert result.picture_kinds == {KIND: "no"}
+    kind_line = f"Does not apply when: The picture is not this kind: {KIND}."
+    assert sum(kind_line in c["messages"][1]["content"][0]["text"] for c in app.calls) == 1
 
 
 def test_same_prompt_with_the_uploaders_context(settings, photo):
