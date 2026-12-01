@@ -32,7 +32,6 @@ PUBLIC_FIELDS = (
     "created_at",
     "finished_at",
     "card",
-    "quote_warnings",
     "attempts",
     "error",
 )

@@ -7,8 +7,11 @@ schema.
 
 from typing import NamedTuple
 
-RESULT_VERSION = "result-1"
-MAX_CONTEXT_CHARS = 2000
+from shared.rule_scorer import MAX_CONTEXT_CHARS  # noqa: F401 - one limit for API and prompts
+
+RESULT_VERSION = "result-2"
+# Results saved before rule levels: shown as stored, in their older format.
+OLDER_RESULT_VERSION = "result-1"
 MAX_TRIES = 3
 
 
@@ -31,6 +34,9 @@ FAILURES = {
     ),
     "image_missing": Failure("The photo could not be found in storage.", False),
     "answer_card_missing": Failure("The brand guideline used has no answer card.", False),
+    "answer_card_outdated": Failure(
+        "The brand guideline used has an answer card in an older format.", False
+    ),
     "abandoned": Failure("Analysis was interrupted and did not finish.", True),
     "internal_error": Failure("Something went wrong while analyzing this photo.", True),
 }

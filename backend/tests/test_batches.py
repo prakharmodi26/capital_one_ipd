@@ -683,8 +683,7 @@ def test_a_running_photo_that_hits_a_transient_error_after_a_cancel_is_cancelled
     claim = pipeline.claim_run(runs[0].pk)
     act(mine, batch.pk, "cancel")
     model = FakeModel()
-    model.card.append(ModelUnavailable("connection"))
-    model.summary.append(ModelUnavailable("connection"))
+    model.fail_every_call(ModelUnavailable("connection"))
     outcome = pipeline.run_try(AnalysisRun.objects.get(pk=runs[0].pk), model)
     assert outcome.failure and outcome.failure.code == "model_unreachable"
     assert pipeline.save_outcome(claim, outcome) == "cancelled"
@@ -716,8 +715,7 @@ def test_a_retry_saved_while_a_cancel_commits_is_cancelled_by_the_next_scheduler
     batch, runs = make_batch(owner, photos=1)
     claim = pipeline.claim_run(runs[0].pk)
     model = FakeModel()
-    model.card.append(ModelUnavailable("timeout"))
-    model.summary.append(ModelUnavailable("timeout"))
+    model.fail_every_call(ModelUnavailable("timeout"))
     outcome = pipeline.run_try(AnalysisRun.objects.get(pk=runs[0].pk), model)
     act(mine, batch.pk, "cancel")  # the photo runs, so the cancel leaves it alone
     with patch("modules.batches.state.cancel_requested_for_run", return_value=False):

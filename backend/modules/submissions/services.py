@@ -10,7 +10,7 @@ from modules.analysis.contract import MAX_CONTEXT_CHARS
 from modules.analysis.models import AnalysisRun
 from modules.analysis.services import enqueue_run
 from modules.guidelines.models import ActiveGuideline
-from modules.guidelines.services import require_scoring_supported
+from modules.guidelines.services import require_current_card
 from modules.submissions import derivatives
 from modules.submissions.models import ImageBlob, Submission
 from shared import image_prep
@@ -66,7 +66,7 @@ def create_live_submission(*, upload, actor, context="") -> tuple[Submission, An
             "The active guideline has no answer card. Save it again with a card before "
             "uploading photos.",
         )
-    require_scoring_supported(pointer.guideline_version.answer_card)
+    require_current_card(pointer.guideline_version.answer_card)
     blob = store_original(image)
     ensure_derivatives(blob, image.data)
     with transaction.atomic():

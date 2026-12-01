@@ -62,7 +62,7 @@ class AnalysisRunAttemptsView(ListAPIView):
     def list(self, request, *args, **kwargs):
         page = self.paginate_queryset(self.get_queryset())
         admin = request.user.is_admin
-        if admin and any(a.raw_card_reply or a.raw_summary_reply for a in page):
+        if admin and any(a.raw_replies or a.raw_card_reply or a.raw_summary_reply for a in page):
             services.audit_raw_reply_access(
                 request.user, self.kwargs["run_id"], [a.attempt_number for a in page]
             )

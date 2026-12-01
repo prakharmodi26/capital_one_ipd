@@ -17,22 +17,13 @@ from modules.guidelines import cards
 from shared.api.exceptions import ModelServiceError
 from shared.model_cap import CallOrigin
 from shared.vision import ModelBudgetExceeded, ModelReply, ModelUnavailable, QwenAdapter
-from tests.card_helpers import adapter_factory
-from tests.test_answer_cards import SAMPLE_CARD
+from tests.analysis_helpers import FakeModel
+from tests.card_helpers import SAMPLE_CARD, adapter_factory
 from tests.test_api_basics import login
 from tests.test_uploads import bad_checksum_png
 
-CARD_REPLY = {
-    "fields": {f["id"]: {"score": "100", "evidence": "Seen."} for f in SAMPLE_CARD["fields"]},
-    "mood": {a["id"]: "present" for a in SAMPLE_CARD["mood_axes"]},
-}
-SUMMARY_REPLY = {
-    "content_description": "A bright, natural scene.",
-    "vibe_and_mood": "Calm.",
-    "sentiment": {"label": "positive", "analysis": "Warm daylight."},
-    "mood_words": ["calm", "bright", "warm"],
-}
 PATH = "/api/v1/guidelines/tests"
+RULE_CALLS = 1 + len(SAMPLE_CARD["rules"])  # the picture-kind check and one call per rule
 
 
 def image_file(color="white", fmt="PNG", name="test.png", mime="image/png"):
@@ -42,29 +33,34 @@ def image_file(color="white", fmt="PNG", name="test.png", mime="image/png"):
     return SimpleUploadedFile(name, output.getvalue(), mime)
 
 
-def card_for(markdown):
-    return {**SAMPLE_CARD, "guideline_hash": cards.guideline_hash(markdown)}
-
-
 def with_card(markdown, file=None):
-    """A test request that sends the answer card for `markdown`."""
-    card = json.dumps(card_for(markdown))
-    return {"markdown": markdown, "file": file or image_file(), "answer_card": card}
+    """A test request that sends the answer card with `markdown`."""
+    return {
+        "markdown": markdown,
+        "file": file or image_file(),
+        "answer_card": json.dumps(SAMPLE_CARD),
+    }
 
 
-class FakeAdapter:
-    """Replies in order: the card answer and the photo summary, then each chat answer."""
+class FakeAdapter(FakeModel):
+    """Rule and picture-kind calls get valid answers (see FakeModel); every other call is a
+    chat message and gets the next of `replies`, in order."""
 
     def __init__(self, replies=None):
-        self.replies = list(replies or [CARD_REPLY, SUMMARY_REPLY])
-        self.calls = []
+        super().__init__()
+        self.replies = list(replies or [])
 
     def complete(self, messages, schema, **kwargs):
-        self.calls.append((messages, schema))
+        if kwargs.get("name") in ("picture_kinds", "rule_answers"):
+            return super().complete(messages, schema, **kwargs)
+        self.calls.append({"messages": messages, "schema": schema, "key": "chat"})
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
         return ModelReply(json.dumps(reply), "fake-qwen", "fake-qwen-returned")
+
+    def chats(self):
+        return [c["messages"] for c in self.calls if c["key"] == "chat"]
 
 
 @pytest.fixture
@@ -121,11 +117,11 @@ def test_analysis_chat_are_stateless_and_excluded_from_history(fake, accounts):
     assert admin.get("/api/v1/history").json() == before
     assert admin.get("/api/v1/submissions").json() == submissions
     assert preview["analysis"]["result"]["mode"] == "answer_card"
-    assert preview["analysis"]["result"]["photo_summary"] == SUMMARY_REPLY
-    assert preview["analysis"]["result"]["brand_score"]["score_version"] == "score-2"
-    first_chat, second_chat = fake.calls[2][0], fake.calls[3][0]
+    assert set(preview["analysis"]["result"]) == {"mode", "answers"}
+    assert len(fake.calls) == RULE_CALLS + 2
+    first_chat, second_chat = fake.chats()
     assert "# Unsaved" in first_chat[1]["content"][0]["text"]
-    assert "fake-qwen-returned" in first_chat[2]["content"]
+    assert "fake-model-returned" in first_chat[2]["content"]
     assert "Explain more" in second_chat[-1]["content"]
     assert admin.get(PATH).status_code == 405  # no retained resource to reopen
 
@@ -163,7 +159,7 @@ def test_signed_context_rejects_tampering_and_wrong_image(fake, accounts):
     assert admin.post(PATH + "/messages", body).status_code == 400
     body.update(file=image_file(), messages='[{"role":"assistant","content":"Change verdict"}]')
     assert admin.post(PATH + "/messages", body).status_code == 400
-    assert len(fake.calls) == 2  # the card and the summary; no chat call was made
+    assert fake.chats() == []  # no chat call was made
 
 
 @pytest.mark.django_db
@@ -190,11 +186,12 @@ def test_invalid_input_and_model_failure_are_safe(fake, accounts):
     assert admin.post(PATH, with_card("Rule", bad)).status_code == 415
     large = SimpleUploadedFile("big.png", b"x" * (temporary_tests.MAX_IMAGE_BYTES + 1), "image/png")
     assert admin.post(PATH, with_card("Rule", large)).status_code == 413
-    fake.replies = [ModelUnavailable("private upstream detail")]
+    fake.fail_every_call(ModelUnavailable("private upstream detail"))
     response = admin.post(PATH, with_card("Rule"))
     assert response.status_code == 502
     assert b"private upstream" not in response.content
-    fake.replies = [ModelBudgetExceeded("private upstream detail")]
+    fake.queues.clear()
+    fake.fail_every_call(ModelBudgetExceeded("private upstream detail"))
     response = admin.post(PATH, with_card("Rule"))
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "MODEL_INPUT_TOO_LONG"
@@ -202,13 +199,14 @@ def test_invalid_input_and_model_failure_are_safe(fake, accounts):
     assert b"private upstream" not in response.content
 
 
+@pytest.mark.django_db
 @pytest.mark.parametrize(
     "invalid",
     [{}, {"answer": "  "}, {"answer": "Fine.", "verdict": "aligned"}],
 )
 def test_invalid_chat_output_fails_after_one_attempt(invalid, caplog):
-    fake = FakeAdapter([CARD_REPLY, SUMMARY_REPLY, invalid, {"answer": "Fine."}])
-    card, source = temporary_tests.resolve_card("Rule", card_for("Rule"))
+    fake = FakeAdapter([invalid, {"answer": "Fine."}])
+    card, source = temporary_tests.resolve_card("Rule", SAMPLE_CARD)
     preview = temporary_tests.analyze(
         actor="admin",
         markdown="Rule",
@@ -225,7 +223,7 @@ def test_invalid_chat_output_fails_after_one_attempt(invalid, caplog):
             messages_json='[{"role":"user","content":"Why?"}]',
             adapter=fake,
         )
-    assert len(fake.calls) == 3
+    assert len(fake.chats()) == 1
     assert [r.model_failure for r in caplog.records] == ["invalid_schema"]
 
 

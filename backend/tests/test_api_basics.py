@@ -230,7 +230,7 @@ def test_schema_has_no_verdict_or_characteristics_on_runs_and_submissions(schema
 def test_schema_documents_the_failure_codes_and_error_cases(schema):
     components = schema["components"]["schemas"]
     listed = [c for c in components["RunStatus"]["properties"]["error_code"]["enum"] if c]
-    assert listed == list(FAILURES) and len(listed) == 10
+    assert listed == list(FAILURES) and len(listed) == 11
     retry = schema["paths"]["/api/v1/analysis-runs/{run_id}/retry"]["post"]["responses"]
     assert {"202", "403", "404", "409", "429"} <= set(retry)
     start = schema["paths"]["/api/v1/batches/{batch_id}/start"]["post"]["responses"]
