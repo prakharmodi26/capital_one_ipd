@@ -96,7 +96,7 @@ photo is; a rule whose kind the photo is not comes back `not_applicable`, decide
 You can pack rules into fewer calls; the result has the same shape either way:
 
 ```python
-check_photo("photo.jpg", card, model, calls="one")                    # every rule in one call
+check_photo("photo.jpg", card, model, calls="one")  # every rule in one call
 check_photo("photo.jpg", card, model, calls=[["Rule A", "Rule B"], ["Rule C"]])
 ```
 
@@ -123,8 +123,8 @@ Many photos:
 from brandcheck import check_many, write_csv, write_html
 
 rows = check_many(["a.jpg", "b.jpg"], card, model, workers=4, max_calls=16)
-write_csv(rows, "results.csv", card)    # one row per photo, a level column per rule
-write_html(rows, "report.html")         # thumbnails, levels and justifications
+write_csv(rows, "results.csv", card)  # one row per photo, a level column per rule
+write_html(rows, "report.html")  # thumbnails, levels and justifications
 ```
 
 `workers` photos run at once, and at most `max_calls` model calls are in flight over all of
@@ -173,13 +173,27 @@ Anything with a matching `complete` method works. Pass it in place of `OpenAICom
 ```python
 from brandcheck import ModelReply
 
+
 class MyModel:
-    def complete(self, messages, schema, *, name="", max_tokens=2048, timeout=None,
-                 logprobs=False, require_stop=True):
+    def complete(
+        self,
+        messages,
+        schema,
+        *,
+        name="",
+        max_tokens=2048,
+        timeout=None,
+        logprobs=False,
+        require_stop=True,
+    ):
         # call your model with the OpenAI-style messages, ask for JSON matching `schema`
-        return ModelReply(content=json_text, requested_model="mine", returned_model="mine",
-                          finish_reason="stop",
-                          usage={"prompt_tokens": 1200, "output_tokens": 90})
+        return ModelReply(
+            content=json_text,
+            requested_model="mine",
+            returned_model="mine",
+            finish_reason="stop",
+            usage={"prompt_tokens": 1200, "output_tokens": 90},
+        )
 ```
 
 The model has to accept an image with text and return JSON in the requested shape. Return
