@@ -49,7 +49,7 @@ class SubmissionListCreateView(SubmissionListView):
             202: SubmissionAcceptedSerializer,
             409: error_response(
                 "NO_ACTIVE_GUIDELINE, NO_ANSWER_CARD (the active guideline version has "
-                "no answer card), or MANUAL_CARD_SCORING_PENDING (the card is hand-made)."
+                "no answer card), or ANSWER_CARD_OUTDATED (the card is in an older format)."
             ),
             413: error_response("PAYLOAD_TOO_LARGE: the photo is over 20 MB."),
             415: error_response("UNSUPPORTED_MEDIA_TYPE: not a real JPEG or PNG."),

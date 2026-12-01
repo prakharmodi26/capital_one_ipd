@@ -44,8 +44,9 @@ class AnalysisRun(models.Model):
     context = models.TextField(blank=True, default="")
     # The versioned result envelope of a successful run (modules/analysis/pipeline.py).
     result = models.JSONField(null=True, blank=True)
-    # The valid reply of one model call, kept while the other call is retried:
-    # {"card": {...}, "summary": {...}}. Cleared when the run succeeds or is retried by hand.
+    # The valid replies of a try's model calls, kept while the failed calls are retried:
+    # {"prompt_version", "copy", "calls": {<call key>: {...}}}. Cleared when the run succeeds
+    # or is retried by hand.
     partial_results = models.JSONField(null=True, blank=True)
     computed_verdict = models.CharField(  # noqa: DJ001 - null means "no verdict yet"
         max_length=16, choices=Verdict.choices, null=True, blank=True
@@ -112,9 +113,13 @@ class AnalysisAttempt(models.Model):
     outcome = models.CharField(max_length=24, choices=Outcome.choices, blank=True)
     error_code = models.CharField(max_length=48, blank=True)
     validation_errors = models.JSONField(null=True, blank=True)
-    # Per call: {"card": {"status", "error_code", "latency_ms", "model_request_id"}, "summary": ...}
+    # Per call key ("kinds", "rules:<ids>"): {"status", "error_code", "latency_ms",
+    # "model_request_id"}. Attempts before result-2 used the keys "card" and "summary".
     calls = models.JSONField(default=dict, blank=True)
     latency_ms = models.PositiveIntegerField(null=True, blank=True)
+    # Raw replies per call key: {"content", "logprobs"}. Attempts before result-2 kept the
+    # two raw replies in the text fields below instead.
+    raw_replies = models.JSONField(null=True, blank=True)
     raw_card_reply = models.TextField(null=True, blank=True)  # noqa: DJ001 - absent vs empty
     raw_summary_reply = models.TextField(null=True, blank=True)  # noqa: DJ001
 

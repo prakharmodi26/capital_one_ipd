@@ -50,6 +50,7 @@ VISION_MODEL_REQUEST_LOGPROBS = env.vision_model_request_logprobs
 VISION_MODEL_IMAGE_MAX_SIDE = env.vision_model_image_max_side
 VISION_MODEL_IMAGE_JPEG_QUALITY = env.vision_model_image_jpeg_quality
 
+ANALYSIS_RULES_PER_CALL = env.analysis_rules_per_call
 ANALYSIS_MAX_TRIES = env.analysis_max_tries
 ANALYSIS_RETRY_WAITS_SECONDS = [float(w) for w in env.analysis_retry_waits_seconds.split(",")]
 ANALYSIS_RETRY_JITTER_SECONDS = env.analysis_retry_jitter_seconds

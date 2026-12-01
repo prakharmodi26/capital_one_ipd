@@ -143,7 +143,7 @@ class BatchStartView(APIView):
             409: error_response(
                 "BATCH_NOT_DRAFT, BATCH_EMPTY (no accepted photos), NO_ACTIVE_GUIDELINE, "
                 "NO_ANSWER_CARD (the active guideline version has no answer card), or "
-                "MANUAL_CARD_SCORING_PENDING (the card is hand-made)."
+                "ANSWER_CARD_OUTDATED (the card is in an older format)."
             ),
         },
     )

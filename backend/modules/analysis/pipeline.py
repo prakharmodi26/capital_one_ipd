@@ -2,10 +2,12 @@
 
 1. Claim: switch the run from `queued` to `processing` atomically, with a claim token.
 2. Prepare: load the stored model copy of the photo (made once per image).
-3. Call: the card call and the summary call run in parallel. A call whose valid reply a
-   previous try kept is not repeated.
-4. Check: stop reason, full schema, every criterion answered exactly once, sanitized strings.
-5. Save: only the claim holder may write. A run succeeds only when both replies are valid.
+3. Call: every call of the photo runs at once (`card_analysis.requests_for`): one per rule by
+   default, plus the picture-kind check when a rule names a kind. A call whose valid reply a
+   previous try kept is not repeated. The shared model-call cap bounds how many reach the
+   model together.
+4. Check: stop reason, full schema, every rule answered exactly once, sanitized strings.
+5. Save: only the claim holder may write. A run succeeds only when every reply is valid.
    Otherwise the run is queued again with a retry time (connection errors, timeouts,
    429/5xx and a full model-call cap, up to the try limit) or failed with a code from
    `contract.py`.
@@ -50,8 +52,6 @@ from shared.vision import (
 
 logger = logging.getLogger(__name__)
 
-CARD, SUMMARY = "card", "summary"
-
 
 @dataclass(frozen=True)
 class Claim:
@@ -64,11 +64,11 @@ class Claim:
 
 @dataclass
 class CallResult:
-    """What one of the two model calls came to: a valid reply, or a failure."""
+    """What one model call came to: a valid reply, or a failure."""
 
     name: str
     status: str = "failed"  # ok, reused or failed
-    data: Any = None  # the checked reply (card: (answers, mood); summary: the summary dict)
+    data: Any = None  # the checked reply, keyed as the call's schema
     reply: ModelReply | None = None
     failure: AnalysisFailure | None = None
     latency_ms: int | None = None
@@ -93,7 +93,7 @@ class TryOutcome:
     result: dict | None = None
     run_fields: dict = field(default_factory=dict)  # provenance to store on success
     calls: dict[str, CallResult] = field(default_factory=dict)
-    partial: dict | None = None  # the valid half to keep for the next try
+    partial: dict | None = None  # the valid calls to keep for the next try
     latency_ms: int = 0
 
     @property
@@ -158,8 +158,9 @@ def _failure_for_unavailable(exc: ModelUnavailable) -> AnalysisFailure:
     return AnalysisFailure(code, outage=exc.outage)
 
 
-def _call(name: str, request: card_analysis.CallRequest, read, adapter: VisionAdapter):
+def _call(request: card_analysis.CallRequest, adapter: VisionAdapter):
     """One model call and the check of its reply. Never raises."""
+    name = request.key
     result = CallResult(name)
     started = time.monotonic()
     try:
@@ -168,7 +169,7 @@ def _call(name: str, request: card_analysis.CallRequest, read, adapter: VisionAd
             timeout=settings.VISION_MODEL_WORKER_TIMEOUT_SECONDS,
             require_stop=False,
         )
-        result.data = read(result.reply)
+        result.data = card_analysis.read_reply(request, result.reply)
         result.status = "ok"
     except card_analysis.AnswerCutOff as exc:
         result.failure = AnalysisFailure("model_output_too_long", [f"{name}: {exc}"])
@@ -187,21 +188,18 @@ def _call(name: str, request: card_analysis.CallRequest, read, adapter: VisionAd
     return result
 
 
-def _reusable(partial: dict | None, name: str, card: dict, copy_name: str) -> dict | None:
-    """The stored valid half of an earlier try, if it still fits this try."""
+def _reusable(partial: dict | None, key: str, copy_name: str) -> dict | None:
+    """The stored valid call of an earlier try, if it still fits this try."""
     if not partial or partial.get("prompt_version") != card_analysis.PROMPT_VERSION:
         return None
-    if partial.get("copy") != copy_name or not isinstance(partial.get(name), dict):
+    if partial.get("copy") != copy_name:
         return None
-    if name == CARD and [a.get("id") for a in partial[CARD].get("answers", [])] != [
-        f["id"] for f in card["fields"]
-    ]:
-        return None
-    return partial[name]
+    stored = (partial.get("calls") or {}).get(key)
+    return stored if isinstance(stored, dict) else None
 
 
 def _priority(failure: AnalysisFailure) -> int:
-    """Which failure names the run when both calls failed: a cut-off reply first, then a
+    """Which failure names the run when several calls failed: a cut-off reply first, then a
     broken reply, then anything that is not a plain outage, then the outage."""
     if failure.code == "model_output_too_long":
         return 0
@@ -211,17 +209,8 @@ def _priority(failure: AnalysisFailure) -> int:
 
 
 def _rendered_prompt_hash(requests: list[card_analysis.CallRequest]) -> str:
-    """Hash of the prompt text of both calls. The photo itself is left out."""
-    texts = []
-    for request in requests:
-        for message in request.messages:
-            content = message["content"]
-            texts.append(
-                content
-                if isinstance(content, str)
-                else "".join(part["text"] for part in content if part["type"] == "text")
-            )
-    return hashlib.sha256(json.dumps(texts).encode()).hexdigest()
+    """Hash of the prompt text of every call. The photo itself is left out."""
+    return hashlib.sha256(json.dumps([r.prompt_text() for r in requests]).encode()).hexdigest()
 
 
 def run_try(run: AnalysisRun, adapter: VisionAdapter) -> TryOutcome:
@@ -240,10 +229,11 @@ def run_try(run: AnalysisRun, adapter: VisionAdapter) -> TryOutcome:
 
 
 def _run_try(run: AnalysisRun, adapter: VisionAdapter, outcome: TryOutcome) -> None:
-    raw_card = run.guideline_version.answer_card
-    if not raw_card:
+    card = run.guideline_version.answer_card
+    if not card:
         raise AnalysisFailure("answer_card_missing")
-    card = cards.normalize_card(raw_card)
+    if not cards.is_current(card):
+        raise AnalysisFailure("answer_card_outdated")
     if cards.validate_card(card):
         raise AnalysisFailure("internal_error", ["the pinned answer card is invalid"])
 
@@ -254,41 +244,29 @@ def _run_try(run: AnalysisRun, adapter: VisionAdapter, outcome: TryOutcome) -> N
     except StorageUnavailable:
         raise AnalysisFailure("internal_error", ["storage unavailable"]) from None
 
-    image_url = photo.data_url()
-    card_request = card_analysis.card_request(card, image_url, user_context=run.context)
-    summary_request = card_analysis.summary_request(image_url, user_context=run.context)
+    requests = card_analysis.requests_for(card, photo.data_url(), user_context=run.context)
     copy_name = derivatives.model_copy_name()
-    stored = {
-        name: _reusable(run.partial_results, name, card, copy_name) for name in (CARD, SUMMARY)
-    }
+    calls = {}
+    todo = []
+    for request in requests:
+        stored = _reusable(run.partial_results, request.key, copy_name)
+        if stored is None:
+            todo.append(request)
+        else:
+            calls[request.key] = CallResult(request.key, status="reused", reused=stored)
+    # Every call at once; the shared model-call cap decides how many reach the model together.
+    with ThreadPoolExecutor(max_workers=max(len(todo), 1)) as pool:
+        for result in pool.map(lambda request: _call(request, adapter), todo):
+            calls[result.name] = result
+    outcome.calls = {request.key: calls[request.key] for request in requests}
 
-    jobs = {}
-    if stored[CARD] is None:
-        jobs[CARD] = lambda: _call(
-            CARD, card_request, lambda r: card_analysis.read_card_reply(card, r), adapter
-        )
-    if stored[SUMMARY] is None:
-        jobs[SUMMARY] = lambda: _call(
-            SUMMARY,
-            summary_request,
-            lambda r: card_analysis.read_summary_reply(summary_request, r),
-            adapter,
-        )
-    with ThreadPoolExecutor(max_workers=max(len(jobs), 1)) as pool:
-        futures = {name: pool.submit(job) for name, job in jobs.items()}
-        calls = {name: future.result() for name, future in futures.items()}
-    for name in (CARD, SUMMARY):
-        if name not in calls:
-            calls[name] = CallResult(name, status="reused", reused=stored[name])
-    outcome.calls = calls
-
-    valid = {name: c for name, c in calls.items() if c.status != "failed"}
+    valid = {key: c for key, c in outcome.calls.items() if c.status != "failed"}
     outcome.partial = {
         "prompt_version": card_analysis.PROMPT_VERSION,
         "copy": copy_name,
-        **{name: _partial_entry(name, c) for name, c in valid.items()},
+        "calls": {key: _partial_entry(c) for key, c in valid.items()},
     }
-    failures = [c.failure for c in calls.values() if c.failure]
+    failures = [c.failure for c in outcome.calls.values() if c.failure]
     if failures:
         worst = min(failures, key=_priority)
         raise AnalysisFailure(
@@ -297,27 +275,28 @@ def _run_try(run: AnalysisRun, adapter: VisionAdapter, outcome: TryOutcome) -> N
             outage=any(f.outage for f in failures),
         )
 
-    answers, mood = _half(calls[CARD], CARD)
-    summary = _half(calls[SUMMARY], SUMMARY)
-    meta = _model_names(calls)
+    answers = card_analysis.answers_from(
+        card, {key: _checked(c) for key, c in outcome.calls.items()}
+    )
+    meta = _model_names(outcome.calls)
     outcome.result = {
         "result_version": RESULT_VERSION,
-        "photo_summary": {"response_to_user": None, **summary},
         "answers": answers,
-        "mood": mood,
         "file_facts": file_facts(photo.metadata, run.submission.image_blob.size_bytes),
     }
     outcome.run_fields = {
         "prompt_template_version": card_analysis.PROMPT_VERSION,
-        "rendered_prompt_hash": _rendered_prompt_hash([card_request, summary_request]),
+        "rendered_prompt_hash": _rendered_prompt_hash(requests),
         "output_schema_version": RESULT_VERSION,
         "model_requested": meta["requested_model"],
         "model_returned": meta["returned_model"],
         "request_params": {
             "temperature": 0,
-            "card_max_tokens": card_request.max_tokens,
-            "summary_max_tokens": summary_request.max_tokens,
-            "logprobs": card_request.logprobs,
+            "calls": len(requests),
+            "rules_per_call": settings.ANALYSIS_RULES_PER_CALL,
+            "picture_kind_check": card_analysis.KINDS in outcome.calls,
+            "max_tokens": max(r.max_tokens for r in requests),
+            "logprobs": settings.VISION_MODEL_REQUEST_LOGPROBS,
             "timeout_seconds": settings.VISION_MODEL_WORKER_TIMEOUT_SECONDS,
             "image_max_side": settings.VISION_MODEL_IMAGE_MAX_SIDE,
             "image_jpeg_quality": settings.VISION_MODEL_IMAGE_JPEG_QUALITY,
@@ -353,32 +332,26 @@ def file_facts(metadata: dict, size_bytes: int) -> dict:
     }
 
 
-def _partial_entry(name: str, call: CallResult) -> dict:
-    """The valid half as stored on the run, so a later try need not repeat the call."""
+def _partial_entry(call: CallResult) -> dict:
+    """A valid call as stored on the run, so a later try need not repeat it."""
     if call.status == "reused":
         return call.reused
-    entry = {
+    return {
         "requested_model": call.reply.requested_model,
         "returned_model": call.reply.returned_model,
         "request_id": call.reply.request_id,
+        "data": call.data,
     }
-    if name == CARD:
-        answers, mood = call.data
-        return {**entry, "answers": answers, "mood": mood}
-    return {**entry, "summary": call.data}
 
 
-def _half(call: CallResult, name: str):
+def _checked(call: CallResult) -> dict:
     """The checked content of one call, fresh or reused."""
-    if call.status == "reused":
-        stored = call.reused
-        return (stored["answers"], stored["mood"]) if name == CARD else stored["summary"]
-    return call.data
+    return call.reused["data"] if call.status == "reused" else call.data
 
 
 def _model_names(calls: dict[str, CallResult]) -> dict:
-    """The model that answered the card call, whether it was made now or in an earlier try."""
-    call = calls[CARD]
+    """The model that answered the first call, whether made now or in an earlier try."""
+    call = next(iter(calls.values()))
     if call.status == "reused":
         return {k: call.reused[k] for k in ("requested_model", "returned_model")}
     return {
@@ -407,15 +380,20 @@ def _attempt_fields(outcome: TryOutcome, kind: str) -> dict:
         }
         for name, call in outcome.calls.items()
     }
-    card, summary = outcome.calls.get(CARD), outcome.calls.get(SUMMARY)
+    # Raw replies, with the log-probabilities when they were asked for. Kept for analysis by
+    # admins; never shown in the product and never logged.
+    raw = {
+        name: {"content": call.reply.content, "logprobs": call.reply.logprob_tokens}
+        for name, call in outcome.calls.items()
+        if call.reply
+    }
     return {
         "outcome": kind,
         "error_code": outcome.failure.code if outcome.failure else "",
         "validation_errors": outcome.failure.notes if outcome.failure else None,
         "calls": calls,
         "latency_ms": outcome.latency_ms,
-        "raw_card_reply": card.reply.content if card and card.reply else None,
-        "raw_summary_reply": summary.reply.content if summary and summary.reply else None,
+        "raw_replies": raw or None,
         "finished_at": Now(),
     }
 
@@ -462,7 +440,7 @@ def save_outcome(claim: Claim, outcome: TryOutcome) -> str:
                 status=AnalysisRun.Status.QUEUED,
                 retry_at=_later(retry_wait_seconds(claim.try_number)),
                 sent_to_queue_at=None,
-                partial_results=outcome.partial if _has_valid_half(outcome) else None,
+                partial_results=outcome.partial if _has_valid_call(outcome) else None,
             )
             kind, status = attempt_model.RETRY_SCHEDULED, AnalysisRun.Status.QUEUED
         else:
@@ -508,8 +486,8 @@ def _will_retry(claim: Claim, outcome: TryOutcome) -> bool:
     )
 
 
-def _has_valid_half(outcome: TryOutcome) -> bool:
-    return outcome.partial is not None and any(name in outcome.partial for name in (CARD, SUMMARY))
+def _has_valid_call(outcome: TryOutcome) -> bool:
+    return bool(outcome.partial and outcome.partial["calls"])
 
 
 def _set_primary(run_id) -> None:

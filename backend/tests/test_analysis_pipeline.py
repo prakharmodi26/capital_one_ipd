@@ -1,4 +1,4 @@
-"""The analysis pipeline: claim, prepare, two calls, checks, save, retries and failure codes."""
+"""The analysis pipeline: claim, prepare, rule calls, checks, save, retries and failure codes."""
 
 import json
 import threading
@@ -12,21 +12,23 @@ from modules.analysis import card_analysis, health, pipeline, scheduling
 from modules.analysis.contract import FAILURES
 from modules.analysis.models import AnalysisAttempt, AnalysisRun
 from modules.analysis.services import cancel_queued_run
-from modules.guidelines import cards
+from modules.guidelines.models import GuidelineVersion
 from modules.submissions.models import Submission
 from shared import image_prep
 from shared.vision import ModelBudgetExceeded, ModelUnavailable
 from tests.analysis_helpers import (
-    FIELD_IDS,
-    MOOD_IDS,
-    RESPONSE,
-    SAMPLE_CARD,
+    FIRST,
+    KIND,
+    KINDS,
+    RULE_IDS,
+    SECOND,
     FakeModel,
     make_run,
     reply,
 )
 
 pytestmark = pytest.mark.django_db
+ALL_KEYS = [KINDS, *(f"rules:{i}" for i in RULE_IDS)]
 
 
 def fresh(run):
@@ -38,6 +40,11 @@ def make_due(run):
     AnalysisRun.objects.filter(pk=run.pk).update(retry_at=timezone.now() - timedelta(seconds=1))
 
 
+def set_card(run, card):
+    """Swap the pinned card under a test run (versions are append-only through the ORM)."""
+    GuidelineVersion.objects.filter(pk=run.guideline_version_id).update(answer_card=card)
+
+
 def attempts(run):
     return list(AnalysisAttempt.objects.filter(analysis_run=run))
 
@@ -46,7 +53,7 @@ def attempts(run):
 
 
 def test_a_valid_run_succeeds_and_saves_everything():
-    run, model = make_run(), FakeModel({i: "75" for i in FIELD_IDS})
+    run, model = make_run(), FakeModel({RULE_IDS[0]: "mixed"})
     assert pipeline.process(run.pk, model) == "succeeded"
 
     run = fresh(run)
@@ -54,20 +61,18 @@ def test_a_valid_run_succeeds_and_saves_everything():
     assert run.started_at and run.finished_at
     assert run.claim_token is None and run.partial_results is None
     result = run.result
-    assert result["result_version"] == "result-1" == run.output_schema_version
-    assert set(result) == {"result_version", "photo_summary", "answers", "mood", "file_facts"}
-    assert run.guideline_version.answer_card["guideline_hash"] == cards.guideline_hash(
-        "# Photos\n- Use daylight."
-    )
-    assert [a["id"] for a in result["answers"]] == FIELD_IDS
-    assert [m["id"] for m in result["mood"]] == MOOD_IDS
-    first = result["answers"][0]
-    assert first["answer"] == "75" and first["score"] == 75
-    assert first["confidence"] == pytest.approx(0.8, abs=0.001)
-    assert first["score_probabilities"]["75"] == pytest.approx(0.8, abs=0.001)
-    assert first["weight"] == SAMPLE_CARD["fields"][0]["weight"]  # read from the card
-    assert result["photo_summary"]["content_description"]
-    assert result["photo_summary"]["response_to_user"] is None  # no context, no reply
+    assert result["result_version"] == "result-2" == run.output_schema_version
+    assert set(result) == {"result_version", "answers", "file_facts"}
+    assert [a["id"] for a in result["answers"]] == RULE_IDS
+    assert result["answers"][0] == {
+        "id": RULE_IDS[0],
+        "name": "Bright, natural light",
+        "applies_to": None,
+        "level": "mixed",
+        "justification": f"Seen for {RULE_IDS[0]}.",
+        "decided_by": "model",
+    }
+    assert result["answers"][1]["applies_to"] == KIND  # read from the card
     assert run.context == ""
     assert result["file_facts"] == {
         "format": "PNG",
@@ -88,85 +93,123 @@ def test_a_valid_run_succeeds_and_saves_everything():
     assert len(run.rendered_prompt_hash) == 64
     assert run.model_requested == "fake-model" and run.model_returned == "fake-model-returned"
     assert run.request_params["image_max_side"] == 1024
+    assert run.request_params["calls"] == 4 and run.request_params["rules_per_call"] == 1
+    assert run.request_params["picture_kind_check"] is True
     assert run.metadata_used["file"]["width"] == 64
     assert "exif_tags" not in run.metadata_used["file"]  # only whitelisted facts are stored
     assert run.submission.primary_analysis_run_id == run.pk
 
     (attempt,) = attempts(run)
     assert attempt.outcome == "succeeded" and attempt.error_code == ""
-    assert attempt.calls["card"]["status"] == "ok"
-    assert attempt.calls["card"]["model_request_id"] == "req-card"
-    assert attempt.calls["summary"]["model_request_id"] == "req-summary"
+    assert set(attempt.calls) == set(ALL_KEYS)  # jsonb keeps no key order
+    assert attempt.calls[FIRST]["status"] == "ok"
+    assert attempt.calls[FIRST]["model_request_id"] == f"req-{FIRST}"
     assert attempt.latency_ms is not None and attempt.finished_at
-    assert json.loads(attempt.raw_card_reply)["fields"]
-    assert json.loads(attempt.raw_summary_reply)["mood_words"]
+    assert json.loads(attempt.raw_replies[FIRST]["content"])[RULE_IDS[0]]["level"] == "mixed"
+    assert json.loads(attempt.raw_replies[KINDS]["content"]) == {KIND: "yes"}
 
 
-def test_both_calls_use_the_worker_timeout_and_the_logprobs_setting(settings):
-    settings.VISION_MODEL_WORKER_TIMEOUT_SECONDS = 77
-    settings.VISION_MODEL_REQUEST_LOGPROBS = False
+def test_each_rule_gets_its_own_call_with_the_fixed_instruction_and_its_lines():
     run, model = make_run(), FakeModel()
     pipeline.process(run.pk, model)
-    assert {c["name"] for c in model.calls} == {"full_card", "photo_summary"}
+    assert sorted(c["key"] for c in model.calls) == sorted(ALL_KEYS)
+    (call,) = model.calls_for(FIRST)
+    assert call["messages"][0]["content"] == card_analysis.SYSTEM
+    text = call["messages"][1]["content"][0]["text"]
+    assert text.startswith(card_analysis.INSTRUCTION)
+    assert text.endswith(
+        "[bright_natural_light]\nField: Bright, natural light\nWhat to look for:\n"
+        "- Meets: The scene is bright and evenly lit, like daylight.\n"
+        "- Misses: Shadows across faces are dark and hard-edged.\n"
+        "- Mixed: The light is mostly natural, but a small area has hard shadows.\n"
+        "- Not a fault: Soft, gradual shadows that give faces shape are fine."
+    )
+    assert "Applies to" not in text and "Does not apply" not in text  # no in-call question
+    assert list(call["schema"]["properties"][RULE_IDS[0]]["properties"]) == [
+        "justification",
+        "level",
+    ]
+    (kinds,) = model.calls_for(KINDS)
+    assert kinds["schema"]["properties"] == {KIND: {"enum": ["yes", "no"]}}
+    assert f"- {KIND}" in kinds["messages"][1]["content"][0]["text"]
+
+
+def test_a_rule_whose_kind_the_check_rules_out_is_not_applicable():
+    run, model = make_run(), FakeModel({RULE_IDS[1]: "misses"}, kinds={KIND: "no"})
+    assert pipeline.process(run.pk, model) == "succeeded"
+    second = fresh(run).result["answers"][1]
+    assert second["level"] == "not_applicable" and second["justification"] is None
+    assert second["decided_by"] == "picture_kind_check"
+    assert len(model.calls_for(SECOND)) == 1  # it was asked in parallel, then dropped
+    assert fresh(run).result["answers"][0]["decided_by"] == "model"
+
+
+def test_no_kind_check_when_every_rule_applies_to_every_photo(monkeypatch):
+    run, model = make_run(), FakeModel()
+    card = run.guideline_version.answer_card
+    for rule in card["rules"]:
+        rule["applies_to"] = None
+    set_card(run, card)
+    assert pipeline.process(run.pk, model) == "succeeded"
+    assert model.calls_for(KINDS) == []
+    assert fresh(run).request_params["picture_kind_check"] is False
+
+
+@pytest.mark.parametrize(("per_call", "keys"), [(0, 1), (2, 2), (5, 1)])
+def test_rules_can_be_grouped_into_fewer_calls_by_a_setting(settings, per_call, keys):
+    settings.ANALYSIS_RULES_PER_CALL = per_call
+    run, model = make_run(), FakeModel()
+    assert pipeline.process(run.pk, model) == "succeeded"
+    rule_calls = [c for c in model.calls if c["key"] != KINDS]
+    assert len(rule_calls) == keys
+    assert [a["id"] for a in fresh(run).result["answers"]] == RULE_IDS
+
+
+def test_every_call_uses_the_worker_timeout_and_the_logprobs_setting(settings):
+    settings.VISION_MODEL_WORKER_TIMEOUT_SECONDS = 77
+    settings.VISION_MODEL_REQUEST_LOGPROBS = True
+    run, model = make_run(), FakeModel()
+    pipeline.process(run.pk, model)
     for call in model.calls:
         assert call["timeout"] == 77
         assert call["require_stop"] is False
         image = call["messages"][1]["content"][1]["image_url"]["url"]
         assert image.startswith("data:image/jpeg;base64,")
-    assert model.calls_named("full_card")[0]["logprobs"] is False
+        assert call["logprobs"] is (call["key"] != KINDS)
 
 
-def test_the_card_budget_is_capped_by_the_max_output_tokens_setting(settings):
+def test_a_rule_call_budget_is_capped_by_the_max_output_tokens_setting(settings):
     run, model = make_run(), FakeModel()
     pipeline.process(run.pk, model)
-    expected = 500 + 200 * len(FIELD_IDS)
-    assert model.calls_named("full_card")[0]["max_tokens"] == expected
-    assert model.calls_named("photo_summary")[0]["max_tokens"] == 700
+    assert model.calls_for(FIRST)[0]["max_tokens"] == 900
+    assert model.calls_for(KINDS)[0]["max_tokens"] == 140
 
-    settings.VISION_MODEL_MAX_OUTPUT_TOKENS = 1000
+    settings.VISION_MODEL_MAX_OUTPUT_TOKENS = 700
     run, model = make_run(), FakeModel()
     pipeline.process(run.pk, model)
-    assert model.calls_named("full_card")[0]["max_tokens"] == 1000
+    assert model.calls_for(FIRST)[0]["max_tokens"] == 700
 
 
-def test_context_reaches_both_calls_and_the_summary_answers_it():
+def test_context_reaches_every_rule_call():
     context = "Is the light bright enough for a spring campaign?"
     run, model = make_run(context=context), FakeModel()
     assert pipeline.process(run.pk, model) == "succeeded"
     for call in model.calls:
         text = call["messages"][1]["content"][0]["text"]
-        assert context in text and "<<<" in text
-    summary_call = model.calls_named("photo_summary")[0]
-    assert "response_to_user" in summary_call["schema"]["required"]
-    assert "Never say whether the photo passes" in summary_call["messages"][1]["content"][0]["text"]
-    assert summary_call["max_tokens"] == 950
-    run = fresh(run)
-    assert run.result["photo_summary"]["response_to_user"] == RESPONSE
-    assert run.context == context
+        assert (context in text and "<<<" in text) is (call["key"] != KINDS)
+    assert fresh(run).context == context
 
 
-def test_without_context_the_summary_call_has_no_response_field():
+def test_all_calls_of_a_photo_run_at_once():
     run, model = make_run(), FakeModel()
-    pipeline.process(run.pk, model)
-    summary_call = model.calls_named("photo_summary")[0]
-    assert "response_to_user" not in summary_call["schema"]["properties"]
-    assert "<<<" not in summary_call["messages"][1]["content"][0]["text"]
+    barrier = threading.Barrier(len(ALL_KEYS), timeout=5)  # every call must be in flight at once
 
-
-def test_the_two_calls_run_in_parallel():
-    run, model = make_run(), FakeModel()
-    barrier = threading.Barrier(2, timeout=5)  # both calls must be in flight at once
-
-    def card():
+    def answer(key):
         barrier.wait()
-        return model.valid_card()
+        return model.valid(key)
 
-    def summary():
-        barrier.wait()
-        return model.valid_summary()
-
-    model.card.append(card)
-    model.summary.append(summary)
+    for key in ALL_KEYS:
+        model.queues[key].append(lambda key=key: answer(key))
     assert pipeline.process(run.pk, model) == "succeeded"
 
 
@@ -189,7 +232,7 @@ def test_the_model_copy_is_made_once_and_reused_by_retries(monkeypatch):
 # ---------- the checks ----------
 
 
-def test_a_broken_card_reply_fails_the_run_at_once_and_keeps_both_raw_replies():
+def test_a_broken_reply_fails_the_run_at_once_and_keeps_every_raw_reply():
     run, model = make_run(), FakeModel()
     model.card.append(reply("this is not json"))
     assert pipeline.process(run.pk, model) == "failed"
@@ -198,18 +241,18 @@ def test_a_broken_card_reply_fails_the_run_at_once_and_keeps_both_raw_replies():
     assert run.result is None and run.submission.primary_analysis_run_id is None
     (attempt,) = attempts(run)  # no automatic repair and no second try
     assert attempt.outcome == "failed" and attempt.error_code == "model_output_invalid"
-    assert attempt.raw_card_reply == "this is not json"
-    assert json.loads(attempt.raw_summary_reply)["mood_words"]  # the valid half is on record too
-    assert attempt.validation_errors == ["card: model output was not valid JSON"]
-    assert len(model.calls) == 2
+    assert attempt.raw_replies[FIRST]["content"] == "this is not json"
+    assert json.loads(attempt.raw_replies[SECOND]["content"])  # the valid calls are on record
+    assert attempt.validation_errors == [f"{FIRST}: model output was not valid JSON"]
+    assert len(model.calls) == len(ALL_KEYS)
 
 
 @pytest.mark.parametrize(
     "content",
     [
-        '{"fields": {}, "mood": {}}',  # criteria missing
+        "{}",  # the rule missing
         "[]",
-        '{"fields": {"x": 1}',  # cut off JSON
+        '{"bright_natural_light": {"x": 1}',  # cut off JSON
     ],
 )
 def test_replies_that_break_the_schema_are_invalid(content):
@@ -220,8 +263,7 @@ def test_replies_that_break_the_schema_are_invalid(content):
 
 
 def card_reply_with(mutate):
-    model = FakeModel()
-    data = json.loads(model.valid_card().content)
+    data = json.loads(FakeModel().valid_card().content)
     mutate(data)
     return reply(json.dumps(data))
 
@@ -229,27 +271,29 @@ def card_reply_with(mutate):
 @pytest.mark.parametrize(
     "mutate",
     [
-        lambda d: d["fields"].pop(FIELD_IDS[0]),  # a criterion is not answered
-        lambda d: d["fields"].update(invented={"score": "100", "evidence": "x"}),  # an extra one
-        lambda d: d["fields"][FIELD_IDS[0]].update(score="60"),  # an answer outside the set
-        lambda d: d["fields"][FIELD_IDS[0]].update(evidence="x" * 601),  # over-long text
-        lambda d: d["mood"].update(authentic_vs_artificial="maybe"),
-        lambda d: d.update(overall_verdict="aligned"),  # a field the schema does not know
+        lambda d: d.pop(RULE_IDS[0]),  # the rule is not answered
+        lambda d: d.update(invented={"level": "meets", "justification": "x"}),  # an extra one
+        lambda d: d[RULE_IDS[0]].update(level="75"),  # an answer outside the set
+        lambda d: d[RULE_IDS[0]].update(justification="x" * 701),  # over-long text
+        lambda d: d[RULE_IDS[0]].update(confidence=0.9),  # a key the schema does not know
+        lambda d: d.update(overall_verdict="aligned"),
     ],
 )
-def test_every_criterion_must_be_answered_exactly_once_with_allowed_values(mutate):
+def test_every_rule_must_be_answered_exactly_once_with_allowed_values(mutate):
     run, model = make_run(), FakeModel()
     model.card.append(card_reply_with(mutate))
     assert pipeline.process(run.pk, model) == "failed"
     assert fresh(run).error_code == "model_output_invalid"
 
 
-def test_a_criterion_answered_twice_is_invalid():
+def test_a_rule_answered_twice_is_invalid():
     run, model = make_run(), FakeModel()
     good = model.valid_card().content
-    first = FIELD_IDS[0]
-    # Repeat the first criterion's key: JSON parsers keep the last one, so only a check catches it.
-    twice = good.replace(f'"{first}"', f'"{first}":{{"score":"0","evidence":"first"}},"{first}"', 1)
+    first = RULE_IDS[0]
+    # Repeat the rule's key: JSON parsers keep the last one, so only a check catches it.
+    twice = good.replace(
+        f'"{first}"', f'"{first}": {{"justification": "x", "level": "misses"}}, "{first}"', 1
+    )
     model.card.append(reply(twice))
     assert pipeline.process(run.pk, model) == "failed"
     run = fresh(run)
@@ -260,8 +304,7 @@ def test_a_criterion_answered_twice_is_invalid():
 @pytest.mark.parametrize("finish_reason", ["content_filter", "tool_calls", None])
 def test_a_reply_that_did_not_stop_normally_is_invalid_even_if_it_parses(finish_reason):
     run, model = make_run(), FakeModel()
-    good = model.valid_card()
-    model.card.append(reply(good.content, finish_reason=finish_reason, tokens=good.logprob_tokens))
+    model.card.append(reply(model.valid_card().content, finish_reason=finish_reason))
     assert pipeline.process(run.pk, model) == "failed"
     assert fresh(run).error_code == "model_output_invalid"
 
@@ -271,19 +314,19 @@ def test_the_request_id_of_an_error_answer_is_kept_on_the_attempt():
     model.card.append(ModelUnavailable("http", 503, request_id="req-503"))
     assert pipeline.process(run.pk, model) == "queued"
     (attempt,) = attempts(run)
-    assert attempt.calls["card"]["status"] == "failed"
-    assert attempt.calls["card"]["model_request_id"] == "req-503"
-    assert attempt.calls["summary"]["model_request_id"] == "req-summary"
+    assert attempt.calls[FIRST]["status"] == "failed"
+    assert attempt.calls[FIRST]["model_request_id"] == "req-503"
+    assert attempt.calls[SECOND]["model_request_id"] == f"req-{SECOND}"
 
 
 def test_a_reply_cut_off_at_the_limit_is_too_long_and_cannot_be_retried():
     run, model = make_run(), FakeModel()
-    model.card.append(reply('{"fields": {"real_and', finish_reason="length"))
+    model.card.append(reply('{"bright_natural', finish_reason="length"))
     assert pipeline.process(run.pk, model) == "failed"
     run = fresh(run)
     assert run.error_code == "model_output_too_long"
     (attempt,) = attempts(run)
-    assert attempt.raw_card_reply == '{"fields": {"real_and'
+    assert attempt.raw_replies[FIRST]["content"] == '{"bright_natural'
     assert not FAILURES["model_output_too_long"].can_retry
 
 
@@ -298,23 +341,23 @@ def test_strings_are_sanitized_and_a_blank_required_text_is_invalid():
     run, model = make_run(), FakeModel()
 
     def dirty(data):
-        data["fields"][FIELD_IDS[0]]["evidence"] = "  Bright​  window\x00 light.\n\n"
+        data[RULE_IDS[0]]["justification"] = "  Bright\u200b  window\x00 light.\n\n"
 
     model.card.append(card_reply_with(dirty))
     assert pipeline.process(run.pk, model) == "succeeded"
-    assert fresh(run).result["answers"][0]["evidence"] == "Bright window light."
+    assert fresh(run).result["answers"][0]["justification"] == "Bright window light."
 
     run, model = make_run(), FakeModel()
-    summary = json.loads(model.valid_summary().content)
-    summary["content_description"] = "​ \x00 "
-    model.summary.append(reply(json.dumps(summary)))
+    model.card.append(
+        card_reply_with(lambda d: d[RULE_IDS[0]].update(justification="\u200b \x00 "))
+    )
     assert pipeline.process(run.pk, model) == "failed"
     assert fresh(run).error_code == "model_output_invalid"
 
 
 def test_a_partial_answer_is_never_saved_as_a_success():
     run, model = make_run(), FakeModel()
-    model.summary.append(reply("{}"))  # the card is fine, the summary is not
+    model.other.append(reply("{}"))  # the first rule is fine, the second is not
     assert pipeline.process(run.pk, model) == "failed"
     run = fresh(run)
     assert run.result is None
@@ -322,10 +365,10 @@ def test_a_partial_answer_is_never_saved_as_a_success():
     assert run.submission.primary_analysis_run_id is None
 
 
-def test_a_broken_reply_wins_over_an_outage_on_the_other_call():
+def test_a_broken_reply_wins_over_an_outage_on_another_call():
     run, model = make_run(), FakeModel()
     model.card.append(reply("nope"))
-    model.summary.append(ModelUnavailable("timeout"))
+    model.other.append(ModelUnavailable("timeout"))
     assert pipeline.process(run.pk, model) == "failed"  # no retry: the reply was unusable
     assert fresh(run).error_code == "model_output_invalid"
 
@@ -336,7 +379,7 @@ def test_raw_replies_never_reach_the_logs(caplog):
     caplog.set_level("DEBUG")
     pipeline.process(run.pk, model)
     assert "SECRET-RAW-REPLY" not in caplog.text
-    assert fresh(run).attempts.get().raw_card_reply == "SECRET-RAW-REPLY"
+    assert fresh(run).attempts.get().raw_replies[FIRST]["content"] == "SECRET-RAW-REPLY"
 
 
 # ---------- failure codes ----------
@@ -358,7 +401,7 @@ def test_outages_are_retried_and_fail_with_their_code_after_the_last_try(error, 
     run, model = make_run(), FakeModel()
     for _ in range(6):
         model.card.append(error)
-        model.summary.append(error)
+        model.other.append(error)
     assert pipeline.process(run.pk, model) == "queued"
     assert fresh(run).error_code == ""  # not failed yet: it is waiting to retry
     make_due(run)
@@ -409,6 +452,14 @@ def test_a_guideline_without_a_card_fails_safely_as_answer_card_missing():
     assert not FAILURES["answer_card_missing"].can_retry
 
 
+def test_a_card_in_an_older_format_fails_as_answer_card_outdated():
+    run, model = make_run(), FakeModel()
+    set_card(run, {"card_version": "card-meta-3", "fields": []})
+    assert pipeline.process(run.pk, model) == "failed"
+    assert fresh(run).error_code == "answer_card_outdated"
+    assert model.calls == []
+
+
 def test_every_failure_code_has_a_fixed_safe_message_and_the_agreed_can_retry():
     assert {c: f.can_retry for c, f in FAILURES.items()} == {
         "model_unreachable": True,
@@ -419,6 +470,7 @@ def test_every_failure_code_has_a_fixed_safe_message_and_the_agreed_can_retry():
         "model_output_too_long": False,
         "image_missing": False,
         "answer_card_missing": False,
+        "answer_card_outdated": False,
         "abandoned": True,
         "internal_error": True,
     }
@@ -473,44 +525,34 @@ def test_a_waiting_retry_cannot_be_claimed_before_its_time():
     assert pipeline.process(run.pk, model) == "succeeded"
 
 
-def test_only_the_failed_call_is_redone_when_the_other_one_already_succeeded():
+def test_only_the_failed_call_is_redone_when_the_others_already_succeeded():
     run, model = make_run(), FakeModel()
-    model.summary.append(ModelUnavailable("http", 503))
+    model.other.append(ModelUnavailable("http", 503))
     assert pipeline.process(run.pk, model) == "queued"
     waiting = fresh(run)
-    assert set(waiting.partial_results) >= {"card"} and "summary" not in waiting.partial_results
+    assert set(waiting.partial_results["calls"]) == set(ALL_KEYS) - {SECOND}
 
     make_due(run)
     assert pipeline.process(run.pk, model) == "succeeded"
-    assert len(model.calls_named("full_card")) == 1  # the valid card was kept
-    assert len(model.calls_named("photo_summary")) == 2
+    assert len(model.calls_for(FIRST)) == 1  # the valid calls were kept
+    assert len(model.calls_for(KINDS)) == 1
+    assert len(model.calls_for(SECOND)) == 2
     run = fresh(run)
-    assert run.partial_results is None and run.result["answers"][0]["confidence"] is not None
+    assert run.partial_results is None and len(run.result["answers"]) == len(RULE_IDS)
     second = attempts(run)[1]
-    assert second.calls["card"]["status"] == "reused"
-    assert second.calls["summary"]["status"] == "ok"
-    assert second.raw_card_reply is None  # nothing new came back for the reused half
+    assert second.calls[FIRST]["status"] == "reused"
+    assert second.calls[SECOND]["status"] == "ok"
+    assert FIRST not in second.raw_replies  # nothing new came back for a reused call
 
 
-def test_the_valid_summary_is_kept_when_the_card_call_is_retried():
-    run, model = make_run(context="Bright enough?"), FakeModel()
-    model.card.append(ModelUnavailable("timeout"))
-    assert pipeline.process(run.pk, model) == "queued"
-    make_due(run)
-    assert pipeline.process(run.pk, model) == "succeeded"
-    assert len(model.calls_named("photo_summary")) == 1
-    assert len(model.calls_named("full_card")) == 2
-    assert fresh(run).result["photo_summary"]["response_to_user"] == RESPONSE
-
-
-def test_a_kept_half_from_an_older_prompt_is_not_reused(monkeypatch):
+def test_kept_calls_from_an_older_prompt_are_not_reused(monkeypatch):
     run, model = make_run(), FakeModel()
-    model.summary.append(ModelUnavailable("timeout"))
+    model.other.append(ModelUnavailable("timeout"))
     pipeline.process(run.pk, model)
-    monkeypatch.setattr(card_analysis, "PROMPT_VERSION", "card-answer-next")
+    monkeypatch.setattr(card_analysis, "PROMPT_VERSION", "rule-levels-next")
     make_due(run)
     assert pipeline.process(run.pk, model) == "succeeded"
-    assert len(model.calls_named("full_card")) == 2
+    assert len(model.calls_for(FIRST)) == 2
 
 
 # ---------- claims, duplicates and cancel ----------
@@ -616,7 +658,7 @@ def test_a_late_save_by_the_old_claim_holder_is_rejected():
     assert pipeline.process(run.pk, model) == "succeeded"  # worker B finishes it
     result = fresh(run).result
 
-    late = pipeline.run_try(fresh(run), FakeModel({i: "0" for i in FIELD_IDS}))  # A wakes up
+    late = pipeline.run_try(fresh(run), FakeModel({i: "misses" for i in RULE_IDS}))  # A wakes up
     assert pipeline.save_outcome(old, late) == "claim_lost"
     run = fresh(run)
     assert run.result == result and run.status == "succeeded"
@@ -654,7 +696,7 @@ def test_a_busy_model_is_not_an_outage(settings):
     settings.MODEL_DOWN_FAILURE_THRESHOLD = 1
     run, model = make_run(), FakeModel()
     model.card.append(ModelUnavailable("http", 429))
-    model.summary.append(ModelUnavailable("http", 429))
+    model.other.append(ModelUnavailable("http", 429))
     pipeline.process(run.pk, model)
     assert not health.is_down()
 
@@ -663,8 +705,8 @@ def test_worker_outcomes_feed_the_health_state(settings):
     settings.MODEL_DOWN_FAILURE_THRESHOLD = 2
     for _ in range(2):
         run, model = make_run(), FakeModel()
-        model.card.append(ModelUnavailable("connection"))
-        model.summary.append(ModelUnavailable("connection"))
+        for key in ALL_KEYS:
+            model.queues[key].append(ModelUnavailable("connection"))
         pipeline.process(run.pk, model)
     assert health.is_down()
 

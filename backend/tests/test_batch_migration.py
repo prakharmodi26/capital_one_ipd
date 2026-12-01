@@ -27,7 +27,7 @@ def migrate(targets):
 @pytest.fixture
 def at_latest_after_the_test():
     yield
-    migrate([("submissions", "0002_submission_batch_foreign_key")])
+    migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())  # every app, not just one
 
 
 @pytest.mark.django_db(transaction=True)

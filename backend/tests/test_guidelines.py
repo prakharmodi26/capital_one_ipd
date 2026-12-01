@@ -158,9 +158,9 @@ def test_stale_rollback_is_rejected_and_changes_nothing(admin):
 
 
 @pytest.mark.parametrize("markdown", ["", "  \n "])
-def test_blank_markdown_is_rejected(admin, markdown):
-    assert save(admin, markdown, 0).status_code == 400
-    assert GuidelineVersion.objects.count() == 0
+def test_blank_markdown_saves_when_the_rules_are_given(admin, markdown):
+    assert save(admin, markdown, 0).status_code == 201
+    assert GuidelineVersion.objects.get().markdown == markdown
 
 
 def test_write_validation(admin):
