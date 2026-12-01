@@ -1,8 +1,9 @@
-# ADR 0019: The backend scores with the brandcheck package's rule scorer
+# ADR 0020: The backend scores with the brandcheck package's rule scorer
 
 - **Status:** Accepted.
 - **Date:** 2026-12-01.
-- **Amends:** ADR 0006 (what the backend's code is made of).
+- **Amends:** ADR 0006 (what the backend's code is made of). Builds on ADR 0019
+  (rule levels, one rule per call), whose scorer it moves into the package.
 
 ## Context
 

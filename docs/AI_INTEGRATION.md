@@ -43,9 +43,10 @@ The following are decided:
   applicable, and its rule call's answer is dropped.
 - The scorer (card format, validation, prompts, request builders, reply checks,
   answers) is plain Python with no Django, database or Celery imports:
-  `backend/shared/rule_scorer.py`. The app feeds it settings and sends its
-  requests through the adapter (`backend/modules/analysis/card_analysis.py`),
-  so the package can share it unchanged.
+  `brandcheck.scorer` in the brandcheck package (`packages/brandcheck`, ADR
+  0020). The app feeds it settings and sends its requests through the adapter
+  (`backend/modules/analysis/card_analysis.py`), so the app and the package
+  make the same calls.
 - Analyses use structured JSON output enforced by the server (guided JSON
   Schema) and validated again in code.
 - No overall verdict is computed. When one exists, the backend computes it from
@@ -197,7 +198,7 @@ endpoint; when log-probabilities are unavailable, probabilities are null.
 }
 ```
 
-Rules for the card (validated in `shared/rule_scorer.py`):
+Rules for the card (validated in `brandcheck.scorer`):
 
 - Every rule has exactly `id`, `name`, `applies_to`, `meets`, `misses`, `mixed`
   and `not_a_fault`. At least one rule, at most 60.
