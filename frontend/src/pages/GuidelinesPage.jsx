@@ -376,7 +376,7 @@ function GuidelineViewer({ title, version, activation = null }) {
         </p>
       )}
       {version.markdown.trim() && (
-        <details className="card-json" open>
+        <details className="card-json" open={!isCurrentCard(version.answer_card)}>
           <summary>Guideline text</summary>
           <div className="markdown-preview markdown-preview-auto" dangerouslySetInnerHTML={{ __html: renderMd(version.markdown) }} />
         </details>

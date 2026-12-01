@@ -61,7 +61,7 @@ export function AnalyzePage() {
             onChange={(event) => setContext(event.target.value)}
           />
           <span className="field-hint">
-            {context.length} of {MAX_CONTEXT_CHARS} characters. It is stored with the analysis and answered in the photo summary.
+            {context.length} of {MAX_CONTEXT_CHARS} characters. It is stored with the analysis and given to the model with every rule.
           </span>
         </label>
         {submitError && (

@@ -58,7 +58,7 @@ export function BatchesPage() {
         </div>
         <label className="field">
           <span>Batch name (optional)</span>
-          <input type="text" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
+          <input type="text" name="batch-name" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
           <span className="field-hint">You add the photos on the next screen. Without a name, the batch is named after today.</span>
         </label>
         {createError && (
@@ -78,6 +78,7 @@ export function BatchesPage() {
         <label className="field batch-filter">
           <span className="sr-only">Status</span>
           <select
+            name="status"
             value={status}
             onChange={(event) => {
               setStatus(event.target.value);
