@@ -278,7 +278,16 @@ setting turns that off. The guideline text itself is not sent.
 **Summary call.** A separate request, run in parallel with the card call, writes the fixed photo
 summary: a two to four sentence content description first, then vibe and mood,
 a sentiment label (`positive`, `neutral`, `negative`, `mixed`) with a short
-analysis, and three to five mood words. When user context was given, it also
+analysis, and three to five mood words. Since prompt version `card-answer-4` the
+prompt defines each sentiment label: positive needs a clearly uplifting emotion,
+and a pleasant, tidy or well-lit scene without one is neutral (without the
+definitions the model labelled every photo positive). It also asks for at least
+two feeling words and at least one character word (the scene's style or register)
+among the mood words, and to avoid generic calm or pleasant words. On 30
+team-labelled photos this raised how often the model's words were closer to their
+own photo's team words than to another photo's (embedding distance) from 76% to
+81%, and cut the model's lean toward calm by about two-thirds. The prompt lists no
+example words, because listed words got reused on photos they did not fit. When user context was given, it also
 returns `response_to_user`, a short reply addressed to the person that answers
 their instructions or questions as far as the image allows. That reply is based
 on what is visible and never judges pass or fail. The summary is descriptive; it

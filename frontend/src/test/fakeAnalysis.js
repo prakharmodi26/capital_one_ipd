@@ -33,7 +33,7 @@ export function makeResult(context) {
 
 const PROVENANCE = {
   guideline_version_id: "guideline-1", guideline_sequence: 1, guideline_content_hash: "0".repeat(64), answer_card_version: "card-meta-2",
-  prompt_template_version: "card-answer-2", output_schema_version: "result-1", image_prep_version: "prep-1", measurement_pack_version: null,
+  prompt_template_version: "card-answer-4", output_schema_version: "result-1", image_prep_version: "prep-1", measurement_pack_version: null,
   model_requested: "fake-qwen", model_returned: "fake-qwen", request_params: {},
 };
 

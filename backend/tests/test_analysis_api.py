@@ -112,7 +112,7 @@ def test_the_provenance_pins_the_guideline_card_prompt_and_model(uploader):
     assert provenance["guideline_sequence"] == guideline.sequence
     assert provenance["guideline_content_hash"] == guideline.content_hash
     assert provenance["answer_card_version"] == guideline.answer_card["card_version"]
-    assert provenance["prompt_template_version"] == "card-answer-2"
+    assert provenance["prompt_template_version"] == "card-answer-4"
     assert provenance["output_schema_version"] == "result-1"
     assert provenance["image_prep_version"] == "prep-1"
     assert provenance["measurement_pack_version"] is None
@@ -132,7 +132,7 @@ def test_a_queued_run_has_no_result_and_shows_what_the_next_try_will_use(uploade
     detail = data(get(uploader, f"/analysis-runs/{run.pk}"))
     assert (detail["status"], detail["try_count"]) == ("queued", 0)
     assert detail["result"] is None and detail["started_at"] is None
-    assert detail["provenance"]["prompt_template_version"] == "card-answer-2"
+    assert detail["provenance"]["prompt_template_version"] == "card-answer-4"
     assert detail["provenance"]["model_returned"] is None
     assert detail["provenance"]["image_prep_version"] is None
 

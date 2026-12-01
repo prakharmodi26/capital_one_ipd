@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Changed (prompt version `card-answer-4`; results cached under older versions are not reused):
+- The photo summary prompt defines each sentiment label. Before, every photo came back
+  `positive`, reading a pleasant or tidy scene as a positive emotion.
+- `mood_words` now include at least two feeling words and at least one character word (the
+  scene's style or register), and avoid generic calm or pleasant words. Before, the model used
+  "calm" on 20 of 30 team-labelled photos and read photos as calmer and more pleasant than the
+  team did. The prompt lists no example words, because listed words got reused on photos they
+  did not fit. (`card-answer-3`, the sentiment change alone, was never released.)
+
 ## 0.2.0
 
 New:

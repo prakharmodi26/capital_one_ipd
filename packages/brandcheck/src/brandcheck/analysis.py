@@ -23,7 +23,7 @@ MAX_CONTEXT_CHARS = 2000
 DEFAULT_MAX_OUTPUT_TOKENS = 8192
 
 # Bump when any prompt below, or a call's token budget, changes.
-PROMPT_VERSION = "card-answer-2"
+PROMPT_VERSION = "card-answer-4"
 
 SYSTEM = (
     "You describe what is visible in one photograph and answer one question about it at a "
@@ -45,13 +45,42 @@ SCORE_RULES = (
     "ending with a full stop) naming what you see."
 )
 
+# What each sentiment label means. Without these the model labelled all 30 team-labelled
+# photos positive, reading a pleasant, tidy or well-lit scene as a positive emotion. They
+# change only the label, not the mood words.
+SENTIMENT_DEFINITIONS = (
+    "Choose the sentiment label by these definitions. positive: the image clearly conveys an "
+    "uplifting emotion, such as visible joy, warmth, affection, excitement or celebration. "
+    "neutral: the image is calm, orderly, informational or everyday without a clear emotional "
+    "charge; a pleasant, tidy, well-lit or attractive scene is neutral unless it also conveys "
+    "an uplifting emotion. negative: the image conveys sadness, tension, fear, anger, neglect or "
+    "discomfort. mixed: the image clearly conveys both positive and negative feelings, or "
+    "conflicting cues. Being well composed or nicely lit is not by itself a sentiment."
+)
+
+# The mood words ask for feelings and the scene's character. With only "3 to 5 single words"
+# the model used calm in 20 of 30 team-labelled photos and missed register words such as
+# edgy or corporate, reading photos as more pleasant and calmer than the team did. Asking for
+# both kinds raised how often the model's words matched their own photo's team words more
+# closely than another photo's (embedding distance) from 76% to 81% and cut the calm lean by
+# about two-thirds. No example words on purpose: listed words got reused on photos they did
+# not fit.
+MOOD_WORDS_PROMPT = (
+    "Then mood_words: 3 to 5 single words. Include at least two feeling words, naming the "
+    "emotion a viewer would feel, and at least one character word, naming the scene's style "
+    "or register the way an art director would describe it. Do not fall back on generic "
+    "words for calmness or pleasantness; choose the most specific word the image supports."
+)
+
 SUMMARY_PROMPT = (
     "Describe this photograph. First write content_description: 2 to 4 sentences on what is in "
     "the picture (setting, objects, activity, composition). Then vibe_and_mood: 1 to 3 "
     "sentences on the visible feel and mood. Then sentiment: label (positive, neutral, negative "
     "or mixed) for the overall emotional tone the image conveys, and 1 to 2 sentences of "
-    "analysis. Then mood_words: 3 to 5 single words. Describe people only by what they do and "
-    "wear, never by age, gender, ethnicity, relationships or other protected traits."
+    "analysis. "
+    + MOOD_WORDS_PROMPT
+    + " Describe people only by what they do and wear, never by age, gender, ethnicity, "
+    "relationships or other protected traits. " + SENTIMENT_DEFINITIONS
 )
 
 # Added to the summary prompt only when the uploader gave context or instructions.
