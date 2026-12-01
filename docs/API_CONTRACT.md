@@ -299,11 +299,14 @@ guideline, image and chat that exceed the model's context or output budget
 `400 MODEL_INPUT_TOO_LONG`, and unavailable or invalid model replies
 `502 MODEL_UNAVAILABLE`. A test makes the same calls as an analysis (one per
 rule, plus the picture-kind check when a rule names a kind), all at once, and a
-chat message one, each without retries; any failed call fails the test. Every model
-call takes a slot from the shared model-call cap (ADR 0017). A test runs inside a
-web request, so it waits only `MODEL_CALL_TEST_WAIT_SECONDS` (10 s) for a free
-slot; when none frees up in time it returns `503 MODEL_BUSY` with
-`Retry-After: 5` and has not called the model. Both endpoints can return it.
+chat message one; any failed call fails the test. Every model call takes a slot
+from the shared model-call cap (ADR 0017). A test's calls wait for slots as long
+as an analysis call does: a call that finds the cap full for
+`MODEL_CALL_TEST_WAIT_SECONDS` (10 s) is tried again until
+`MODEL_CALL_WAIT_SECONDS` (60 s) have passed since the test started. A chat
+message waits only `MODEL_CALL_TEST_WAIT_SECONDS`. When no slot frees up in time
+the endpoint returns `503 MODEL_BUSY` with `Retry-After: 5`. Both endpoints can
+return it.
 Closing needs no delete request: the editor drops the image, signed context and
 messages. There is no list/read endpoint for temporary tests.
 
@@ -398,7 +401,7 @@ until the run succeeded.
       "guideline_sequence": 3,
       "guideline_content_hash": "sha256 hex",
       "answer_card_version": "card-meta-4",
-      "prompt_template_version": "rule-levels-2",
+      "prompt_template_version": "rule-levels-3",
       "output_schema_version": "result-2",
       "image_prep_version": "prep-1",
       "measurement_pack_version": null,

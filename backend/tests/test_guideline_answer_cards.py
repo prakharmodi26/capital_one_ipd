@@ -150,6 +150,16 @@ def test_rule_ids_are_unique_and_only_admin_can_save(admin):
     assert "duplicate rule ids" in response.json()["error"]["field_errors"][0]["message"]
 
 
+def test_rule_names_must_be_unique_ignoring_case_and_spaces(admin):
+    card = copy.deepcopy(SAMPLE_CARD)
+    card["rules"][1]["name"] = " " + card["rules"][0]["name"].upper()
+    response = save(admin, markdown="", card=card)
+    assert response.status_code == 422
+    message = response.json()["error"]["field_errors"][0]["message"]
+    assert "rule names must be unique" in message and card["rules"][0]["name"] in message
+    assert not GuidelineVersion.objects.exists()
+
+
 def test_saving_without_a_card_always_fails(admin):
     response = save(admin)
     assert response.status_code == 422

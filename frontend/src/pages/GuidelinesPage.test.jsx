@@ -322,6 +322,8 @@ describe("rules", () => {
     expect(problems()).toHaveTextContent("Rule 1 needs name as text");
     revise([light, { ...light, name: "Color", meets: [] }]);
     expect(problems()).toHaveTextContent('"Color" needs at least one Meets point.');
+    revise([light, { ...light, name: " daylight" }]);
+    expect(problems()).toHaveTextContent('Give each rule its own name. Used more than once: "Daylight", "daylight".');
     await user.click(save());
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
 

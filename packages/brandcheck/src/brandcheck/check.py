@@ -164,7 +164,6 @@ def check_photo(
     max_side: int = images.DEFAULT_MAX_SIDE,
     jpeg_quality: int = images.DEFAULT_JPEG_QUALITY,
     max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
-    logprobs: bool = False,
     cache_dir: str | Path | None = None,
 ) -> PhotoResult:
     """Judge one photo on every rule of `card`. Every answer is a suggestion for a person to
@@ -186,7 +185,6 @@ def check_photo(
         "max_side": max_side,
         "jpeg_quality": jpeg_quality,
         "max_output_tokens": max_output_tokens,
-        "logprobs": logprobs,
     }
     cache_file = _cache_file(cache_dir, data, card, model, settings)
     if cache_file is not None and cache_file.is_file():
@@ -205,7 +203,6 @@ def check_photo(
         user_context=user_context,
         groups=groups,
         max_output_tokens=max_output_tokens,
-        logprobs=logprobs,
     )
     with ThreadPoolExecutor(max_workers=min(len(requests), max_calls or len(requests))) as pool:
         done = list(pool.map(lambda request: _send(request, model, retries), requests))

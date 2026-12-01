@@ -61,7 +61,7 @@ def test_compile_adds_ids_and_the_version_and_validates():
 
 def test_ids_come_from_the_names_and_stay_unique():
     output = copy.deepcopy(MODEL_OUTPUT)
-    output["rules"][1]["name"] = output["rules"][0]["name"]
+    output["rules"][1]["name"] = output["rules"][0]["name"].replace(",", "")
     card, problems = compiler.card_from_draft(output)
     assert problems == []
     assert [r["id"] for r in card["rules"]] == [
@@ -69,6 +69,14 @@ def test_ids_come_from_the_names_and_stay_unique():
         "bright_natural_light_2",
         "no_illustration_on_the_photo",
     ]
+
+
+def test_a_draft_that_repeats_a_rule_name_is_refused():
+    output = copy.deepcopy(MODEL_OUTPUT)
+    output["rules"][1]["name"] = output["rules"][0]["name"]
+    card, problems = compiler.card_from_draft(output)
+    assert card is None
+    assert problems == [f"rule names must be unique: {output['rules'][0]['name']}"]
 
 
 def test_compile_asks_for_a_long_answer_with_the_compile_timeout(settings):

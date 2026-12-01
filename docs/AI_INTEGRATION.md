@@ -149,7 +149,8 @@ redelivery timeout is set above it.
 
 The model-call cap and its waits are `MODEL_CALL_CAP` (16), `MODEL_CALL_LIVE_RESERVE`
 (4), `MODEL_CALL_WAIT_SECONDS` (60, workers and answer-card generation) and
-`MODEL_CALL_TEST_WAIT_SECONDS` (10, the guideline test); the reserve must be below the
+`MODEL_CALL_TEST_WAIT_SECONDS` (10, one try of a guideline test call; the test's calls try
+again until `MODEL_CALL_WAIT_SECONDS` have passed); the reserve must be below the
 cap, and the worker wait must be below `ANALYSIS_CLAIM_MARGIN_SECONDS`. Worker
 concurrency is `LIVE_WORKER_CONCURRENCY` (2) and `BATCH_WORKER_CONCURRENCY` (6), read by
 the Compose file (`backend/README.md`). How the cap works is ADR 0017.
@@ -289,11 +290,15 @@ What to look for:
 ```
 
 The wording is the one proven in the Capital One rule experiment, which is why
-it still says "field". A rule with an `applies_to` ends with one more line, as
-in that experiment: `Does not apply when: The picture is not this kind:
-<applies_to>.` The picture-kind check still decides whether such a rule applies
-(`rule-levels-2`; `rule-levels-1` had no such line). The schema has one object per rule id in the
-call, `justification` (1 to 700 characters) first, then `level` in
+it still says "field". A rule with an `applies_to` gets the same block: the
+rule calls carry no applicability question, and the picture-kind check alone
+decides whether such a rule applies (`rule-levels-3`; `rule-levels-2` added a
+"Does not apply when" line, now removed). Inside the calls a rule goes by an id
+made from its current name (`scorer.call_ids`, the steps of `rule_id`, in card
+order), not by its stored id, which is kept on rename; so the app and a
+brandcheck `Card` with the same rules send the same calls, and each answer goes
+back under the stored id. Rule names are unique within a card. The schema has one
+object per rule in the call, `justification` (1 to 700 characters) first, then `level` in
 {`meets`, `mixed`, `misses`, `cannot_assess`, `not_applicable`}. A grouped call
 lists several rule blocks and answers each.
 
@@ -601,7 +606,10 @@ to calibrate thresholds.
 ## Temporary guideline tests
 
 The admin guideline test judges one photo with the same rule calls and
-picture-kind check as a real analysis (`rule_scorer.score_photo`). The card is
+picture-kind check as a real analysis (`rule_scorer.score_photo`). A call that
+finds every model-call slot taken is tried again until `MODEL_CALL_WAIT_SECONDS`
+have passed since the test started, the wait an analysis call gets, and only
+then fails the test with `503 MODEL_BUSY`. The card is
 the one sent with the request, or else that of the newest saved version with
 exactly that text and a current card. Without either, the test is refused with
 `409 NO_ANSWER_CARD` and makes no model call. A sent card equal to the saved

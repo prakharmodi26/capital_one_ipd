@@ -1,4 +1,5 @@
-"""Image preparation, same as the backend's shared/image_prep.py.
+"""Image preparation. The Alignly backend's shared/image_prep.py calls this module, so the
+app and the package send the model the same pixels.
 
 EXIF orientation applied, any ICC profile converted to sRGB, transparency composited on
 white, the longest side capped, and a JPEG without metadata. A display thumbnail is cut

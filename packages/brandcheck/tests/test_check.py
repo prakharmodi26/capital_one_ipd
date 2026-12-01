@@ -17,11 +17,11 @@ def test_default_is_one_call_per_rule_plus_the_kind_check(card, photo_bytes):
     model = FakeModel(levels={"no_illustration_on_the_photo": "misses"})
     result = check_photo(photo_bytes, card, model)
     assert sorted(c["name"] for c in model.calls) == ["picture_kinds"] + ["rule_answers"] * 3
-    assert [list(c["schema"]["properties"]) for c in model.rule_calls()] == [
+    assert sorted(list(c["schema"]["properties"]) for c in model.rule_calls()) == [
         ["bright_natural_light"],
-        ["real_unposed_moments"],
         ["no_illustration_on_the_photo"],
-    ]
+        ["real_unposed_moments"],
+    ]  # the calls run at once, so they arrive in any order
     assert [(r.name, r.level) for r in result.rules] == [
         ("Bright, natural light", "meets"),
         ("Real, unposed moments", "meets"),
@@ -36,7 +36,10 @@ def test_default_is_one_call_per_rule_plus_the_kind_check(card, photo_bytes):
 def test_the_model_reads_each_rule_as_written(card, photo_bytes):
     model = FakeModel()
     check_photo(photo_bytes, card, model)
-    text = model.rule_calls()[0]["messages"][1]["content"][0]["text"]
+    bright = next(
+        c for c in model.rule_calls() if "bright_natural_light" in c["schema"]["properties"]
+    )
+    text = bright["messages"][1]["content"][0]["text"]
     assert text == (
         scorer.INSTRUCTION + "\n\n[bright_natural_light]\nField: Bright, natural light\n"
         "What to look for:\n"
@@ -45,14 +48,15 @@ def test_the_model_reads_each_rule_as_written(card, photo_bytes):
         "- Mixed: The light is mostly natural, but a small area has hard shadows.\n"
         "- Not a fault: Soft, gradual shadows that give faces shape are fine."
     )
-    assert model.rule_calls()[0]["messages"][0]["content"] == scorer.SYSTEM
+    assert bright["messages"][0]["content"] == scorer.SYSTEM
     kind_rule = next(
         c for c in model.rule_calls() if "real_unposed_moments" in c["schema"]["properties"]
     )
-    assert kind_rule["messages"][1]["content"][0]["text"].endswith(
-        "- Misses: Someone staring at a phone screen is the main action of the photo.\n"
-        f"Does not apply when: The picture is not this kind: {KIND}."
-    )
+    kind_text = kind_rule["messages"][1]["content"][0]["text"]
+    assert kind_text.endswith(
+        "- Misses: Someone staring at a phone screen is the main action of the photo."
+    )  # no applicability line: the picture-kind check alone decides
+    assert KIND not in kind_text
     kinds = next(c for c in model.calls if c["name"] == "picture_kinds")
     assert kinds["messages"][1]["content"][0]["text"].endswith(f"\n- {KIND}")
 
@@ -92,7 +96,7 @@ def test_packing_changes_the_calls_not_the_result(card, photo_bytes, calls, rule
     alone = check_photo(photo_bytes, card, FakeModel(levels=levels))
     model = FakeModel(levels=levels)
     packed = check_photo(photo_bytes, card, model, calls=calls)
-    assert [list(c["schema"]["properties"]) for c in model.rule_calls()] == rule_calls
+    assert sorted(list(c["schema"]["properties"]) for c in model.rule_calls()) == sorted(rule_calls)
     assert [(r.name, r.level) for r in packed.rules] == [(r.name, r.level) for r in alone.rules]
     assert [c.rules for c in packed.calls if c.rules] == [
         tuple(card.rules[[r["id"] for r in card.to_dict()["rules"]].index(i)].name for i in group)

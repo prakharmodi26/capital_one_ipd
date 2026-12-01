@@ -29,9 +29,10 @@ class Env(BaseSettings):
 
     # The shared cap on concurrent model calls (ADR 0012): in total, and how many of those
     # slots only live photos may use. A call that finds the cap full waits this many seconds
-    # for a slot (the guideline test runs inside a web request, so it waits less) and then
-    # fails as busy. The worker wait must stay inside the margin of a worker's claim on its
-    # run, so a waiting worker is not mistaken for a crashed one.
+    # for a slot and then fails as busy. A guideline test call waits the test wait per try and
+    # tries again until the call wait has passed; a test chat message tries once. The worker
+    # wait must stay inside the margin of a worker's claim on its run, so a waiting worker is
+    # not mistaken for a crashed one.
     model_call_cap: int = Field(16, ge=1, le=256)
     model_call_live_reserve: int = Field(4, ge=0)
     model_call_wait_seconds: float = Field(60, ge=0, le=600)

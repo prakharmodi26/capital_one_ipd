@@ -95,6 +95,12 @@ export function readRules({ rows, code }) {
     }
     if (typeof rule.applies_to === "string" && /[\r\n]/.test(rule.applies_to)) problems.push(`${label}: write Applies to on one line.`);
   });
+  if (formCompatible) {
+    const names = rules.map((rule) => rule.name.trim()).filter(Boolean);
+    const keys = names.map((name) => name.toLowerCase());
+    const repeated = [...new Set(names.filter((_, i) => keys.indexOf(keys[i]) !== keys.lastIndexOf(keys[i])))];
+    if (repeated.length) problems.push(`Give each rule its own name. Used more than once: ${repeated.map((name) => `"${name}"`).join(", ")}.`);
+  }
   return { rules: formCompatible ? rules : null, problems };
 }
 

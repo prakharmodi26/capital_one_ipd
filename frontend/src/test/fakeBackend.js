@@ -142,7 +142,7 @@ export function installFakeBackend({
       if (expected_sequence !== latest) return error(409, "GUIDELINE_CONFLICT", "The guideline changed after you opened it.");
       if (!isCurrentCard(answer_card) || answer_card.rules.some((rule) => !rule.meets.length || !rule.misses.length)) {
         return error(422, "INVALID_ANSWER_CARD", "The request was invalid.", [
-          { field: "answer_card", message: "card was generated from different guideline text than the one being saved (guideline_hash mismatch); regenerate the card" },
+          { field: "answer_card", message: "rules/0/meets: [] should be non-empty" },
         ]);
       }
       const saved = {

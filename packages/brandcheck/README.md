@@ -196,6 +196,8 @@ functions on the card's dictionary form (`card.to_dict()`):
 - `read_reply(request, content, finish_reason)`: checks one reply against its schema and
   returns it, or raises `AnswerFailed` / `AnswerCutOff`.
 - `answers_from(card_dict, replies_by_call_key)`: one answer per rule, applying the kind check.
+- `call_ids(card_dict)`: the id each rule goes by inside the calls, made from its current name,
+  so a card with other stored ids (the app keeps them on rename) sends the same calls.
 - `kinds_of`, `rule_block`, `rules_schema`, `SYSTEM`, `INSTRUCTION`, `KINDS_PROMPT`,
   `PROMPT_VERSION`.
 
@@ -233,6 +235,25 @@ If Claude Desktop can't find `brandcheck-mcp`, use its full path instead (run
 Then ask things like "check the photos in ~/shoot1 against capital-one". The chatbot can list
 cards and check photos and folders. It picks cards by name from the cards folder only and cannot
 make or change them.
+
+## Moving from 0.2 to 0.3
+
+0.3 breaks 0.2 code and cards. It removes `make_card` (AI guideline-to-card), JSON and
+Markdown cards, 0-100 scores, weights, must-pass, the brand score, confidence, mood words, the
+photo summary, `show-card`, `edit-card` and `--min-score`.
+
+- Rewrite the card in Python as `card = Card(...)`. For each old criterion write a `Rule`:
+  what the 100 anchor described goes in `meets`, what the 0 or 25 anchors described goes in
+  `misses` (one visible sign per line), and drop weights and must-pass. Rule names must be
+  unique.
+- `check_photo(photo, card, model)` returns a `PhotoResult`: read `result.rules` (each with
+  `level` and `justification`) instead of `result["brand_score"]` and `result["answers"]`.
+  Drop `summary=` and `logprobs=`.
+- Command line: `brandcheck score photos/ --card card.json` is now
+  `brandcheck check photos/ --card card.py`. Labels for `evaluate` hold a level per rule name
+  instead of scores and `on_brand`.
+- MCP cards are Python files in `~/.brandcheck/cards`; the chatbot no longer makes or edits
+  them.
 
 ## Run the tests
 

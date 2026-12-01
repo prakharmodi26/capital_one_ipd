@@ -124,11 +124,24 @@ def test_each_rule_gets_its_own_call_with_the_fixed_instruction_and_its_lines():
         "- Mixed: The light is mostly natural, but a small area has hard shadows.\n"
         "- Not a fault: Soft, gradual shadows that give faces shape are fine."
     )
-    assert "Applies to" not in text and "Does not apply" not in text  # no in-call question
     assert list(call["schema"]["properties"][RULE_IDS[0]]["properties"]) == [
         "justification",
         "level",
     ]
+    # A rule for one kind of photo ends with its own lines too: no in-call applicability
+    # question, the picture-kind check alone decides whether it applies.
+    (kind_rule,) = model.calls_for(SECOND)
+    kind_text = kind_rule["messages"][1]["content"][0]["text"]
+    assert kind_text.endswith(
+        "[real_unposed_moments]\nField: Real, unposed moments\nWhat to look for:\n"
+        "- Meets: People are caught in the middle of a real activity.\n"
+        "- Misses: People have stopped what they are doing to pose for the camera.\n"
+        "- Misses: Someone staring at a phone screen is the main action of the photo."
+    )
+    assert all(
+        "Applies to" not in t and "Does not apply" not in t and KIND not in t
+        for t in (text, kind_text)
+    )
     (kinds,) = model.calls_for(KINDS)
     assert kinds["schema"]["properties"] == {KIND: {"enum": ["yes", "no"]}}
     assert f"- {KIND}" in kinds["messages"][1]["content"][0]["text"]

@@ -185,8 +185,8 @@ A shared Redis cap limits all model calls (analysis worker, answer-card
 generation, guideline test) to 16 at once, with 4 slots kept for live photos.
 It sits in the model adapter, so every caller is covered; a slot is held only
 while the HTTP call runs, and expires on its own if its holder dies. A call
-waits for a free slot: workers up to a bounded time, the guideline test (a web
-request) a shorter one before it answers `503 MODEL_BUSY`. If Redis cannot be
+waits for a free slot for a bounded time; the guideline test's calls wait as long
+as a worker's, in shorter tries, before it answers `503 MODEL_BUSY`. If Redis cannot be
 reached the call goes ahead and a warning is logged (ADR 0017). The cap, worker
 concurrency, retry tries and waits, upload rate limits, call timeout and image
 size are all settings (ADR 0016).

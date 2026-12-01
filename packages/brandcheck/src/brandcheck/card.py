@@ -103,17 +103,11 @@ class Card:
         if not all(isinstance(rule, Rule) for rule in self.rules):
             problems.append("every rule must be a Rule")
             raise InvalidCard(problems)
-        keys = [rule.name.strip().casefold() for rule in self.rules]
-        repeated = sorted(
-            {r.name.strip() for r, key in zip(self.rules, keys, strict=True) if keys.count(key) > 1}
-        )
-        if repeated:
-            problems.append(f"rule names must be unique: {', '.join(repeated)}")
         if problems:
             raise InvalidCard(problems)
         used: set[str] = set()
         object.__setattr__(self, "_ids", tuple(scorer.rule_id(r.name, used) for r in self.rules))
-        problems = scorer.validate_card(self.to_dict())  # the app's own limits (lengths, 60 rules)
+        problems = scorer.validate_card(self.to_dict())  # the app's rules: unique names, lengths
         if problems:
             raise InvalidCard(problems)
 

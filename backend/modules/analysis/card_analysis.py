@@ -5,6 +5,9 @@ brandcheck package's plain-Python scorer, so the app and the package behave the 
 module feeds it the app's settings and sends its requests through the app's vision adapter.
 """
 
+import random
+import time
+
 from brandcheck import scorer as rule_scorer
 from brandcheck.scorer import (  # noqa: F401 - re-exported for the pipeline and tests
     INSTRUCTION,
@@ -18,7 +21,8 @@ from brandcheck.scorer import (  # noqa: F401 - re-exported for the pipeline and
 )
 from django.conf import settings
 
-from shared.vision import ModelReply, VisionAdapter
+from shared.model_cap import POLL_PAUSE_SECONDS
+from shared.vision import ModelBusy, ModelReply, VisionAdapter
 
 
 def options() -> dict:
@@ -49,8 +53,22 @@ def read_reply(request: CallRequest, reply: ModelReply) -> dict:
     return rule_scorer.read_reply(request, reply.content, reply.finish_reason)
 
 
-def score_photo(card: dict, image_url: str, adapter: VisionAdapter, **adapter_options):
-    """Every call of one photo at once, for the guideline test. Returns (answers, replies)."""
-    return rule_scorer.score_photo(
-        card, image_url, lambda request: send(request, adapter, **adapter_options), **options()
-    )
+def score_photo(card: dict, image_url: str, adapter: VisionAdapter):
+    """Every call of one photo at once, for the guideline test. Returns (answers, replies).
+
+    The test makes the same calls as an analysis, so it waits for model-call slots as long as an
+    analysis call does: a call that finds every slot taken is tried again until
+    MODEL_CALL_WAIT_SECONDS have passed since the test started, and only then fails it as busy.
+    """
+    deadline = time.monotonic() + settings.MODEL_CALL_WAIT_SECONDS
+
+    def call(request: CallRequest) -> ModelReply:
+        while True:
+            try:
+                return send(request, adapter)
+            except ModelBusy:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(random.uniform(*POLL_PAUSE_SECONDS))
+
+    return rule_scorer.score_photo(card, image_url, call, **options())

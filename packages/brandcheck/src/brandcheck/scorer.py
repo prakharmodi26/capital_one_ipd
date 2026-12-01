@@ -4,15 +4,16 @@ Plain Python with no Django, database or Celery imports. The Alignly app's backe
 this module, so the app and the package build the same calls and read replies the same way.
 The interface is small:
 
-- `validate_card(card)` -> problems, `normalize_card(card)`, `rule_id(name, used)`.
+- `validate_card(card)` -> problems, `normalize_card(card)`, `rule_id(name, used)`,
+  `call_ids(card)`.
 - `requests_for(card, image_url, ...)` -> the photo's model calls as data (`CallRequest`).
 - `read_reply(request, content, finish_reason)` -> the checked reply, or `AnswerFailed`.
 - `answers_from(card, replies_by_key)` -> one {id, name, applies_to, level, justification,
   decided_by} per rule.
 - `score_photo(card, image_url, call)` -> all of the above in one step.
 
-A card (`card-meta-4`) is an ordered list of rules. Each rule has a hidden id, a name, the
-kind of photo it applies to (null for every photo) and its lines: what meets it and what
+A card (`card-meta-4`) is an ordered list of rules with unique names. Each rule has a hidden
+id, a name, the kind of photo it applies to (null for every photo) and its lines: what meets it and what
 misses it (one or more each), and optionally what is mixed and what is not a fault. It is the
 same shape as the suggested guideline Markdown (`## Rule name`, `Applies to:`, and `- Meets:` /
 `- Misses:` / `- Mixed:` / `- Not a fault:` bullets). Older cards (`card-meta-2`, generated
@@ -24,9 +25,11 @@ Scoring: each rule gets its own call by default, and all of a photo's calls are 
 `groups` names the rules of each call. Every rule
 call carries the fixed system text, the fixed instruction (the level definitions, justification
 first, when to use cannot_assess or not_applicable) and the rule's lines as written, and returns
-a justification, then a level. When some rules apply only to a kind of photo, one more call asks
-which of those kinds the photo is; a rule whose kind it rules out is not applicable and its
-rule call's answer is dropped. The prompts are the ones proven in the Capital One rule
+a justification, then a level. Inside the calls a rule goes by an id made from its current name
+(`call_ids`), whatever id the card stores, so a card gives the same calls in the app (whose ids
+are kept on rename) and in the package. When some rules apply only to a kind of photo, one more
+call asks which of those kinds the photo is; a rule whose kind it rules out is not applicable
+and its rule call's answer is dropped. The rule calls carry no applicability question. The prompts are the ones proven in the Capital One rule
 experiment (wording "a"). Nothing here combines the answers into a score or verdict.
 """
 
@@ -129,14 +132,19 @@ def validate_card(card) -> list[str]:
     dupes = sorted({i for i in ids if ids.count(i) > 1})
     if dupes:
         problems.append(f"duplicate rule ids: {', '.join(dupes)}")
+    names = [rule["name"].strip() for rule in card["rules"]]
+    keys = [name.casefold() for name in names]
+    repeated = sorted({name for name, key in zip(names, keys, strict=True) if keys.count(key) > 1})
+    if repeated:
+        problems.append(f"rule names must be unique: {', '.join(repeated)}")
     return problems
 
 
 def rule_id(name: str, used: set[str]) -> str:
     """A hidden id made from a rule's name, unique among `used` (which it joins).
 
-    Same steps as the editor (frontend/src/manualCard.js), so a rule gets the same id
-    whichever side names it.
+    Same steps as the editor (`assignRuleIds` in frontend/src/rulesCard.js), so a rule gets the
+    same id whichever side names it.
     """
     plain = unicodedata.normalize("NFKD", name)
     plain = "".join(c for c in plain if not unicodedata.combining(c)).lower()
@@ -152,8 +160,15 @@ def rule_id(name: str, used: set[str]) -> str:
     return candidate
 
 
+def call_ids(card: dict) -> dict[str, str]:
+    """The id each rule goes by inside the model calls, keyed by its stored id: made from its
+    current name, in card order, so a renamed rule is sent as a package Card would send it."""
+    used: set[str] = set()
+    return {rule["id"]: rule_id(rule["name"], used) for rule in card["rules"]}
+
+
 # Bump when any prompt below, a schema, or a call's token budget changes.
-PROMPT_VERSION = "rule-levels-2"
+PROMPT_VERSION = "rule-levels-3"
 KINDS = "kinds"
 
 SYSTEM = (
@@ -201,26 +216,23 @@ def _object(properties: dict) -> dict:
     }
 
 
-def rule_block(rule: dict) -> str:
-    """One rule as the model reads it: its id, name and lines, labelled as the admin wrote them,
-    then, for a rule about one kind of photo, the line naming that kind (as in the Capital One
-    rule experiment, where one rule per call scored best with it)."""
-    lines = [f"[{rule['id']}]", f"Field: {rule['name']}", "What to look for:"]
+def rule_block(rule: dict, call_id: str) -> str:
+    """One rule as the model reads it: its call id, name and lines, labelled as the admin wrote
+    them."""
+    lines = [f"[{call_id}]", f"Field: {rule['name']}", "What to look for:"]
     lines += [f"- {label}: {text}" for kind, label in LINE_KINDS.items() for text in rule[kind]]
-    if rule["applies_to"]:
-        lines.append(f"Does not apply when: The picture is not this kind: {rule['applies_to']}.")
     return "\n".join(lines)
 
 
-def rules_schema(rules: list[dict]) -> dict:
-    """One answer per rule. `justification` comes first so the level follows from it."""
+def rules_schema(keys: list[str]) -> dict:
+    """One answer per call id. `justification` comes first so the level follows from it."""
     one = _object(
         {
             "justification": {"type": "string", "minLength": 1, "maxLength": JUSTIFICATION_MAX},
             "level": {"enum": ANSWERS},
         }
     )
-    return _object({rule["id"]: one for rule in rules})
+    return _object({key: one for key in keys})
 
 
 def kinds_of(card: dict) -> list[str]:
@@ -308,6 +320,7 @@ def requests_for(
     1 gives each rule its own call; 0 puts every rule in one call. `groups`, when given, lists
     the rule ids of each call instead; every rule must be in exactly one group."""
     out = []
+    named = call_ids(card)
     kinds = kinds_of(card)
     if kinds:
         out.append(
@@ -320,12 +333,12 @@ def requests_for(
         )
     for group in _groups(card["rules"], rules_per_call, groups):
         prompt = context_text(user_context) + INSTRUCTION + "\n\n"
-        prompt += "\n\n".join(rule_block(r) for r in group)
+        prompt += "\n\n".join(rule_block(r, named[r["id"]]) for r in group)
         out.append(
             CallRequest(
                 key="rules:" + ",".join(r["id"] for r in group),
                 messages=_messages(prompt, image_url),
-                schema=rules_schema(group),
+                schema=rules_schema([named[r["id"]] for r in group]),
                 max_tokens=min(max_output_tokens, TOKENS_BASE + TOKENS_PER_RULE * len(group)),
                 rule_ids=tuple(r["id"] for r in group),
                 logprobs=logprobs,
@@ -384,15 +397,17 @@ def read_reply(request: CallRequest, content: str, finish_reason: str | None) ->
 def answers_from(card: dict, data: dict[str, dict]) -> list[dict]:
     """One answer per rule, in card order, from the checked replies keyed by call key.
 
-    A rule whose kind the picture-kind check answered "no" is not applicable, decided by that
+    Replies name rules by call id (`call_ids`); each answer goes back under the stored id. A
+    rule whose kind the picture-kind check answered "no" is not applicable, decided by that
     check; its rule call's answer is dropped. Otherwise the rule call's answer stands.
     """
     kinds = data.get(KINDS) or {}
-    by_rule = {
-        rule_id: answer
+    named = call_ids(card)
+    by_call_id = {
+        call_id: answer
         for key, reply in data.items()
         if key != KINDS
-        for rule_id, answer in reply.items()
+        for call_id, answer in reply.items()
     }
     out = []
     for rule in card["rules"]:
@@ -407,7 +422,7 @@ def answers_from(card: dict, data: dict[str, dict]) -> list[dict]:
                 }
             )
         else:
-            answer = by_rule[rule["id"]]
+            answer = by_call_id[named[rule["id"]]]
             out.append(
                 {
                     **base,
