@@ -67,16 +67,19 @@ batch) has no nav entry; give it a `<Route>` next to the nav routes in `App.jsx`
   guideline and older versions. Admins can edit it, save it as the new
   version, load a `.md` file into the editor, and download any version as a
   `.md` file. If someone else saved first, your edits stay so you don't lose
-  them.
+  them. The rules editor writes each rule's name, Applies to and Meets,
+  Misses, Mixed and Not a fault points, builds rules from Markdown in the
+  template's format, and can ask the model for a draft (secondary).
 - **Access requests** (`/admin/access-requests`): admins only. Approve or
   reject requests.
 - **Analyze image** (`/analyze`): upload one JPEG or PNG with optional context
   (at most 2,000 characters). It opens the photo's analysis page. A 429 says how
   many seconds to wait (`Retry-After`).
 - **Analysis** (`/analyze/:runId`): the live status of one photo (try N of M,
-  waiting to retry), then the validated result: the photo summary, an answer
-  and confidence for every criterion of the guideline's answer card, the mood,
-  the file facts (format, size, camera data and color profile, "none" when
+  waiting to retry), then the validated result: every rule of the guideline's
+  answer card with its level and justification, grouped by misses, mixed,
+  meets, can't assess and not applicable (an older result shows its stored
+  answers plainly), the file facts (format, size, camera data and color profile, "none" when
   absent) and what pinned the run. A failed run shows its failure code and a Retry
   button (for the photo's uploader or an admin). Every try is listed; admins
   also see the raw model replies.

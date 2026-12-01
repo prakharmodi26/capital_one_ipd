@@ -307,9 +307,9 @@ describe("rules", () => {
     fill(1, "Rule name", "Daylight");
     fill(1, "Meets point 1", "Soft light.");
     await user.click(save());
-    expect(problems()).toHaveTextContent('"Daylight" needs at least one Misses line.');
+    expect(problems()).toHaveTextContent('"Daylight" needs at least one Misses point.');
     expect(rule(1).getByText("Needs attention")).toBeInTheDocument();
-    expect(rule(1).getByRole("list", { name: "Rule 1 problems" })).toHaveTextContent('"Daylight" needs at least one Misses line.');
+    expect(rule(1).getByRole("list", { name: "Rule 1 problems" })).toHaveTextContent('"Daylight" needs at least one Misses point.');
 
     await user.click(screen.getByRole("button", { name: "JSON" }));
     editCode(jsonEditor(), "{");
@@ -321,7 +321,7 @@ describe("rules", () => {
     revise([{ ...light, weight: "high" }]);
     expect(problems()).toHaveTextContent("Rule 1 needs name as text");
     revise([light, { ...light, name: "Color", meets: [] }]);
-    expect(problems()).toHaveTextContent('"Color" needs at least one Meets line.');
+    expect(problems()).toHaveTextContent('"Color" needs at least one Meets point.');
     await user.click(save());
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
 
@@ -370,7 +370,7 @@ describe("rules", () => {
 
     // The second rule has no Meets line: saving says so.
     await user.click(save());
-    expect(problems()).toHaveTextContent('"Product shots" needs at least one Meets line.');
+    expect(problems()).toHaveTextContent('"Product shots" needs at least one Meets point.');
   });
 
   it("asks before building replaces rules, and collapses long rule lists", async () => {

@@ -8,14 +8,15 @@
 - **Language:** English only.
 
 This document defines required behavior. The guideline grammar, the decision
-policy that would turn scores into a verdict, and the detailed model-output
+policy that would turn rule levels into a verdict, and the detailed model-output
 schema remain evolving contracts. The team will version them and refine them
 during implementation. Open questions are listed in
 `research/answer-card-research.md`; they are not decisions.
 
-**Current scope (Sprint 3).** The product ends at a validated answer card and
-photo summary: no verdict, no per-criterion Passed/Failed, and no human-review
-queue for now (`decisions/0015-verdict-human-review-and-measurements-deferred.md`).
+**Current scope.** The product ends at one validated level and justification per
+rule of the answer card (`decisions/0019-rule-levels-one-rule-per-call.md`): no
+overall score, no verdict, no per-rule Passed/Failed, and no human-review queue
+for now (`decisions/0015-verdict-human-review-and-measurements-deferred.md`).
 Sections marked *deferred* describe the target for when verdicts and review
 return. Pixel measurements are built last.
 
@@ -32,8 +33,8 @@ and the difference is recorded as a decision or an open question.
 
 The Brand Image Alignment Platform accepts photographs and evaluates them
 against the active brand guideline. Each guideline version carries an answer
-card, a list of criteria generated from the guideline text and reviewed by an
-admin; every photo is scored on every criterion. The platform stores the image
+card, the brand's photo rules, written by an admin (or built from the guideline
+text); every photo is judged on every rule as meets, mixed or misses. The platform stores the image
 and structured analysis, displays the result in shared history, and provides a
 shared chat for follow-up questions. Once a decision policy exists it can route
 uncertain cases to a shared human-review queue (deferred).
@@ -43,11 +44,10 @@ campaigns, or trigger downstream actions.
 
 ## Goals
 
-- Give users a consistent, explainable assessment of brand alignment: a score
-  and a reason for each criterion of the guideline, and a short description of
-  the photo.
-- Minimize harmful false approvals. Experiments show the model approves most
-  photos that break a rule, so scores are advice until calibration data exists;
+- Give users a consistent, explainable assessment of brand alignment: a level
+  and a reason for each rule of the guideline.
+- Minimize harmful false approvals. Experiments show the model still misses
+  some photos that break a rule, so levels are advice until calibration data exists;
   routing uncertainty to human review is deferred with the verdict.
 - Support interactive single-image work and durable bulk processing.
 - Preserve complete provenance for guideline, model, prompt, schema, and human
@@ -79,12 +79,10 @@ campaigns, or trigger downstream actions.
 | Term | Meaning |
 | --- | --- |
 | Guideline | Versioned Markdown instructions that define brand expectations. |
-| Answer card | The versioned criteria saved with a guideline version. Admins can build the card by hand or review a card generated from Markdown. |
-| Criterion | One brand quality scored for an image: one entry of the answer card. Earlier drafts called it a characteristic. |
-| Score | A criterion's answer: 100, 75, 50, 25 or 0 percent (100 is the desired condition), or "Can't assess" or "N/A", which are never scores. |
-| Weight | How much a criterion counts: high, medium or low. Replaces the earlier word importance. |
-| Must pass | A separate flag on a criterion that is a hard requirement. |
-| Photo summary | The fixed, unscored description of every photo: content, vibe and mood, sentiment, mood words. |
+| Answer card | The versioned rules saved with a guideline version (`card-meta-4`). The admin writes them, builds them from Markdown in the suggested format, or reviews an AI draft. |
+| Rule | One brand quality judged for an image: one entry of the answer card, with a name, the kind of photo it applies to, and Meets, Misses, Mixed and Not a fault points. Earlier drafts called it a criterion, field or characteristic. |
+| Level | A rule's answer: meets, mixed or misses, or "Can't assess" or "Not applicable". Always with a justification. |
+| Older format | Results scored 0 to 100 per criterion (`result-1`) and cards with scores, weights or "what to look for" lines (`card-meta-2`, `card-meta-3`). They stay stored and readable, never rewritten. |
 | Context | Instructions and information a user gives with a submission. |
 | Analysis run | One analysis of one submission with pinned versions. It has one or more tries. |
 | Attempt | One try of a run: its outcome, error code, latency and raw model replies. Never edited. |
@@ -151,14 +149,16 @@ An admin has all user capabilities and can:
 
 - There is exactly one active guideline version at a time.
 - An admin edits or imports Markdown in a syntax-highlighted code editor.
-  **Start from template** inserts the recommended format: one `##` heading
-  per rule, an `Applies to:` line, and bullets describing what to look for.
-  Markdown can use any format when saved.
+  **Start from template** inserts the recommended format: a title, one `##`
+  heading per rule, an optional `Applies to:` line (every photo when absent),
+  and labelled bullets: `- Meets:` and `- Misses:` (one or more each),
+  `- Mixed:` and `- Not a fault:` (optional). The template's worked examples are
+  Capital One rules. Markdown can use any format when saved.
 - The editor supports exporting Markdown for portability.
 - Unsaved edits and tests are temporary.
 - The admin can test a candidate with an uploaded JPEG or PNG and a temporary
-  chat without adding it to ordinary history. The test answers the answer card
-  generated from that text; text without a card needs its card generated first.
+  chat without adding it to ordinary history. The test judges the rules in the
+  editor, which must be valid to run it.
 - Closing or refreshing the editor discards temporary test results and chat.
 - `Save and use` creates an immutable version and activates it atomically.
 - Concurrent stale saves fail with a conflict warning.
@@ -166,27 +166,22 @@ An admin has all user capabilities and can:
 - Every activation and rollback is audited.
 - Guideline changes never reprocess existing submissions automatically.
 - Every analysis displays the guideline version it used.
-- Every newly saved version carries an answer card. An admin can build a card
-  from scratch in a form or edit the same rules as JSON. Each rule has a name,
-  which photos it applies to, and a list of points to look for. The editor
-  derives a unique internal ID from the name when creating a rule and preserves
-  it during renames. Markdown is optional. **Build card from guideline** fills
-  the draft from the recommended format and reports any text it could not place.
-  Photo checks show “Scoring with hand-made cards is coming next” when a
-  hand-made card would be used.
-- The admin can also generate a card from Markdown, review it, and save it with
-  the source text. Editing the text after generating makes the card stale and
-  it must be generated again. Saving requires a valid card and, for generated
-  cards, the matching Markdown.
-- On generated cards, the admin can edit each criterion's name, weight, must-pass flag, definition
-  and the five score descriptions, add or remove criteria, and edit the mood
-  words. The fixed photo summary cannot be removed or edited.
-- A card is never regenerated silently. A guideline version cannot be used
-  without its approved card.
+- Every newly saved version carries its rules. The admin writes them in a form
+  (one box per point, rules collapsible to a summary line) or edits the same
+  rules as JSON. The editor derives a hidden internal ID from the name when a
+  rule is created and keeps it on rename. Markdown is optional. **Build rules
+  from guideline** fills the rules from the recommended format by plain code,
+  with no model, and lists any text it could not place. The editor says which
+  rule lacks a name, a Meets point or a Misses point.
+- As a secondary path, **draft rules from the guideline with AI** asks the model
+  for rules in the same format; the draft fills the same editor for review.
+  Rules are never regenerated silently.
+- A version whose rules are in an older format stays readable and can be
+  reactivated, but photos cannot be analyzed with it until an admin saves its
+  rules again; uploads and batch starts say so.
 
-The final Markdown grammar is not fixed. It must eventually express the
-criteria, model instructions, and backend decision policy without requiring
-database schema changes for every criterion change.
+The Markdown format is a suggestion, never enforced. Rule changes never require
+database schema changes.
 
 ## Live analysis
 
@@ -195,11 +190,13 @@ database schema changes for every criterion change.
 2. The system validates and stores the image.
 3. The system creates an asynchronous, high-priority analysis job and pins the
    active guideline version at submission time. It refuses the upload when the
-   active version has no answer card (`NO_ANSWER_CARD`) or the user is over the
+   active version has no answer card (`NO_ANSWER_CARD`), its card is in an older
+   format (`ANSWER_CARD_OUTDATED`), or the user is over the
    upload rate limit (30 live uploads and retries per minute).
 4. The UI displays durable progress and polls for completion.
-5. The worker calls the provided vision model twice in parallel (the card and
-   the photo summary) and checks every reply. A broken or cut-off reply fails
+5. The worker calls the provided vision model once per rule, all at once, plus
+   one "what kind of picture is this" check when a rule applies to a kind of
+   photo, and checks every reply. A broken or cut-off reply fails
    the run at once; there is no automatic repair. A connection error, timeout,
    429/5xx or a full model-call cap puts the run back on the queue with a retry
    time, up to 3 tries in total.
@@ -221,7 +218,7 @@ partial or invalid analysis never becomes a successful result.
   ones.
 - Start, with optional context, pins the active guideline, locks membership and
   queues every accepted photo. It is refused when there are no accepted photos
-  or the active guideline has no answer card.
+  or the active guideline has no answer card or one in an older format.
 - Batch photos share the workers fairly between users: round-robin, oldest batch
   first within a user. Live jobs have priority over queued batch jobs but never
   interrupt running inference.
@@ -245,34 +242,31 @@ partial or invalid analysis never becomes a successful result.
 - A user can give instructions and context with a submission: in live mode for
   that one image, in batch mode for every image in the batch.
 - The analysis receives them as clearly delimited user-provided context in every
-  model call and returns a short response to the user, addressing what they
-  asked. They guide what the analysis looks at and can explain circumstances such
-  as a live event; they never change the guideline version, the answer card,
-  criterion definitions, output schema, or verdict policy, and they do not replace
-  what is visible.
+  rule call. They guide what the analysis looks at and can explain circumstances
+  such as a live event; they never change the guideline version, the rules,
+  output schema, or verdict policy, and they do not replace what is visible.
 - The text is optional, at most 2,000 characters, stored with each analysis run
-  and shown with the result. A reply to the user answers from what is visible
-  and never judges pass or fail.
+  and shown with the result. The written reply to the user left with the photo
+  summary and may return with it.
 
 ## Analysis result
 
 Every successful analysis includes:
 
-- The photo summary: what is in the picture, its vibe and mood, a sentiment label
-  with a short analysis, and mood words. It is descriptive and never a gate.
-- A short response to the user when instructions or context were given.
-- One answer for each criterion of the pinned answer card: a score (100, 75, 50,
-  25 or 0 percent) or "Can't assess" or "N/A", the criterion's weight and
-  must-pass flag, and one evidence sentence that refers to people, objects,
-  locations, or whole-image qualities by description. The run stores the
-  probability of every possible answer and the chosen answer's confidence (null
-  when the model gives no log-probabilities); the UI may show one small
-  uncalibrated confidence number per answer.
-- Mood words: for each word pair of the guideline, present, absent or unclear.
+- One answer for each rule of the pinned answer card: meets, mixed or misses, or
+  "Can't assess" (the photo does not show enough) or "Not applicable", with a
+  justification that refers to people, objects, locations, or whole-image
+  qualities by description. A rule for a kind of photo the photo is not is shown
+  as not applicable with that reason. The result groups the rules by level:
+  misses first, then mixed, meets, can't assess and not applicable.
+- No overall score, weight, must-pass flag, confidence, percentage, mood words or
+  photo summary. Raw model output may be stored for analysis and is never shown
+  outside the admin's raw replies.
 - The photo's file facts (format, size, whether it has camera data or a color
   profile), shown plainly, with "none" when absent.
-- No overall verdict until a decision policy is decided. Results show scores and
-  weights only.
+- No overall verdict until a decision policy is decided.
+- A result saved in the older format shows its stored answers plainly, with a note
+  that it was scored out of 100 in an older format.
 - Complete provenance described in `AI_INTEGRATION.md`.
 - A failed run shows its error code, a safe message, the try it reached and
   whether a retry is likely to help, and everyone can see its attempts. Raw model
@@ -283,7 +277,7 @@ Pixel measurements computed in code are built last, after a separate go-ahead
 display, and never sent to the model; until then the fields are empty. The MVP
 does not require bounding boxes or coordinate annotations.
 
-The exact criteria come from each guideline's card and the decision rules are
+The exact rules come from each guideline's card and the decision rules are
 evolving. The stable outer envelope and version discriminator must allow old and
 new results to be read together.
 

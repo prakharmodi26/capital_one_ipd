@@ -68,7 +68,8 @@ def _results(result: dict | None) -> dict:
 
     Older results are never rewritten in storage. They are read here into their plain
     answers: the criterion, the answer it got on that format's 0 to 100 scale, and the
-    evidence. Their weights, confidence, mood words and summary are left out.
+    evidence, and the file facts. Their weights, confidence, mood words and summary are
+    left out.
     """
     if not result or result.get("result_version") != OLDER_RESULT_VERSION:
         return {"result": result, "older_result": None}
@@ -83,7 +84,11 @@ def _results(result: dict | None) -> dict:
     ]
     return {
         "result": None,
-        "older_result": {"result_version": OLDER_RESULT_VERSION, "answers": answers},
+        "older_result": {
+            "result_version": OLDER_RESULT_VERSION,
+            "answers": answers,
+            "file_facts": result.get("file_facts") or None,
+        },
     }
 
 

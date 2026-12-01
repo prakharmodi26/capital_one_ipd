@@ -48,7 +48,7 @@ describe("the rule answers", () => {
 describe("an older result", () => {
   it("is shown plainly as stored, with a note about the older format", () => {
     const older = { result_version: "result-1", answers: [{ id: "light", name: "Natural light", answer: "75", evidence: "Soft daylight." }] };
-    render(<RunResult run={{ result: null, older_result: older, provenance: { ...provenance, output_schema_version: "result-1" } }} />);
+    render(<RunResult run={{ result: null, older_result: { ...older, file_facts: null }, provenance: { ...provenance, output_schema_version: "result-1" } }} />);
 
     expect(screen.getByText(/older format that scored each criterion out of 100/)).toBeInTheDocument();
     const row = screen.getByRole("row", { name: /Natural light/ });

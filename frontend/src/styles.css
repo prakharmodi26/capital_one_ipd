@@ -1323,11 +1323,19 @@ input[type="file"]::file-selector-button {
 }
 
 .rule-chevron {
-    width: 1rem;
+    width: 14px;
+    height: 14px;
     flex: none;
-    font-size: 1rem;
-    line-height: 1;
-    color: var(--text-muted);
+    fill: none;
+    stroke: var(--text-muted);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.15s ease;
+}
+
+.rule-toggle[aria-expanded="true"] .rule-chevron {
+    transform: rotate(90deg);
 }
 
 .rule-title {
@@ -1372,7 +1380,7 @@ input[type="file"]::file-selector-button {
     }
 }
 
-.grow-input {
+.field .grow-input {
     field-sizing: content;
     resize: none;
 }
@@ -1422,6 +1430,11 @@ input[type="file"]::file-selector-button {
     justify-self: start;
     font-size: 0.85rem;
     font-weight: 600;
+    text-decoration: none;
+}
+
+.line-add:hover {
+    text-decoration: underline;
 }
 
 .badge-danger {

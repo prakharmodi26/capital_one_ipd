@@ -65,7 +65,7 @@ export function GuidelinesPage() {
     <section className="page">
       <header className="page-header">
         <h1>Brand guidelines</h1>
-        <p className="muted">Manage photography guidelines, answer cards, and version history.</p>
+        <p className="muted">Manage the photography guideline, its rules, and version history.</p>
       </header>
 
       {loadError && (
