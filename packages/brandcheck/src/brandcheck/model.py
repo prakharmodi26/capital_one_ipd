@@ -36,10 +36,12 @@ class ModelReply:
     requested_model: str
     returned_model: str
     # With logprobs=True: one {"token", "logprob", "top": [{"token", "logprob"}]} per
-    # output token. Used to read how sure the model was of a score.
+    # output token. Kept raw for analysis; brandcheck does not use them.
     logprob_tokens: list[dict] | None = field(default=None, compare=False)
     finish_reason: str | None = field(default="stop", compare=False)
     request_id: str = field(default="", compare=False)
+    # {"prompt_tokens": int, "output_tokens": int} when the server reports them.
+    usage: dict | None = field(default=None, compare=False)
 
 
 class VisionModel(Protocol):
@@ -129,7 +131,14 @@ class OpenAICompatibleModel:
             _logprob_tokens(choice) if logprobs and choice else None,
             finish_reason,
             request_id,
+            _usage(reply.usage),
         )
+
+
+def _usage(usage) -> dict | None:
+    if usage is None:
+        return None
+    return {"prompt_tokens": usage.prompt_tokens, "output_tokens": usage.completion_tokens}
 
 
 def _classify(exc) -> ModelUnavailable | ModelBudgetExceeded:

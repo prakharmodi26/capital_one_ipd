@@ -1,7 +1,7 @@
 """Ready-made models besides OpenAICompatibleModel, and picking one from the environment.
 
 AnthropicModel runs brandcheck on Claude. Install it with `pip install brandcheck[anthropic]`.
-Claude does not return token log-probabilities, so `confidence` is None with it.
+Claude does not return token log-probabilities.
 """
 
 from __future__ import annotations
@@ -91,13 +91,17 @@ class AnthropicModel:
         block = next((b for b in reply.content if getattr(b, "type", "") == "tool_use"), None)
         if block is None:
             raise ModelUnavailable("bad_finish", request_id=getattr(reply, "id", "") or "")
+        usage = getattr(reply, "usage", None)
         return ModelReply(
             json.dumps(block.input),
             self.model,
             getattr(reply, "model", self.model) or self.model,
             None,
-            "stop",
+            "length" if reply.stop_reason == "max_tokens" else "stop",
             getattr(reply, "id", "") or "",
+            None
+            if usage is None
+            else {"prompt_tokens": usage.input_tokens, "output_tokens": usage.output_tokens},
         )
 
 

@@ -1,4 +1,4 @@
-"""A single HTML file with a thumbnail, the brand match score and the reasons for every photo.
+"""A single HTML file with a thumbnail and every rule's level and justification per photo.
 
 Everything is inside the file (thumbnails included), so it can be emailed or opened offline.
 """
@@ -20,48 +20,42 @@ h1{font-size:1.4rem;margin:0 0 .25rem}.sub{color:#5b6470;margin:0 0 1.5rem}
 padding:1rem;margin-bottom:1rem}
 .photo img{width:200px;height:200px;object-fit:cover;border-radius:6px;background:#eee;flex:none}
 .body{flex:1;min-width:0}.name{font-weight:600;word-break:break-all}
-.score{font-size:2rem;font-weight:700;margin:.25rem 0}
-.high{color:#1a7f37}.mid{color:#9a6700}.low{color:#cf222e}.fail{color:#cf222e}
-.note{color:#5b6470;font-size:.9rem}.miss{color:#cf222e;font-size:.9rem;margin:.15rem 0}
-details{margin-top:.5rem}summary{cursor:pointer;color:#0969da}
-table{border-collapse:collapse;width:100%;font-size:.85rem;margin-top:.5rem}
+.counts{margin:.35rem 0 .5rem;font-size:.95rem}.fail{color:#cf222e;font-weight:600}
+.note{color:#5b6470;font-size:.9rem}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
 td,th{text-align:left;padding:.3rem .4rem;border-top:1px solid #eef0f2;vertical-align:top}
-th{color:#5b6470;font-weight:500}.num{white-space:nowrap}
+th{color:#5b6470;font-weight:500}.level{white-space:nowrap;font-weight:600}
+.misses{color:#cf222e}.mixed{color:#9a6700}.meets{color:#1a7f37}
+.cannot_assess,.not_applicable{color:#5b6470;font-weight:400}
 .foot{color:#5b6470;font-size:.85rem;margin-top:2rem}
 """
+LABELS = {
+    "meets": "Meets",
+    "mixed": "Mixed",
+    "misses": "Misses",
+    "cannot_assess": "Can't assess",
+    "not_applicable": "Doesn't apply",
+}
+ORDER = ["misses", "mixed", "meets", "cannot_assess", "not_applicable"]  # problems first
 
 
 def write_html(rows: list[dict], path, *, title: str = "Brand photo check") -> None:
-    """Write the report for rows from batch.check_many. Best score first, failures last."""
-    ok = [r for r in rows if r["ok"]]
-    failed = [r for r in rows if not r["ok"]]
-    ok.sort(key=lambda r: -(_score(r) if _score(r) is not None else -1))
-    scores = [_score(r) for r in ok if _score(r) is not None]
+    """Write the report for rows from batch.check_many, in the order checked."""
+    failed = sum(not r["ok"] for r in rows)
     sub = f"{len(rows)} photos"
-    if scores:
-        sub += f", average brand match {round(sum(scores) / len(scores))}%"
     if failed:
-        sub += f", {len(failed)} could not be scored"
+        sub += f", {failed} could not be checked"
     sub += f". Made {datetime.now():%Y-%m-%d %H:%M}."
-
     parts = [
         "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>",
         "<meta name='viewport' content='width=device-width,initial-scale=1'>",
         f"<title>{html.escape(title)}</title><style>{STYLE}</style></head><body>",
         f"<h1>{html.escape(title)}</h1><p class='sub'>{html.escape(sub)}</p>",
+        *(_photo(r) for r in rows),
+        "<p class='foot'>Every level is a suggestion for a person to review, not a decision.</p>",
+        "</body></html>",
     ]
-    parts += [_photo(r) for r in ok + failed]
-    parts.append(
-        "<p class='foot'>Scores are suggestions for a person to review, not a decision. "
-        "Confidence is how sure the model was of each score, not how accurate it is.</p>"
-    )
-    parts.append("</body></html>")
     Path(path).write_text("\n".join(parts), encoding="utf-8")
-
-
-def _score(row):
-    bs = row["result"]["brand_score"] if row["ok"] else None
-    return bs["score"] if bs else None
 
 
 def _thumbnail(photo: str) -> str:
@@ -73,51 +67,31 @@ def _thumbnail(photo: str) -> str:
         return "<img alt=''>"
 
 
-def _band(score, capped=False):
-    """Colour for a score. A capped score is never green: a must-pass rule was missed."""
-    if score is None:
-        return "fail"
-    if score >= 80 and not capped:
-        return "high"
-    return "mid" if score >= 60 else "low"
-
-
 def _photo(row: dict) -> str:
     name = html.escape(Path(row["photo"]).name)
     thumb = _thumbnail(row["photo"])
     if not row["ok"]:
         return (
             f"<div class='photo'>{thumb}<div class='body'><div class='name'>{name}</div>"
-            f"<div class='score fail'>Not scored</div>"
+            f"<div class='counts fail'>Not checked</div>"
             f"<div class='note'>{html.escape(row['error'] or '')}</div></div></div>"
         )
     result = row["result"]
-    bs = result["brand_score"] or {}
-    score = bs.get("score")
+    counts = ", ".join(
+        f"<span class='{level}'>{result.count(level)} {LABELS[level].lower()}</span>"
+        for level in ("misses", "mixed", "meets")
+    )
     lines = [
         f"<div class='photo'>{thumb}<div class='body'><div class='name'>{name}</div>",
-        f"<div class='score {_band(score)}'>{'not scored' if score is None else f'{score}%'}</div>",
+        f"<div class='counts'>{counts}</div>",
+        "<table><tr><th>Rule</th><th>Level</th><th>Justification</th></tr>",
     ]
-    if bs.get("capped"):
+    for r in sorted(result.rules, key=lambda r: ORDER.index(r.level) if r.level in ORDER else 9):
+        why = r.justification or "The photo is not this rule's kind of picture."
         lines.append(
-            f"<div class='note'>Capped from {bs['uncapped_score']}% because a must-pass "
-            "rule was not fully met.</div>"
+            f"<tr><td>{html.escape(r.name)}</td>"
+            f"<td class='level {r.level}'>{LABELS.get(r.level, html.escape(r.level))}</td>"
+            f"<td>{html.escape(why)}</td></tr>"
         )
-    for miss in bs.get("must_pass_misses", []):
-        name = html.escape(miss["name"])
-        lines.append(f"<div class='miss'>Must-pass missed: {name} ({miss['score']})</div>")
-    if result.get("summary"):
-        lines.append(
-            f"<div class='note'>{html.escape(result['summary']['content_description'])}</div>"
-        )
-    lines.append("<details><summary>All rules</summary><table>")
-    lines.append("<tr><th>Rule</th><th>Score</th><th>Confidence</th><th>Evidence</th></tr>")
-    for a in sorted(result["answers"], key=lambda a: (a["score"] is None, a["score"] or 0)):
-        conf = "" if a["confidence"] is None else f"{a['confidence']:.0%}"
-        label = html.escape(a["name"]) + (" <b>(must-pass)</b>" if a["must_pass"] else "")
-        lines.append(
-            f"<tr><td>{label}</td><td class='num'>{html.escape(str(a['answer']))}</td>"
-            f"<td class='num'>{conf}</td><td>{html.escape(a['evidence'])}</td></tr>"
-        )
-    lines.append("</table></details></div></div>")
+    lines.append("</table></div></div>")
     return "".join(lines)

@@ -1,9 +1,9 @@
-"""Compare brandcheck's scores with what people said about the same photos.
+"""Compare brandcheck's levels with what people said about the same photos.
 
-Labels come from a CSV with a `photo` column (path relative to the CSV), an optional
-`on_brand` column (yes/no) and optional columns named after criterion ids (100, 75, 50, 25, 0,
-or na for not applicable). Blank cells are skipped, so each person can label only what they
-looked at. Any other column (notes, labeller) is ignored.
+Labels come from a CSV with a `photo` column (path relative to the CSV) and one column per
+rule, named exactly as the rule, holding meets, mixed, misses, cannot_assess or
+not_applicable. Blank cells are skipped, so each person can label only what they looked at.
+Any other column (notes, labeller) is ignored.
 """
 
 from __future__ import annotations
@@ -11,65 +11,49 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from brandcheck import cards
+from brandcheck import scorer
+from brandcheck.card import Card
 
-DEFAULT_THRESHOLD = 70
-NA = {"na", "n/a", "not_applicable", "cannot_assess", "none"}
-YES = {"yes", "y", "true", "1", "on"}
-NO = {"no", "n", "false", "0", "off"}
-SKIP = {"photo", "on_brand"}
+ALIASES = {"na": "not_applicable", "n/a": "not_applicable", "cant_assess": "cannot_assess"}
 
 
-def read_labels(path, card: dict) -> tuple[list[dict], list[str]]:
+def read_labels(path, card: Card) -> tuple[list[dict], list[str]]:
     """Read a labels CSV. Returns (labels, warnings). Each label is
-    {"photo": absolute path, "on_brand": True/False/None, "scores": {id: int or None}}."""
+    {"photo": absolute path, "levels": {rule name: level}}."""
     path = Path(path)
-    ids = {f["id"] for f in card["fields"]}
-    warnings = []
-    labels = []
+    names = [rule.name for rule in card.rules]
+    warnings, labels = [], []
     with open(path, newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames or "photo" not in reader.fieldnames:
             raise ValueError("labels CSV needs a 'photo' column")
-        unknown = [c for c in reader.fieldnames if c not in ids and c not in SKIP]
+        unknown = [c for c in reader.fieldnames if c not in names and c != "photo"]
         if unknown:
-            warnings.append(f"ignored columns (not criterion ids): {', '.join(unknown)}")
+            warnings.append(f"ignored columns (not rule names): {', '.join(unknown)}")
         for line, row in enumerate(reader, 2):
             photo = (row.get("photo") or "").strip()
             if not photo:
                 continue
-            label = {
-                "photo": str((path.parent / photo).resolve()),
-                "on_brand": None,
-                "scores": {},
-            }
-            on_brand = (row.get("on_brand") or "").strip().lower()
-            if on_brand in YES:
-                label["on_brand"] = True
-            elif on_brand in NO:
-                label["on_brand"] = False
-            elif on_brand:
-                warnings.append(f"line {line}: on_brand '{on_brand}' is not yes/no, skipped")
-            for criterion in ids:
-                value = (row.get(criterion) or "").strip().lower()
+            levels = {}
+            for name in names:
+                value = (row.get(name) or "").strip().lower().replace(" ", "_")
+                value = ALIASES.get(value, value)
                 if not value:
                     continue
-                if value in NA:
-                    label["scores"][criterion] = None
-                elif value in cards.SCORES:
-                    label["scores"][criterion] = int(value)
+                if value in scorer.ANSWERS:
+                    levels[name] = value
                 else:
-                    warnings.append(f"line {line}: {criterion} '{value}' is not 100/75/50/25/0/na")
-            labels.append(label)
+                    warnings.append(f"line {line}: {name} '{value}' is not a level, skipped")
+            labels.append({"photo": str((path.parent / photo).resolve()), "levels": levels})
     return labels, warnings
 
 
-def evaluate(labels: list[dict], scored: list[dict], card: dict, *, threshold=DEFAULT_THRESHOLD):
-    """Compare labels with scored rows (from batch.check_many or saved --json output).
-    Photos are matched by full path, then by file name."""
-    by_path = {str(Path(r["photo"]).resolve()): r for r in scored}
-    by_name = {}
-    for r in scored:
+def evaluate(labels: list[dict], checked: list[dict], card: Card) -> dict:
+    """Compare labels with checked rows (from batch.check_many). Photos are matched by full
+    path, then by file name when that is unique."""
+    by_path = {str(Path(r["photo"]).resolve()): r for r in checked}
+    by_name: dict[str, list] = {}
+    for r in checked:
         by_name.setdefault(Path(r["photo"]).name, []).append(r)
 
     pairs, missing, failed = [], [], []
@@ -80,171 +64,106 @@ def evaluate(labels: list[dict], scored: list[dict], card: dict, *, threshold=DE
             row = same_name[0] if len(same_name) == 1 else None
         if row is None:
             missing.append(label["photo"])
-        elif not row.get("ok", True):
+        elif not row["ok"]:
             failed.append(label["photo"])
         else:
-            pairs.append((label, row.get("result", row)))
+            pairs.append((label, {r.name: r for r in row["result"].rules}))
 
-    names = {f["id"]: f["name"] for f in card["fields"]}
+    compared = [
+        (label["photo"], name, level, answers[name])
+        for label, answers in pairs
+        for name, level in label["levels"].items()
+        if name in answers
+    ]
+    per_rule = []
+    for rule in card.rules:
+        mine = [(human, a.level) for _, name, human, a in compared if name == rule.name]
+        if mine:
+            per_rule.append(
+                {
+                    "rule": rule.name,
+                    "n": len(mine),
+                    "agree": sum(h == m for h, m in mine) / len(mine),
+                    "misses_labelled": sum(h == "misses" for h, _ in mine),
+                    "misses_caught": sum(h == m == "misses" for h, m in mine),
+                    "misses_wrongly": sum(m == "misses" != h for h, m in mine),
+                }
+            )
+    per_rule.sort(key=lambda r: r["agree"])
+    confusion: dict[str, dict[str, int]] = {}
+    for _, _, human, a in compared:
+        cell = confusion.setdefault(human, {})
+        cell[a.level] = cell.get(a.level, 0) + 1
     return {
-        "threshold": threshold,
         "labelled": len(labels),
-        "compared": len(pairs),
+        "compared_photos": len(pairs),
+        "compared_answers": len(compared),
         "missing": missing,
         "failed": failed,
-        "on_brand": _on_brand(pairs, threshold),
-        "criteria": _criteria(pairs, names),
-        "disagreements": _disagreements(pairs, names),
-    }
-
-
-def _brand_score(result):
-    bs = result.get("brand_score")
-    return bs["score"] if bs else None
-
-
-def _on_brand(pairs, threshold):
-    items = [
-        (label["on_brand"], _brand_score(result), label["photo"])
-        for label, result in pairs
-        if label["on_brand"] is not None and _brand_score(result) is not None
-    ]
-    if not items:
-        return None
-
-    def counts(t):
-        tp = sum(1 for truth, s, _ in items if not truth and s < t)  # off-brand, flagged
-        fn = sum(1 for truth, s, _ in items if not truth and s >= t)  # off-brand, missed
-        fp = sum(1 for truth, s, _ in items if truth and s < t)  # on-brand, flagged
-        tn = sum(1 for truth, s, _ in items if truth and s >= t)
-        return tp, fn, fp, tn
-
-    tp, fn, fp, tn = counts(threshold)
-    best = max(range(0, 101, 5), key=lambda t: (sum(counts(t)[::3]), -abs(t - threshold)))
-    btp, _, _, btn = counts(best)
-    return {
-        "photos": len(items),
-        "accuracy": (tp + tn) / len(items),
-        "off_brand_caught": tp / (tp + fn) if tp + fn else None,
-        "flags_correct": tp / (tp + fp) if tp + fp else None,
-        "counts": {"off_caught": tp, "off_missed": fn, "on_flagged": fp, "on_passed": tn},
-        "best_threshold": best,
-        "best_accuracy": (btp + btn) / len(items),
-        "wrong": [
-            {"photo": p, "label": "on-brand" if truth else "off-brand", "score": s}
-            for truth, s, p in items
-            if truth != (s >= threshold)
+        "agree": sum(h == a.level for _, _, h, a in compared) / len(compared) if compared else None,
+        "confusion": confusion,  # label level -> model level -> count
+        "rules": per_rule,
+        "disagreements": [
+            {
+                "photo": photo,
+                "rule": name,
+                "label": human,
+                "model": a.level,
+                "justification": a.justification,
+            }
+            for photo, name, human, a in compared
+            if human != a.level
         ],
     }
 
 
-def _criteria(pairs, names):
-    stats = {}
-    for label, result in pairs:
-        answers = {a["id"]: a["score"] for a in result["answers"]}
-        for criterion, human in label["scores"].items():
-            if criterion not in answers:
-                continue
-            model = answers[criterion]
-            s = stats.setdefault(criterion, {"n": 0, "exact": 0, "close": 0, "diffs": []})
-            s["n"] += 1
-            if human is None or model is None:
-                same = human is None and model is None
-                s["exact"] += same
-                s["close"] += same
-            else:
-                diff = abs(human - model)
-                s["exact"] += diff == 0
-                s["close"] += diff <= 25
-                s["diffs"].append(diff)
-    rows = []
-    for criterion, s in stats.items():
-        rows.append(
-            {
-                "id": criterion,
-                "name": names.get(criterion, criterion),
-                "n": s["n"],
-                "exact": s["exact"] / s["n"],
-                "within_one_step": s["close"] / s["n"],
-                "mean_diff": sum(s["diffs"]) / len(s["diffs"]) if s["diffs"] else None,
-            }
-        )
-    rows.sort(key=lambda r: r["exact"])
-    return rows
-
-
-def _disagreements(pairs, names, limit=10):
-    found = []
-    for label, result in pairs:
-        answers = {a["id"]: a for a in result["answers"]}
-        for criterion, human in label["scores"].items():
-            a = answers.get(criterion)
-            if not a:
-                continue
-            model = a["score"]
-            if human == model:
-                continue
-            gap = abs(human - model) if human is not None and model is not None else 50
-            found.append(
-                {
-                    "photo": label["photo"],
-                    "rule": names.get(criterion, criterion),
-                    "label": "n/a" if human is None else human,
-                    "model": a["answer"] if model is None else model,
-                    "gap": gap,
-                    "evidence": a["evidence"],
-                }
-            )
-    found.sort(key=lambda d: -d["gap"])
-    return found[:limit]
-
-
-def format_report(report: dict) -> str:
+def format_report(report: dict, limit: int = 15) -> str:
     def pct(x):
         return "n/a" if x is None else f"{x:.0%}"
 
-    lines = [f"Compared {report['compared']} of {report['labelled']} labelled photos."]
+    lines = [
+        f"Compared {report['compared_answers']} rule answers on {report['compared_photos']} "
+        f"of {report['labelled']} labelled photos."
+    ]
     if report["missing"]:
-        lines.append(f"Not scored (no result found): {len(report['missing'])}")
+        lines.append(f"Not checked (no result found): {len(report['missing'])}")
     if report["failed"]:
-        lines.append(f"Scoring failed: {len(report['failed'])}")
+        lines.append(f"Checking failed: {len(report['failed'])}")
+    if not report["compared_answers"]:
+        lines.append("Nothing to compare: no labelled rule matches a checked photo.")
+        return "\n".join(lines)
+    lines.append(f"Same level as the label: {pct(report['agree'])}")
 
-    ob = report["on_brand"]
-    if ob:
-        c = ob["counts"]
-        lines += [
-            "",
-            f"On-brand vs off-brand (photos under {report['threshold']}% are flagged):",
-            f"  Agreement with labels: {pct(ob['accuracy'])} of {ob['photos']} photos",
-            f"  Off-brand photos caught: {pct(ob['off_brand_caught'])} "
-            f"({c['off_caught']} caught, {c['off_missed']} missed)",
-            f"  Flags that were right: {pct(ob['flags_correct'])} "
-            f"({c['on_flagged']} on-brand photos flagged by mistake)",
-            f"  Best cut-off on this data: {ob['best_threshold']}% "
-            f"({pct(ob['best_accuracy'])} agreement)",
-        ]
+    levels = [level for level in scorer.ANSWERS if level in report["confusion"]]
+    seen = scorer.ANSWERS
+    lines += ["", "Label (rows) against brandcheck (columns):"]
+    lines.append("  " + " " * 15 + "".join(f"{level[:13]:>15}" for level in seen))
+    for level in levels:
+        row = report["confusion"][level]
+        lines.append(f"  {level:<15}" + "".join(f"{row.get(m, 0):>15}" for m in seen))
 
-    if report["criteria"]:
-        width = max(len(r["name"]) for r in report["criteria"])
-        lines += [
-            "",
-            "Per rule (worst first):",
-            f"  {'Rule':<{width}}  {'n':>3}  {'Exact':>5}  {'±1 step':>7}  {'Avg gap':>7}",
-        ]
-        for r in report["criteria"]:
-            gap = "" if r["mean_diff"] is None else f"{r['mean_diff']:.0f}"
-            lines.append(
-                f"  {r['name']:<{width}}  {r['n']:>3}  {pct(r['exact']):>5}  "
-                f"{pct(r['within_one_step']):>7}  {gap:>7}"
-            )
+    width = max(len(r["rule"]) for r in report["rules"])
+    lines += [
+        "",
+        "Per rule (worst first):",
+        f"  {'Rule':<{width}}  {'n':>3}  {'Agree':>5}  {'Misses caught':>13}  {'Wrong misses':>12}",
+    ]
+    for r in report["rules"]:
+        caught = f"{r['misses_caught']}/{r['misses_labelled']}"
+        lines.append(
+            f"  {r['rule']:<{width}}  {r['n']:>3}  {pct(r['agree']):>5}  {caught:>13}  "
+            f"{r['misses_wrongly']:>12}"
+        )
 
     if report["disagreements"]:
-        lines += ["", "Biggest disagreements:"]
-        for d in report["disagreements"]:
+        lines += ["", "Disagreements:"]
+        for d in report["disagreements"][:limit]:
             lines.append(
-                f"  {Path(d['photo']).name}  {d['rule']}: label {d['label']}, model {d['model']}"
+                f"  {Path(d['photo']).name}  {d['rule']}: label {d['label']}, "
+                f"brandcheck {d['model']}"
             )
-            lines.append(f"      model said: {d['evidence']}")
-    if not ob and not report["criteria"]:
-        lines.append("Nothing to compare: the labels have no on_brand or criterion scores.")
+            if d["justification"]:
+                lines.append(f"      brandcheck said: {d['justification']}")
+        if len(report["disagreements"]) > limit:
+            lines.append(f"  ... and {len(report['disagreements']) - limit} more (use --json)")
     return "\n".join(lines)
