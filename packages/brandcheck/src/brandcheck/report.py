@@ -26,7 +26,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}
 td,th{text-align:left;padding:.3rem .4rem;border-top:1px solid #eef0f2;vertical-align:top}
 th{color:#5b6470;font-weight:500}.level{white-space:nowrap;font-weight:600}
 .misses{color:#cf222e}.mixed{color:#9a6700}.meets{color:#1a7f37}
-.cannot_assess,.not_applicable{color:#5b6470;font-weight:400}
+.cannot_assess,.not_applicable{color:#5b6470;font-weight:400}.zero{color:#5b6470}
 .foot{color:#5b6470;font-size:.85rem;margin-top:2rem}
 """
 LABELS = {
@@ -78,7 +78,8 @@ def _photo(row: dict) -> str:
         )
     result = row["result"]
     counts = ", ".join(
-        f"<span class='{level}'>{result.count(level)} {LABELS[level].lower()}</span>"
+        f"<span class='{level if result.count(level) else 'zero'}'>"
+        f"{result.count(level)} {LABELS[level].lower()}</span>"
         for level in ("misses", "mixed", "meets")
     )
     lines = [
