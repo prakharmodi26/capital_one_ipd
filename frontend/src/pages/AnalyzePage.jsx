@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { uploadPhoto } from "../api/analysis";
 import { MAX_CONTEXT_CHARS, MAX_PHOTO_BYTES, actionErrorMessage } from "../analysisStatus";
-import { SCORING_PENDING, SCORING_PENDING_MESSAGE } from "../manualCard";
+import { OUTDATED, OUTDATED_MESSAGE } from "../rulesCard";
 
 /** Live upload: one JPEG or PNG and optional context, checked against the active guideline. */
 export function AnalyzePage() {
@@ -28,8 +28,8 @@ export function AnalyzePage() {
       const { run_id: runId } = await uploadPhoto(file, context);
       navigate(`/analyze/${runId}`);
     } catch (err) {
-      setSubmitError(err.code === SCORING_PENDING
-        ? { notice: true, text: SCORING_PENDING_MESSAGE }
+      setSubmitError(err.code === OUTDATED
+        ? { notice: true, text: OUTDATED_MESSAGE }
         : { notice: false, text: actionErrorMessage(err) });
       setSubmitting(false);
     }

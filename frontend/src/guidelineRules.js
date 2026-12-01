@@ -1,4 +1,14 @@
-// The suggested Markdown format uses ATX level-two headings and unordered lists.
+import { LINE_KINDS, appliesTo } from "./rulesCard";
+
+const LABELS = Object.fromEntries(LINE_KINDS.map(({ key, label }) => [label.toLowerCase(), key]));
+const LABELLED = /^(meets|misses|mixed|not a fault)[ \t]*:[ \t]*(.+)$/i;
+
+/**
+ * Plain code, no model: Markdown in the suggested format to rules. A `## Rule name` heading
+ * starts a rule; an optional `Applies to:` line (every photo when absent) and `- Meets:`,
+ * `- Misses:`, `- Mixed:` and `- Not a fault:` bullets fill it. Everything else is returned as
+ * `unplaced`, so the admin sees what was left out. A heading with no labelled bullet is not a rule.
+ */
 export function rulesFromGuideline(markdown) {
   const rules = [];
   const unplaced = [];
@@ -8,9 +18,9 @@ export function rulesFromGuideline(markdown) {
 
   function finishBlock() {
     if (!block) return;
-    if (block.applicability.length === 1 && block.points.length > 0) {
-      rules.push({ name: block.name, applies_to: block.applicability[0], look_for: block.points });
-      unplaced.push(...block.extra);
+    if (LINE_KINDS.some(({ key }) => block.lines[key].length)) {
+      rules.push({ name: block.name, applies_to: appliesTo(block.applicability[0]), ...block.lines });
+      unplaced.push(...block.applicability.slice(1).map((text) => `Applies to: ${text}`), ...block.extra);
     } else {
       unplaced.push(block.source.join("\n"));
     }
@@ -35,7 +45,13 @@ export function rulesFromGuideline(markdown) {
     if (heading) {
       finishBlock();
       if (heading[1] === "##" && heading[2].trim()) {
-        block = { name: heading[2].trim(), applicability: [], points: [], extra: [], source: [line] };
+        block = {
+          name: heading[2].trim(),
+          applicability: [],
+          lines: Object.fromEntries(LINE_KINDS.map(({ key }) => [key, []])),
+          extra: [],
+          source: [line],
+        };
       } else if (heading[1] === "#" && !seenTitle && rules.length === 0 && unplaced.length === 0) {
         seenTitle = true;
       } else {
@@ -44,9 +60,9 @@ export function rulesFromGuideline(markdown) {
     } else if (block) {
       block.source.push(line);
       const applies = line.match(/^ {0,3}Applies to:[ \t]*(.+?)\s*$/i);
-      const point = line.match(/^ {0,3}[-*+][ \t]+(.+?)\s*$/);
+      const point = line.match(/^ {0,3}[-*+][ \t]+(.+?)\s*$/)?.[1].match(LABELLED);
       if (applies?.[1].trim()) block.applicability.push(applies[1].trim());
-      else if (point?.[1].trim()) block.points.push(point[1].trim());
+      else if (point) block.lines[LABELS[point[1].toLowerCase()]].push(point[2].trim());
       else block.extra.push(line);
     } else {
       unplaced.push(line);

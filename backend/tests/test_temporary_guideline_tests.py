@@ -199,6 +199,7 @@ def test_invalid_input_and_model_failure_are_safe(fake, accounts):
     assert b"private upstream" not in response.content
 
 
+@pytest.mark.django_db
 @pytest.mark.parametrize(
     "invalid",
     [{}, {"answer": "  "}, {"answer": "Fine.", "verdict": "aligned"}],

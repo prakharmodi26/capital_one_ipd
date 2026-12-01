@@ -1,6 +1,5 @@
-import { createHash } from "node:crypto";
 import { vi } from "vitest";
-import { isManualCard } from "../manualCard";
+import { isCurrentCard } from "../rulesCard";
 import { createFakeAnalysis } from "./fakeAnalysis";
 
 // Mirrors the Sprint 1 stub accounts and envelopes from backend/HANDOFF.md.
@@ -37,52 +36,34 @@ const error = (status, code, message, field_errors = []) => json(status, { error
 const fieldError = (field, message) => error(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ field, message }]);
 
 
-// Same hash as backend/modules/guidelines/cards.py guideline_hash().
-export const guidelineHash = (markdown) =>
-  createHash("sha256").update(`${markdown.replace(/\r\n?/g, "\n").trim()}\n`).digest("hex");
-
-const anchors = (subject) => ({
-  100: `Clearly ${subject}.`,
-  75: `Mostly ${subject}.`,
-  50: `Partly ${subject}, partly not.`,
-  25: `Mostly not ${subject}.`,
-  0: `Not ${subject} at all.`,
-});
-
-/** An answer card as the generator returns it, for `markdown`. */
-export function makeCard(markdown) {
+/** The rules of a card (card-meta-4): two rules, one for every photo and one for a kind of photo. */
+export function makeCard() {
   return {
-    card_version: "card-meta-2",
-    guideline_hash: guidelineHash(markdown),
-    photo_summary: { id: "photo_summary", version: 1, locked: true, parts: ["content_description", "vibe_and_mood", "sentiment", "mood_words"] },
-    fields: [
+    card_version: "card-meta-4",
+    rules: [
       {
-        id: "natural_light",
+        id: "bright_natural_light",
         name: "Bright natural light",
-        definition: "The photo is lit by bright, natural light.",
-        guideline_quote: "Prefer bright, natural light.",
-        weight: "high",
-        must_pass: true,
-        answer_type: "score5",
-        anchors: anchors("lit by natural light"),
+        applies_to: null,
+        meets: ["The scene is bright and evenly lit."],
+        misses: ["Shadows across faces are dark and hard-edged."],
+        mixed: ["A small area has hard shadows."],
+        not_a_fault: [],
       },
       {
         id: "relaxed_people",
         name: "Relaxed people",
-        definition: "People in the photo look relaxed and natural.",
-        guideline_quote: "People look relaxed.",
-        weight: "medium",
-        must_pass: false,
-        answer_type: "score5",
-        anchors: anchors("relaxed"),
+        applies_to: "photos of people",
+        meets: ["People look relaxed and natural."],
+        misses: ["People pose stiffly for the camera."],
+        mixed: [],
+        not_a_fault: ["A glance at the camera is fine."],
       },
     ],
-    mood_axes: [{ id: "bright_vs_dark", positive_word: "bright", opposite_word: "dark", guideline_quote: "Prefer bright, natural light." }],
-    not_compiled: [{ guideline_quote: "Always place the logo in the top-left corner.", reason: "About layout, not the photo." }],
   };
 }
 
-const V1_MARKDOWN = "# Brand photography\n\n## Lighting\nPrefer bright, natural light.\n";
+const V1_MARKDOWN = "# Brand photography\n\n## Bright natural light\n- Meets: The scene is bright and evenly lit.\n- Misses: Shadows across faces are dark and hard-edged.\n";
 export const GUIDELINE_V1 = {
   id: "guideline-1",
   sequence: 1,
@@ -92,7 +73,7 @@ export const GUIDELINE_V1 = {
   created_by: "demo_admin",
   created_at: "2026-01-02T00:00:00Z",
   is_active: true,
-  answer_card: makeCard(V1_MARKDOWN),
+  answer_card: makeCard(),
 };
 
 /**
@@ -159,7 +140,7 @@ export function installFakeBackend({
       const { markdown, expected_sequence, answer_card } = JSON.parse(init.body);
       const latest = Math.max(0, ...guidelines.map((g) => g.sequence));
       if (expected_sequence !== latest) return error(409, "GUIDELINE_CONFLICT", "The guideline changed after you opened it.");
-      if (answer_card && !isManualCard(answer_card) && answer_card.guideline_hash !== guidelineHash(markdown)) {
+      if (!isCurrentCard(answer_card) || answer_card.rules.some((rule) => !rule.meets.length || !rule.misses.length)) {
         return error(422, "INVALID_ANSWER_CARD", "The request was invalid.", [
           { field: "answer_card", message: "card was generated from different guideline text than the one being saved (guideline_hash mismatch); regenerate the card" },
         ]);
@@ -195,20 +176,17 @@ export function installFakeBackend({
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
       if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
       const card = JSON.parse(init.body.get("answer_card"));
-      if (card.guideline_hash !== guidelineHash(init.body.get("markdown"))) {
-        return error(422, "INVALID_ANSWER_CARD", "The request was invalid.", [{ field: "answer_card", message: "guideline_hash mismatch" }]);
-      }
-      // Scores every criterion of the card it was sent, so tests can see which card was used.
+      if (!isCurrentCard(card)) return error(409, "ANSWER_CARD_OUTDATED", "The card is in an older format.");
+      // Judges every rule of the card it was sent, so tests can see which card was used.
       return json(200, { data: {
         context: "signed-test-context",
         analysis: {
           result: {
             mode: "answer_card",
-            photo_summary: { content_description: "A test photo.", vibe_and_mood: "Calm." },
-            answers: card.fields.map((f) => ({ id: f.id, name: f.name, weight: f.weight, must_pass: f.must_pass, answer: "75", score: 75, confidence: null, evidence: "Seen in the photo." })),
-            mood: [],
+            answers: card.rules.map((rule) => ({
+              id: rule.id, name: rule.name, applies_to: rule.applies_to, level: "mixed", justification: "Seen in the photo.", decided_by: "model",
+            })),
           },
-          computed_verdict: null,
           provenance: { guideline: "Unsaved candidate", schema_version: card.card_version, returned_model: "fake-qwen" },
         },
       } });
@@ -228,7 +206,7 @@ export function installFakeBackend({
     if (path.startsWith("/guidelines/answer-cards")) {
       if (!current) return error(401, "UNAUTHENTICATED", "Sign in required.");
       if (current.role !== "admin") return error(403, "FORBIDDEN", "Administrator access is required.");
-      const base = { created_at: "2026-01-03T00:00:00Z", finished_at: null, card: null, quote_warnings: null, attempts: null, error: null };
+      const base = { created_at: "2026-01-03T00:00:00Z", finished_at: null, card: null, attempts: null, error: null };
       if (path === "/guidelines/answer-cards" && method === "POST") {
         const { markdown } = JSON.parse(init.body);
         if (!markdown?.trim()) return fieldError("markdown", "This field may not be blank.");
@@ -243,7 +221,7 @@ export function installFakeBackend({
       if (generation.checks <= cardGeneration.runningChecks) return json(200, { data: { ...base, id, status: "running" } });
       const finished = { ...base, id, finished_at: "2026-01-03T00:03:00Z" };
       if (cardGeneration.error) return json(200, { data: { ...finished, status: "failed", error: cardGeneration.error } });
-      return json(200, { data: { ...finished, status: "succeeded", card: makeCard(generation.markdown), quote_warnings: [], attempts: 1 } });
+      return json(200, { data: { ...finished, status: "succeeded", card: makeCard(), attempts: 1 } });
     }
     if (path.startsWith("/users") && !current) return error(401, "UNAUTHENTICATED", "Sign in required.");
     if (/^\/users(\?|$)/.test(path) && method === "GET") {

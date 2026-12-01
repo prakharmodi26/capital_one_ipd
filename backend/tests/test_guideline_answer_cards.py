@@ -278,6 +278,16 @@ def test_a_card_sent_with_the_test_is_used(admin, qwen):
     assert analysis["provenance"]["guideline"] == "Unsaved candidate"
 
 
+def test_a_sent_card_equal_to_the_saved_version_is_named_after_it(admin, qwen):
+    save(admin, card=SAMPLE_CARD)
+    analysis = run_test(admin, card=SAMPLE_CARD).json()["data"]["analysis"]
+    assert analysis["provenance"]["guideline"] == "Version 1"
+    edited = copy.deepcopy(SAMPLE_CARD)
+    edited["rules"][0]["name"] = "Renamed"
+    analysis = run_test(admin, card=edited).json()["data"]["analysis"]
+    assert analysis["provenance"]["guideline"] == "Unsaved candidate"
+
+
 def test_a_broken_sent_card_is_refused(admin, qwen):
     card = copy.deepcopy(SAMPLE_CARD)
     card["rules"][0]["meets"] = []

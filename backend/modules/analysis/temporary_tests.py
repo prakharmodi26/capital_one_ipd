@@ -114,18 +114,20 @@ def context_messages(markdown, image_url, instruction):
 def resolve_card(markdown, answer_card):
     """The card to test with, and where it came from. 409 NO_ANSWER_CARD when there is none.
 
-    A card sent with the request wins. Otherwise the newest saved version with exactly this
-    text and a current card is used. The view calls this, because it reads the database
-    (reads only, nothing is written).
+    A card sent with the request wins; it is named after the saved version it equals (same
+    text and same rules), or "Unsaved candidate". Otherwise the newest saved version with
+    exactly this text and a current card is used. The view calls this, because it reads the
+    database (reads only, nothing is written).
     """
+    version = guidelines.version_with_card_for(markdown)
     if answer_card is not None:
         guidelines.require_current_card(answer_card)
         card = cards.normalize_card(answer_card)
         problems = cards.validate_card(card)
         if problems:
             raise InvalidAnswerCard({"answer_card": problems[:20]})
-        return card, "Unsaved candidate"
-    version = guidelines.version_with_card_for(markdown)
+        saved = version is not None and version.answer_card == card
+        return card, f"Version {version.sequence}" if saved else "Unsaved candidate"
     if version is None:
         raise Conflict(
             "NO_ANSWER_CARD", "This guideline text has no answer card. Add its rules first."
