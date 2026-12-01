@@ -132,7 +132,7 @@ describe("Analyze image", () => {
 
   it.each([
     ["NO_ACTIVE_GUIDELINE", 409, /No guideline has been saved yet/],
-    ["NO_ANSWER_CARD", 409, /has no answer card/],
+    ["NO_ANSWER_CARD", 409, /has no rules/],
     ["UNSUPPORTED_MEDIA_TYPE", 415, /valid JPEG or PNG/],
   ])("explains %s", async (code, status, message) => {
     installFakeBackend({ signedInAs: "user", analysis: { uploadError: { status, code } } });
