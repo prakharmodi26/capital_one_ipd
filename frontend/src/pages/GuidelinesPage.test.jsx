@@ -252,9 +252,9 @@ describe("rules", () => {
     expect(rule(1).queryByRole("textbox", { name: "ID" })).not.toBeInTheDocument();
     fill(1, "Rule name", "Natural light");
     fireEvent.blur(rule(1).getByLabelText("Rule name"));
-    fill(1, "Meets required", "Daylight across the scene.");
-    fill(1, "Misses required", "Harsh flash.\nDark, murky corners.");
-    fill(1, "Not a fault optional", "Soft shadows.");
+    fill(1, "Meets point 1", "Daylight across the scene.");
+    fill(1, "Misses point 1", "Harsh flash.\nDark, murky corners.");
+    fill(1, "Not a fault point 1", "Soft shadows.");
     expect(rule(1).getByLabelText("Applies to")).toHaveAccessibleDescription(/Leave empty for every photo/);
 
     await user.click(screen.getByRole("button", { name: "Add rule" }));
@@ -262,9 +262,9 @@ describe("rules", () => {
     fireEvent.blur(rule(2).getByLabelText("Rule name"));
     fill(2, "Rule name", "Direction of gaze");
     fill(2, "Applies to", "portraits");
-    fill(2, "Meets required", "A direct or off-camera gaze.");
-    fill(2, "Misses required", "A blank stare.");
-    fill(2, "Mixed optional", "One person looks away awkwardly.");
+    fill(2, "Meets point 1", "A direct or off-camera gaze.");
+    fill(2, "Misses point 1", "A blank stare.");
+    fill(2, "Mixed point 1", "One person looks away awkwardly.");
     await user.click(rule(2).getByRole("button", { name: "Move rule 2 up" }));
     await user.click(screen.getByRole("button", { name: "Add rule" }));
     await user.click(rule(3).getByRole("button", { name: "Remove rule 3" }));
@@ -285,7 +285,8 @@ describe("rules", () => {
     openGuidelines();
     await screen.findByRole("region", { name: "Rule 1" });
     expect(rule(1).getByLabelText("Rule name")).toHaveValue("Direction of gaze");
-    expect(rule(2).getByLabelText("Misses required")).toHaveValue("Harsh flash.\nDark, murky corners.");
+    expect(rule(2).getByLabelText("Misses point 1")).toHaveValue("Harsh flash.");
+    expect(rule(2).getByLabelText("Misses point 2")).toHaveValue("Dark, murky corners.");
 
     await user.click(screen.getByRole("button", { name: "JSON" }));
     const renamed = { ...gaze, name: "Portrait gaze" };
@@ -304,7 +305,7 @@ describe("rules", () => {
 
     await user.click(await screen.findByRole("button", { name: "Add rule" }));
     fill(1, "Rule name", "Daylight");
-    fill(1, "Meets required", "Soft light.");
+    fill(1, "Meets point 1", "Soft light.");
     await user.click(save());
     expect(problems()).toHaveTextContent('"Daylight" needs at least one Misses line.');
     expect(rule(1).getByText("Needs attention")).toBeInTheDocument();
@@ -328,7 +329,7 @@ describe("rules", () => {
     expect(screen.queryByRole("alert", { name: "Rule problems" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Form" }));
     expect(rule(1).getByLabelText("Rule name")).toHaveValue("Daylight");
-    expect(rule(1).getByLabelText("Misses required")).toHaveValue("Flash.");
+    expect(rule(1).getByLabelText("Misses point 1")).toHaveValue("Flash.");
   });
 
   it("builds rules from the guideline by plain code and reports text it cannot place", async () => {
@@ -356,8 +357,8 @@ describe("rules", () => {
     await user.click(screen.getByRole("button", { name: "Build rules from guideline" }));
     expect(rule(1).getByLabelText("Rule name")).toHaveValue("Even light");
     expect(rule(1).getByLabelText("Applies to")).toHaveValue("");
-    expect(rule(1).getByLabelText("Misses required")).toHaveValue("Harsh contrast.");
-    expect(rule(1).getByLabelText("Not a fault optional")).toHaveValue("Soft shadows.");
+    expect(rule(1).getByLabelText("Misses point 1")).toHaveValue("Harsh contrast.");
+    expect(rule(1).getByLabelText("Not a fault point 1")).toHaveValue("Soft shadows.");
     expect(rule(2).getByLabelText("Applies to")).toHaveValue("photos that show a card");
     expect(screen.queryByRole("region", { name: "Rule 3" })).not.toBeInTheDocument();
     const report = screen.getByText("Guideline text that could not be placed").closest('[role="status"]');
@@ -397,7 +398,7 @@ describe("rules", () => {
     await user.click(screen.getByRole("button", { name: "draft rules from the guideline with AI" }));
     await screen.findByRole("region", { name: "Rule 2" });
     expect(rule(2).getByLabelText("Applies to")).toHaveValue("photos of people");
-    expect(rule(1).getByLabelText("Misses required")).toHaveValue("Shadows across faces are dark and hard-edged.");
+    expect(rule(1).getByLabelText("Misses point 1")).toHaveValue("Shadows across faces are dark and hard-edged.");
     expect(screen.queryByText(/weight|must pass|mood|score/i)).not.toBeInTheDocument();
   });
 
@@ -439,7 +440,7 @@ describe("rules", () => {
 
     await screen.findByRole("region", { name: "Rule 1" });
     expect(screen.getByRole("button", { name: "Test guideline" })).toBeEnabled();
-    fill(1, "Meets required", "");
+    fill(1, "Meets point 1", "");
     expect(screen.getByRole("button", { name: "Test guideline" })).toBeDisabled();
   });
 

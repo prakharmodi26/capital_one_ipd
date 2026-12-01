@@ -1325,6 +1325,8 @@ input[type="file"]::file-selector-button {
 .rule-chevron {
     width: 1rem;
     flex: none;
+    font-size: 1rem;
+    line-height: 1;
     color: var(--text-muted);
 }
 
@@ -1358,17 +1360,68 @@ input[type="file"]::file-selector-button {
 .rule-inputs,
 .rule-lines {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: 0.65rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem 1rem;
     align-items: start;
+}
+
+@media (max-width: 760px) {
+    .rule-inputs,
+    .rule-lines {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .grow-input {
     field-sizing: content;
+    resize: none;
 }
 
-.lines-input {
-    min-height: 4.4rem;
+.lines-field {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    gap: 0.4rem;
+}
+
+.lines-field legend {
+    padding: 0;
+    margin-bottom: 0.35rem;
+}
+
+.line-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+}
+
+.line-row .reason-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.line-remove {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin-top: 0.35rem;
+    font-size: 1.1rem;
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.line-remove:hover {
+    color: var(--danger);
+    background: var(--danger-soft);
+}
+
+.line-add {
+    justify-self: start;
+    font-size: 0.85rem;
+    font-weight: 600;
 }
 
 .badge-danger {

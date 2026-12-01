@@ -164,7 +164,8 @@ def _call(request: card_analysis.CallRequest, adapter: VisionAdapter):
     result = CallResult(name)
     started = time.monotonic()
     try:
-        result.reply = request.send(
+        result.reply = card_analysis.send(
+            request,
             adapter,
             timeout=settings.VISION_MODEL_WORKER_TIMEOUT_SECONDS,
             require_stop=False,

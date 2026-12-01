@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fetchAnswerCardGeneration, startAnswerCard } from "../api/answerCards";
 import { ApiError } from "../api/client";
 import { rulesFromGuideline } from "../guidelineRules";
@@ -197,16 +197,12 @@ function Rule({ rule, number, open, problems, first, last, onToggle, onEdit, onN
           </div>
         </div>
         <div className="rule-lines">
-          {LINE_KINDS.map(({ key, label, required }) => (
-            <div className="field" key={key}>
-              <label htmlFor={`${id}-${key}`}>{label} <span className="muted small">{required ? "required" : "optional"}</span></label>
-              <textarea id={`${id}-${key}`} name={`rule-${number}-${key}`} className="reason-input grow-input lines-input" rows={2}
-                value={rule[key].join("\n")} aria-describedby={`${id}-lines-hint`}
-                onChange={(event) => onEdit({ [key]: event.target.value.split("\n") })} />
-            </div>
+          {LINE_KINDS.map((kind) => (
+            <Lines key={kind.key} kind={kind} lines={rule[kind.key]} name={`rule-${number}-${kind.key}`}
+              hint={`${id}-lines-hint`} onChange={(lines) => onEdit({ [kind.key]: lines })} />
           ))}
         </div>
-        <span id={`${id}-lines-hint`} className="field-hint muted small">One point per line. Describe what can be seen in the photo.</span>
+        <span id={`${id}-lines-hint`} className="field-hint muted small">One point per box. Describe what can be seen in the photo. Enter adds a point.</span>
         {problems.length > 0 && (
           <ul className="form-error problem-list" aria-label={`Rule ${number} problems`}>
             {problems.map((problem) => <li key={problem}>{problem.replace(/^Rule 1 /, "This rule ")}</li>)}
@@ -214,6 +210,66 @@ function Rule({ rule, number, open, problems, first, last, onToggle, onEdit, onN
         )}
       </div>
     </section>
+  );
+}
+
+/** The points of one line kind: one growing box each, Enter adds the next, Remove drops one. */
+function Lines({ kind, lines, name, hint, onChange }) {
+  const id = useId();
+  const shown = lines.length ? lines : [""];
+  const focus = useRef(null); // the box to focus once the new lines are on screen
+
+  useEffect(() => {
+    if (focus.current === null) return;
+    document.getElementById(`${id}-${focus.current}`)?.focus();
+    focus.current = null;
+  });
+
+  const setFocus = (index) => {
+    focus.current = index;
+  };
+
+  function set(index, text) {
+    const parts = text.split(/\r?\n/);
+    const next = [...shown.slice(0, index), ...parts, ...shown.slice(index + 1)];
+    onChange(next);
+    if (parts.length > 1) setFocus(index + parts.length - 1);
+  }
+
+  function remove(index) {
+    onChange(shown.filter((_, i) => i !== index));
+    setFocus(Math.max(0, index - 1));
+  }
+
+  return (
+    <fieldset className="field lines-field">
+      <legend>{kind.label} <span className="muted small">{kind.required ? "required" : "optional"}</span></legend>
+      {shown.map((line, index) => (
+        <div className="line-row" key={index}>
+          <textarea id={`${id}-${index}`} name={`${name}-${index + 1}`} className="reason-input grow-input" rows={1} value={line}
+            aria-label={`${kind.label} point ${index + 1}`} aria-describedby={hint}
+            onChange={(event) => set(index, event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                const at = event.target.selectionStart;
+                set(index, `${line.slice(0, at)}\n${line.slice(at)}`);
+              } else if (event.key === "Backspace" && !line && shown.length > 1) {
+                event.preventDefault();
+                remove(index);
+              }
+            }} />
+          {shown.length > 1 && (
+            <button type="button" className="icon-button line-remove" aria-label={`Remove ${kind.label} point ${index + 1}`} onClick={() => remove(index)}>
+              <span aria-hidden="true">×</span>
+            </button>
+          )}
+        </div>
+      ))}
+      <button type="button" className="button button-link line-add" onClick={() => { onChange([...shown, ""]); setFocus(shown.length); }}>
+        Add {kind.label} point
+      </button>
+    </fieldset>
   );
 }
 
