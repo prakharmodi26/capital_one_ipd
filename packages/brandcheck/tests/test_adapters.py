@@ -29,26 +29,19 @@ class FakeClaudeClient:
         self.calls.append(kwargs)
         if self.error:
             raise self.error
-        schema = kwargs["tools"][0]["input_schema"]
-        name = kwargs["tools"][0]["name"]
-        if name == "full_card":
-            data = {
-                "fields": {
-                    i: {"score": "100", "evidence": "fine"}
-                    for i in schema["properties"]["fields"]["required"]
-                },
-                "mood": {m: "present" for m in schema["properties"]["mood"]["required"]},
-            }
+        schema = {"properties": {}, **kwargs["tools"][0]["input_schema"]}
+        if kwargs["tools"][0]["name"] == "picture_kinds":
+            data = {k: "yes" for k in schema["properties"]}
         else:
-            data = {
-                "content_description": "A desk.",
-                "vibe_and_mood": "Calm.",
-                "sentiment": {"label": "positive", "analysis": "Bright."},
-                "mood_words": ["calm", "bright", "warm"],
-            }
+            data = {i: {"justification": "fine", "level": "meets"} for i in schema["properties"]}
         block = SimpleNamespace(type="tool_use", input=data)
+        usage = SimpleNamespace(input_tokens=50, output_tokens=10)
         return SimpleNamespace(
-            content=[block], stop_reason=self.stop_reason, model="claude-test", id="msg_1"
+            content=[block],
+            stop_reason=self.stop_reason,
+            model="claude-test",
+            id="msg_1",
+            usage=usage,
         )
 
 
@@ -79,12 +72,21 @@ def test_messages_are_converted():
 def test_check_photo_works_on_claude(card, photo_bytes):
     client = FakeClaudeClient()
     result = check_photo(photo_bytes, card, model(client))
-    assert result["brand_score"]["score"] == 100
-    assert all(a["confidence"] is None for a in result["answers"])  # no logprobs on Claude
-    assert result["model"] == "claude-test"
-    first = client.calls[0]
-    assert first["tool_choice"] == {"type": "tool", "name": "full_card"}
-    assert first["temperature"] == 0
+    assert result.count("meets") == 3
+    assert result.model == "claude-test"
+    assert (result.prompt_tokens, result.output_tokens) == (200, 40)
+    tools = sorted(c["tool_choice"]["name"] for c in client.calls)
+    assert tools == ["picture_kinds"] + ["rule_answers"] * 3
+    assert all(c["temperature"] == 0 for c in client.calls)
+
+
+def test_cut_off_reply_is_reported_as_length():
+    reply = model(FakeClaudeClient(stop_reason="max_tokens")).complete(
+        [{"role": "user", "content": "hi"}],
+        {"type": "object", "properties": {}},
+        require_stop=False,
+    )
+    assert reply.finish_reason == "length"
 
 
 def test_cut_off_reply():

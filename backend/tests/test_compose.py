@@ -115,6 +115,9 @@ def test_backend_services_read_backend_env_and_use_docker_hosts(compose):
         assert service["environment"]["REDIS_URL"] == "redis://redis:6379/0", name
         assert service["environment"]["STORAGE_ENDPOINT_URL"] == "http://minio:9000", name
         assert service["build"]["context"] == "../../backend", name
+        assert service["build"]["additional_contexts"] == {
+            "brandcheck": "../../packages/brandcheck"
+        }, name
 
 
 def test_the_live_worker_serves_only_live_and_the_batch_worker_both(compose):

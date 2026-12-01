@@ -46,21 +46,19 @@ flowchart TD
     V --> M[Read whitelisted metadata from the original]
     P --> D[Model copy: capped longest side JPEG, no metadata, stored once]
     P -.->|deferred| A[Measurement pack on the same prepared pixels]
-    D --> C[Card call: criteria and mood words]
-    D --> S[Summary call: fixed photo summary]
-    M --> C
-    M --> S
+    D --> C[One call per rule: justification, then level]
+    D --> S[Picture-kind check, when a rule names a kind of photo]
     X[User context and instructions] --> C
-    X --> S
-    C --> P1[Check every reply: stop reason, schema, every criterion once]
+    C --> P1[Check every reply: stop reason, schema, every rule once]
     S --> P1
     P1 --> P2[Sanitize strings]
     P2 --> ST[Store result and provenance]
     A -.-> ST
-    ST --> UI[Show summary, response to the user, criterion scores, mood words]
+    M --> ST
+    ST --> UI[Show each rule's level and justification, grouped by level]
 ```
 
-The card call and the summary call run in parallel. A reply that fails the checks
+All of a photo's calls run in parallel (ADR 0019). A reply that fails the checks
 fails the run at once; there is no repair (ADR 0011). The measurement pack, when
 it is built, runs beside them. Everything runs in the Celery worker. No stage adds
 a service to the deployment.
@@ -89,7 +87,7 @@ a service to the deployment.
    the analysis size are flagged because sharpness, edge and noise values then
    differ in scale from larger images. Values are stored with the run and are not
    sent to the model.
-6. **Model calls.** See `AI_INTEGRATION.md` (card call and summary call).
+6. **Model calls.** See `AI_INTEGRATION.md` (rule calls and the picture-kind check).
 7. **Post-processing.** Check every reply, sanitize, store.
 
 A subject-grounding call and measurements that need a subject box are not part of
@@ -195,15 +193,16 @@ protected traits such as race, gender, or age from faces.
 
 ## Mood and photo summary
 
-Two descriptive parts accompany the criterion scores. Neither is a compliance
-signal.
+Mood words from the card's mood axes were removed from analyses with rule levels
+(ADR 0019); results saved before then still hold them. The photo summary was
+removed with them and then came back, unchanged and display only:
 
-- **Photo summary**, the fixed block in every card: a content description, the
-  vibe and mood in a few sentences, a sentiment label with a short analysis, and
-  three to five mood words. It is written by its own call and describes every
-  image independently of the criteria. A serious or neutral expression can
-  align with a brand.
-- **Mood words**, from the card's mood axes: for each pair of words the guideline
+- **Photo summary**, shown with every result: a content description, the vibe
+  and mood in a few sentences, a sentiment label with a short analysis, and
+  three to five mood words. It is written by its own call, sent with the rule
+  calls, and describes every image independently of the rules; it never changes
+  a rule's level. A serious or neutral expression can align with a brand.
+- **Mood words** (removed), from the card's mood axes: for each pair of words the guideline
   uses for its feel (authentic versus artificial, bright versus dark), the model
   answers present, absent or cannot tell. The words come from the guideline's own
   vocabulary and exclude identity, family, status and provenance words.

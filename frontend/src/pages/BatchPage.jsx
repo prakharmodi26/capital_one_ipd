@@ -14,6 +14,7 @@ import {
   statusLabel,
 } from "../analysisStatus";
 import { useAuth } from "../auth/context";
+import { OUTDATED, OUTDATED_MESSAGE } from "../rulesCard";
 import { Pagination } from "./Pagination";
 
 const UPLOADS_AT_ONCE = 4;
@@ -43,6 +44,7 @@ export function BatchPage() {
       read().then(([loadedBatch, loadedPhotos]) => {
         setBatch(loadedBatch);
         setPhotos(loadedPhotos);
+        return loadedBatch;
       }),
     [read],
   );
@@ -76,10 +78,13 @@ export function BatchPage() {
     setMessage(null);
     try {
       await action();
-      await load();
-      if (doneText) setMessage({ kind: "notice", text: doneText });
+      const after = await load();
+      // Says what was set in motion, so it stops showing once the photos it started are done.
+      if (doneText) setMessage({ kind: "progress", text: doneText, status: after.status });
     } catch (err) {
-      setMessage({ kind: "error", text: actionErrorMessage(err) });
+      setMessage(err.code === OUTDATED
+        ? { kind: "notice", text: OUTDATED_MESSAGE }
+        : { kind: "error", text: actionErrorMessage(err) });
     } finally {
       setBusy(false);
       setConfirmingCancel(false);
@@ -132,7 +137,7 @@ export function BatchPage() {
           model is back.
         </p>
       )}
-      {message && (
+      {message && !(message.kind === "progress" && message.status !== "completed" && batch.status === "completed") && (
         <p className={message.kind === "error" ? "form-error" : "form-notice"} role={message.kind === "error" ? "alert" : "status"}>
           {message.text}
         </p>

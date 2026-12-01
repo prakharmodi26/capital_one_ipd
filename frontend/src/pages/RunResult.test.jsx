@@ -1,15 +1,44 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { makeResult } from "../test/fakeAnalysis";
 import { RunResult } from "./RunResult";
 
-const provenance = { guideline_sequence: 1, answer_card_version: "card-meta-2", output_schema_version: "result-1", model_requested: "qwen", model_returned: "qwen" };
+const provenance = { guideline_sequence: 1, answer_card_version: "card-meta-4", output_schema_version: "result-2", model_requested: "qwen", model_returned: "qwen" };
 
-function renderResult(facts) {
-  const result = makeResult();
+function renderResult(facts, context) {
+  const result = makeResult(context);
   render(<RunResult run={{ result: { ...result, file_facts: { ...result.file_facts, ...facts } }, provenance }} />);
 }
+
+describe("the photo summary", () => {
+  it("shows the description, the mood, the sentiment and the mood words above the rules", () => {
+    renderResult({});
+
+    const summary = screen.getByLabelText("Photo summary");
+    expect(within(summary).getByText("A harbor at dawn with two small boats.")).toBeInTheDocument();
+    expect(within(summary).getByText("Calm and quiet.")).toBeInTheDocument();
+    expect(within(summary).getByText("Sentiment: positive")).toBeInTheDocument();
+    expect(within(summary).getByText("The scene is peaceful.")).toBeInTheDocument();
+    expect(within(summary).getByText("calm")).toBeInTheDocument();
+    expect(within(summary).getByText("quiet")).toBeInTheDocument();
+    expect(within(summary).queryByText(/Answer to your question/)).not.toBeInTheDocument();
+    expect(summary.compareDocumentPosition(screen.getByLabelText("Rules")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("answers the uploader's context", () => {
+    renderResult({}, "Is the light bright enough?");
+
+    expect(screen.getByText("The light looks bright and even.")).toBeInTheDocument();
+  });
+
+  it("is left out for a run saved without one, and the rules still show", () => {
+    const { photo_summary: _omitted, ...result } = makeResult();
+    render(<RunResult run={{ result, provenance }} />);
+
+    expect(screen.queryByLabelText("Photo summary")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Mixed (1)" })).toBeInTheDocument();
+  });
+});
 
 describe("the result's file facts", () => {
   it("say whether the photo has camera data and which color profile it has", () => {
@@ -25,45 +54,35 @@ describe("the result's file facts", () => {
   });
 });
 
-describe("the brand match score", () => {
-  const score = { score_version: "score-2", score: 82, uncapped_score: 82, capped: false, cap: null, scored_count: 22, not_scored_count: 2, must_pass_misses: [] };
-  const renderScore = (brandScore) => render(<RunResult run={{ result: makeResult(), provenance, brand_score: brandScore }} />);
+describe("the rule answers", () => {
+  it("group each rule's level and justification, with no score anywhere", () => {
+    renderResult({});
 
-  beforeEach(() => window.localStorage.clear());
-
-  it("shows the weighted score and how many criteria counted", () => {
-    renderScore(score);
-
-    expect(screen.getByRole("heading", { name: "Brand match 82%" })).toBeInTheDocument();
-    expect(screen.getByText(/22 criteria scored, 2 could not be scored/)).toBeInTheDocument();
+    const mixed = screen.getByRole("region", { name: "Mixed (1)" });
+    expect(within(mixed).getByText("Bright natural light")).toBeInTheDocument();
+    expect(within(mixed).getByText(/boats are in hard shadow/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Meets (1)" })).getByText("No illustration on the photo")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /Misses/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/%|\/ 100|confidence|weight|must pass|brand match/i)).not.toBeInTheDocument();
   });
 
-  it("lists must-pass criteria below 100 and says the score was capped", () => {
-    const low = [{ id: "light", name: "Bright lighting", score: 0 }];
-    renderScore({ ...score, score: 40, uncapped_score: 90, capped: true, cap: 40, must_pass_misses: low });
+  it("say why a rule does not apply when the picture-kind check ruled it out", () => {
+    renderResult({});
 
-    expect(screen.getByRole("heading", { name: "Brand match 40%" })).toBeInTheDocument();
-    expect(screen.getByText(/Bright lighting \(0\)/)).toBeInTheDocument();
-    expect(screen.getByText(/capped at 40% because of this \(90% without the cap\)/)).toBeInTheDocument();
+    const na = screen.getByRole("region", { name: "Not applicable (1)" });
+    expect(within(na).getByText("Relaxed people")).toBeInTheDocument();
+    expect(within(na).getByText("This photo is not one of: photos of people.")).toBeInTheDocument();
   });
+});
 
-  it("shows nothing when there is no score yet", () => {
-    renderScore(null);
+describe("an older result", () => {
+  it("is shown plainly as stored, with a note about the older format", () => {
+    const older = { result_version: "result-1", answers: [{ id: "light", name: "Natural light", answer: "75", evidence: "Soft daylight." }] };
+    render(<RunResult run={{ result: null, older_result: { ...older, file_facts: null }, provenance: { ...provenance, output_schema_version: "result-1" } }} />);
 
-    expect(screen.queryByLabelText("Brand match score")).not.toBeInTheDocument();
-  });
-
-  it("can be hidden and shown again, and remembers the choice", async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderScore(score);
-
-    await user.click(screen.getByRole("button", { name: "Hide" }));
-    expect(screen.queryByLabelText("Brand match score")).not.toBeInTheDocument();
-    unmount();
-
-    renderScore(score);
-    expect(screen.queryByLabelText("Brand match score")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show brand match" }));
-    expect(screen.getByRole("heading", { name: "Brand match 82%" })).toBeInTheDocument();
+    expect(screen.getByText(/older format that scored each criterion out of 100/)).toBeInTheDocument();
+    const row = screen.getByRole("row", { name: /Natural light/ });
+    expect(within(row).getByText("75 of 100")).toBeInTheDocument();
+    expect(within(row).getByText("Soft daylight.")).toBeInTheDocument();
   });
 });

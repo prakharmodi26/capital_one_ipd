@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { runGuidelineTest, sendTestMessage } from "../api/guidelineTests";
-import { BrandScore } from "./BrandScore";
+import { RuleAnswers } from "./RuleAnswers";
 
 /**
- * Try the unsaved guideline on one photo. `card` is the editor's answer card, or null while it
- * is missing, out of date or unfinished; tests only run with a card, so they score exactly what
- * would be saved.
+ * Try the unsaved guideline on one photo. `card` is the editor's rules, or null while they are
+ * unfinished; tests only run with valid rules, so they judge exactly what would be saved.
  */
 export function GuidelineTestArea({ markdown, card, onClose }) {
   const [file, setFile] = useState(null);
@@ -42,7 +41,7 @@ export function GuidelineTestArea({ markdown, card, onClose }) {
     request.current = controller;
     try {
       const result = await runGuidelineTest(markdown, card, file, controller.signal);
-      if (!controller.signal.aborted) setTest({ ...result, markdown, card, file });
+      if (!controller.signal.aborted) setTest({ ...result, markdown, card: JSON.stringify(card), file });
     } catch (err) {
       if (!controller.signal.aborted) setError(testError(err));
     } finally {
@@ -91,20 +90,25 @@ export function GuidelineTestArea({ markdown, card, onClose }) {
       </label>
       <div>
         <button type="button" className="button button-primary" onClick={analyze}
-          disabled={pending || !file || file.size > 20 * 1024 * 1024 || !markdown.trim() || !card}>
+          disabled={pending || !file || file.size > 20 * 1024 * 1024 || !card}>
           {pending && !test ? "Analyzing…" : "Run test analysis"}
         </button>
       </div>
-      {!card && <p className="form-notice">Tests use the answer card. Generate an up-to-date card and finish it to run a test.</p>}
+      {!card && <p className="form-notice">Tests use the rules. Fix the rules' problems to run a test.</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {pending && <p className="muted" role="status">{test ? "Preparing reply…" : "Analyzing the candidate guideline…"}</p>}
       {test && (
         <>
           <div className="test-result">
             <h3>Temporary analysis result</h3>
-            <CardResult result={test.analysis.result} />
+            <p className="muted small">Suggestions only. Each rule is judged on its own.</p>
+            {test.analysis.result.photo_summary && <div className="test-summary">
+              <p>{test.analysis.result.photo_summary.content_description}</p>
+              <p className="muted">{test.analysis.result.photo_summary.vibe_and_mood}</p>
+            </div>}
+            <RuleAnswers answers={test.analysis.result.answers} />
             <p className="muted small">{test.analysis.provenance.guideline ?? "Unsaved candidate"} · {test.analysis.provenance.schema_version} · {test.analysis.provenance.returned_model}</p>
-            {(markdown !== test.markdown || card !== test.card) && <p className="form-notice">The draft or its answer card has changed. Run another test to use your latest edits. This chat uses the tested candidate.</p>}
+            {(markdown !== test.markdown || JSON.stringify(card) !== test.card) && <p className="form-notice">The guideline or its rules have changed. Run another test to use your latest edits. This chat uses the tested candidate.</p>}
           </div>
           <div>
             <h3>Temporary test chat</h3>
@@ -130,42 +134,13 @@ export function GuidelineTestArea({ markdown, card, onClose }) {
   );
 }
 
-const ANSWER_LABELS = { cannot_assess: "Can't assess", not_applicable: "N/A" };
-
-/** One row per answer-card criterion: score, confidence, weight, evidence. No overall verdict. */
-function CardResult({ result }) {
-  const summary = result.photo_summary;
-  return <>
-    <p className="form-notice">Suggestion only. Each guideline is scored on its own, where 100 matches the guideline. Confidence is how sure the model was and is not calibrated yet.</p>
-    <BrandScore score={result.brand_score} />
-    {summary && <div className="test-summary">
-      <p>{summary.content_description}</p>
-      <p className="muted">{summary.vibe_and_mood}</p>
-    </div>}
-    <ul className="test-characteristics" aria-label="Guideline scores">
-      {result.answers.map((answer) => (
-        <li key={answer.id}>
-          <h4>
-            {answer.name}{" "}
-            <span className="badge">{ANSWER_LABELS[answer.answer] ?? `${answer.answer} / 100`}</span>
-            {answer.confidence != null && <span className="muted small"> · confidence {Math.round(answer.confidence * 100)}%</span>}
-          </h4>
-          <p className="muted small">{answer.weight} weight{answer.must_pass ? " · must pass" : ""}</p>
-          <p>{answer.evidence}</p>
-        </li>
-      ))}
-    </ul>
-    {result.mood.length > 0 && <p className="muted small">Mood: {result.mood.map((m) => `${m.positive_word} (${m.answer})`).join(", ")}</p>}
-  </>;
-}
-
 function testError(error) {
   if (error.status === 413) return "Choose an image of at most 20 MB.";
   if (error.status === 415) return "Choose a valid JPEG or PNG image.";
   if (error.status === 403) return "Only admins can test guidelines. Reload to check your access.";
   if (error.code === "MODEL_INPUT_TOO_LONG") return error.message;
-  if (error.code === "INVALID_ANSWER_CARD") return "The answer card does not match this guideline. Generate it again.";
-  if (error.code === "NO_ANSWER_CARD") return "This guideline has no answer card yet. Generate one first.";
+  if (error.code === "INVALID_ANSWER_CARD") return "The server didn't accept the rules. Check them and try again.";
+  if (error.code === "NO_ANSWER_CARD") return "This guideline has no rules yet. Add them first.";
   if (error.code === "MODEL_BUSY") return "The model is busy right now. Try again in a moment.";
   if (error.status === 400) return "The test input was invalid. Check the image and guideline, or run a new test.";
   return "We couldn't complete the test. Please try again.";

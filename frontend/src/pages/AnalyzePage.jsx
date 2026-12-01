@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { uploadPhoto } from "../api/analysis";
 import { MAX_CONTEXT_CHARS, MAX_PHOTO_BYTES, actionErrorMessage } from "../analysisStatus";
+import { OUTDATED, OUTDATED_MESSAGE } from "../rulesCard";
 
 /** Live upload: one JPEG or PNG and optional context, checked against the active guideline. */
 export function AnalyzePage() {
@@ -27,7 +28,9 @@ export function AnalyzePage() {
       const { run_id: runId } = await uploadPhoto(file, context);
       navigate(`/analyze/${runId}`);
     } catch (err) {
-      setSubmitError(actionErrorMessage(err));
+      setSubmitError(err.code === OUTDATED
+        ? { notice: true, text: OUTDATED_MESSAGE }
+        : { notice: false, text: actionErrorMessage(err) });
       setSubmitting(false);
     }
   }
@@ -58,12 +61,12 @@ export function AnalyzePage() {
             onChange={(event) => setContext(event.target.value)}
           />
           <span className="field-hint">
-            {context.length} of {MAX_CONTEXT_CHARS} characters. It is stored with the analysis and answered in the photo summary.
+            {context.length} of {MAX_CONTEXT_CHARS} characters. It is stored with the analysis, given to the model with every rule and answered in the photo summary.
           </span>
         </label>
         {submitError && (
-          <p className="form-error" role="alert">
-            {submitError}
+          <p className={submitError.notice ? "form-notice" : "form-error"} role={submitError.notice ? "status" : "alert"}>
+            {submitError.text}
           </p>
         )}
         <div className="panel-actions">

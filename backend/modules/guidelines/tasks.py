@@ -59,7 +59,7 @@ def compile_answer_card(generation_id: str) -> str | None:
             extra={
                 "generation_id": generation_id,
                 "attempts": result["attempts"],
-                "criteria": len(result["card"]["fields"]),
+                "rules": len(result["card"]["rules"]),
             },
         )
     latest = answer_cards.load(generation_id)

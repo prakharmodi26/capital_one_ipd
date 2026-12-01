@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal
 
@@ -14,7 +15,6 @@ from rest_framework.exceptions import UnsupportedMediaType, ValidationError
 
 from modules.analysis import card_analysis
 from modules.analysis import provisional_test_contract as contract
-from modules.analysis.brand_score import brand_score
 from modules.guidelines import cards
 from modules.guidelines import services as guidelines
 from shared import image_prep
@@ -115,55 +115,57 @@ def context_messages(markdown, image_url, instruction):
 def resolve_card(markdown, answer_card):
     """The card to test with, and where it came from. 409 NO_ANSWER_CARD when there is none.
 
-    A card sent with the request wins. Otherwise the newest saved version whose card
-    was generated from exactly this text is used. The view calls this, because it
-    reads the database (reads only, nothing is written).
+    A card sent with the request wins; it is named after the saved version it equals (same
+    text and same rules), or "Unsaved candidate". Otherwise the newest saved version with
+    exactly this text and a current card is used. The view calls this, because it reads the
+    database (reads only, nothing is written).
     """
+    version = guidelines.version_with_card_for(markdown)
     if answer_card is not None:
+        guidelines.require_current_card(answer_card)
         card = cards.normalize_card(answer_card)
-        problems = cards.validate_card(card, markdown)
+        problems = cards.validate_card(card)
         if problems:
             raise InvalidAnswerCard({"answer_card": problems[:20]})
-        return card, "Unsaved candidate"
-    version = guidelines.version_with_card_for(markdown)
+        saved = version is not None and version.answer_card == card
+        return card, f"Version {version.sequence}" if saved else "Unsaved candidate"
     if version is None:
         raise Conflict(
-            "NO_ANSWER_CARD", "This guideline text has no answer card. Generate it first."
+            "NO_ANSWER_CARD", "This guideline text has no answer card. Add its rules first."
         )
-    return cards.normalize_card(version.answer_card), f"Version {version.sequence}"
+    return version.answer_card, f"Version {version.sequence}"
+
+
+def _summary(image_url, adapter):
+    try:
+        return card_analysis.summarize_photo(image_url, adapter)
+    except (ModelBudgetExceeded, ModelUnavailable, card_analysis.AnswerFailed):
+        return None  # the rule answers still stand without the summary
 
 
 def card_preview(card, source, image_url, adapter):
-    try:
-        answers, mood, reply = card_analysis.answer_card(card, image_url, adapter)
-    except ModelBudgetExceeded:
-        raise ModelBudgetError() from None
-    except ModelBusy:
-        raise ModelBusyError() from None
-    except ModelUnavailable:
-        raise ModelServiceError() from None
-    except card_analysis.AnswerFailed as exc:
-        logger.warning("Model call failed", extra={"model_failure": "invalid_card_answer"})
-        raise ModelServiceError() from exc
-    try:
-        summary = card_analysis.summarize_photo(image_url, adapter)
-    except (ModelBudgetExceeded, ModelUnavailable, card_analysis.AnswerFailed):
-        summary = None  # the criteria still stand without the summary
+    # The summary call goes out with the rule calls; if it fails the test shows no summary.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        summary = pool.submit(_summary, image_url, adapter)
+        try:
+            answers, replies = card_analysis.score_photo(card, image_url, adapter)
+        except ModelBudgetExceeded:
+            raise ModelBudgetError() from None
+        except ModelBusy:
+            raise ModelBusyError() from None
+        except ModelUnavailable:
+            raise ModelServiceError() from None
+        except card_analysis.AnswerFailed as exc:
+            logger.warning("Model call failed", extra={"model_failure": "invalid_rule_answer"})
+            raise ModelServiceError() from exc
     return {
-        "result": {
-            "mode": "answer_card",
-            "photo_summary": summary,
-            "answers": answers,
-            "mood": mood,
-            "brand_score": brand_score(answers),
-        },
+        "result": {"mode": "answer_card", "photo_summary": summary.result(), "answers": answers},
         "provenance": {
             "guideline": source,
-            "guideline_hash": card["guideline_hash"],
             "prompt_version": card_analysis.PROMPT_VERSION,
             "schema_version": card["card_version"],
-            "requested_model": reply.requested_model,
-            "returned_model": reply.returned_model,
+            "requested_model": replies[0].requested_model,
+            "returned_model": replies[0].returned_model,
         },
     }
 

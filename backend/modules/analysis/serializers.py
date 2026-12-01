@@ -1,8 +1,9 @@
 """Response shapes of the analysis run endpoints (ADR 0011, `docs/API_CONTRACT.md`).
 
-A run carries no verdict and no pass/fail: the contract ends at a validated answer card and
-photo summary (ADR 0015). The `result` document is versioned (`result_version`) so old and new
-results can be read together.
+A run carries no verdict, no score and no pass/fail: the contract ends at one validated
+level and justification per rule (ADR 0019), plus a display-only photo summary. The `result`
+document is versioned
+(`result_version`) so old and new results can be read together.
 """
 
 from rest_framework import serializers
@@ -31,72 +32,35 @@ class PhotoSummarySerializer(serializers.Serializer):
     )
 
 
-class CriterionAnswerSerializer(serializers.Serializer):
-    """One answer per criterion of the pinned card. Weight and must_pass come from the card."""
+PHOTO_SUMMARY_HELP = (
+    "What the photo shows and how it feels, from its own model call. Display only: it never "
+    "changes a rule's level. Null for a run saved without one."
+)
 
-    id = serializers.CharField(help_text="The criterion id from the pinned answer card.")
+
+class RuleAnswerSerializer(serializers.Serializer):
+    """One answer per rule of the pinned card. The name and applies_to come from the card."""
+
+    id = serializers.CharField(help_text="The rule's internal id from the pinned answer card.")
     name = serializers.CharField()
-    weight = serializers.ChoiceField(choices=cards.WEIGHTS)
-    must_pass = serializers.BooleanField()
-    answer = serializers.ChoiceField(choices=cards.SCORE5_ANSWERS)
-    score = serializers.IntegerField(
+    applies_to = serializers.CharField(
+        allow_null=True, help_text="The kind of photo the rule judges. Null for every photo."
+    )
+    level = serializers.ChoiceField(
+        choices=cards.ANSWERS,
+        help_text="meets, mixed or misses; or cannot_assess (the photo does not show enough) or "
+        "not_applicable (the rule's subject is not in the photo).",
+    )
+    justification = serializers.CharField(
         allow_null=True,
-        help_text="100, 75, 50, 25 or 0. Null for cannot_assess and not_applicable.",
+        help_text="What the model saw that supports the level. Null when the picture-kind "
+        "check decided the rule does not apply.",
     )
-    confidence = serializers.FloatField(
-        allow_null=True,
-        help_text="Probability the model gave the chosen answer (0 to 1), uncalibrated. "
-        "Null when the model gave no log-probabilities.",
+    decided_by = serializers.ChoiceField(
+        choices=["model", "picture_kind_check"],
+        help_text="model: the rule's own call. picture_kind_check: the photo is not the kind "
+        "the rule applies to, so it is not applicable and the rule call's answer was dropped.",
     )
-    score_probabilities = serializers.DictField(
-        child=serializers.FloatField(),
-        allow_null=True,
-        help_text="Probability of every possible answer, keyed by answer. "
-        "Null when the model gave no log-probabilities.",
-    )
-    evidence = serializers.CharField()
-
-
-class MustPassMissSerializer(serializers.Serializer):
-    id = serializers.CharField()
-    name = serializers.CharField()
-    score = serializers.IntegerField()
-
-
-class BrandScoreSerializer(serializers.Serializer):
-    """One number per photo. Weighted average of the criterion scores (ADR 0018)."""
-
-    score_version = serializers.CharField(help_text="Version of the formula, score-2.")
-    score = serializers.IntegerField(
-        allow_null=True,
-        help_text="0 to 100. High weight counts 3, medium 2, low 1. Capped when a must-pass "
-        "criterion scored below 100 (see `cap`). Null when no criterion got a number.",
-    )
-    uncapped_score = serializers.IntegerField(
-        allow_null=True, help_text="The weighted average before the must-pass cap."
-    )
-    capped = serializers.BooleanField(
-        help_text="True when a must-pass criterion below 100 lowered the score to the cap."
-    )
-    cap = serializers.IntegerField(
-        allow_null=True,
-        help_text="Highest score allowed: 80 when the worst must-pass criterion scored 75, "
-        "60 for 50, 40 for 25 or 0. Null when every must-pass criterion scored 100.",
-    )
-    scored_count = serializers.IntegerField(help_text="Criteria that got 100, 75, 50, 25 or 0.")
-    not_scored_count = serializers.IntegerField(
-        help_text="Criteria answered cannot_assess or not_applicable, left out of the score."
-    )
-    must_pass_misses = MustPassMissSerializer(
-        many=True, help_text="Must-pass criteria that scored below 100, in card order."
-    )
-
-
-class MoodAnswerSerializer(serializers.Serializer):
-    id = serializers.CharField()
-    positive_word = serializers.CharField()
-    opposite_word = serializers.CharField()
-    answer = serializers.ChoiceField(choices=cards.MOOD_ANSWERS)
 
 
 class FileFactsSerializer(serializers.Serializer):
@@ -119,13 +83,31 @@ class FileFactsSerializer(serializers.Serializer):
     flash = serializers.CharField(allow_null=True)
 
 
+class OlderAnswerSerializer(serializers.Serializer):
+    id = serializers.CharField(allow_null=True)
+    name = serializers.CharField(allow_null=True)
+    answer = serializers.CharField(
+        allow_null=True,
+        help_text="As stored: 100, 75, 50, 25 or 0 on the older scale, or cannot_assess or "
+        "not_applicable.",
+    )
+    evidence = serializers.CharField(allow_null=True)
+
+
+class OlderResultSerializer(serializers.Serializer):
+    """A result saved in the older result-1 format, read into its plain stored answers."""
+
+    result_version = serializers.CharField()
+    answers = OlderAnswerSerializer(many=True)
+    file_facts = FileFactsSerializer(allow_null=True)
+
+
 class RunResultSerializer(serializers.Serializer):
     """The validated model-derived document. Immutable once the run succeeded."""
 
-    result_version = serializers.CharField(help_text="Version of this document's shape.")
-    photo_summary = PhotoSummarySerializer()
-    answers = CriterionAnswerSerializer(many=True)
-    mood = MoodAnswerSerializer(many=True)
+    result_version = serializers.CharField(help_text="Version of this document's shape, result-2.")
+    photo_summary = PhotoSummarySerializer(allow_null=True, help_text=PHOTO_SUMMARY_HELP)
+    answers = RuleAnswerSerializer(many=True)
     file_facts = FileFactsSerializer()
 
 
@@ -183,14 +165,15 @@ class AnalysisRunSerializer(RunStateSerializer):
     context = serializers.CharField(
         allow_null=True,
         help_text="The uploader's context, as submitted (at most 2,000 characters). "
-        "Passed to both model calls.",
+        "Passed to every rule call.",
     )
     provenance = RunProvenanceSerializer()
-    result = RunResultSerializer(allow_null=True)
-    brand_score = BrandScoreSerializer(
+    result = RunResultSerializer(
+        allow_null=True, help_text="Null until the run succeeds, and for older results."
+    )
+    older_result = OlderResultSerializer(
         allow_null=True,
-        help_text="Weighted brand match score worked out from `result.answers` when read. "
-        "Null until the run has answers. Not a pass or fail (ADR 0018).",
+        help_text="Set instead of `result` for a run saved in the older result-1 format.",
     )
     measurements = serializers.JSONField(
         allow_null=True,
@@ -217,8 +200,9 @@ class AttemptSerializer(serializers.Serializer):
     raw_responses = serializers.DictField(
         child=serializers.CharField(allow_null=True),
         required=False,
-        help_text="Admins only; omitted for everyone else. Keys: card and summary. "
-        "Never written to logs.",
+        help_text="Admins only; omitted for everyone else. The raw reply text per call key "
+        "(kinds, rules:<ids>); older attempts use the keys card and summary. Never written "
+        "to logs.",
     )
 
     def to_representation(self, instance):

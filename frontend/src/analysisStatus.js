@@ -73,7 +73,7 @@ export function actionErrorMessage(error) {
     case "NO_ACTIVE_GUIDELINE":
       return "No guideline has been saved yet. An admin needs to save one before photos can be analyzed.";
     case "NO_ANSWER_CARD":
-      return "The active guideline has no answer card. An admin needs to save the guideline again with its answer card.";
+      return "The active guideline has no rules. An admin needs to save the guideline again with its rules.";
     case "FORBIDDEN":
       return "Only the person who uploaded this photo or an admin can do that.";
     case "RUN_NOT_FAILED":

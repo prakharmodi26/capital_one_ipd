@@ -73,9 +73,9 @@ Session entity.
 | --- | --- |
 | `id` | Immutable version identifier. |
 | `sequence` | Human-readable monotonic version number. |
-| `markdown` | Exact portable source. |
+| `markdown` | Exact portable source. May be empty. |
 | `parsed_definition` | Versioned normalized representation when available. |
-| `answer_card` | The reviewed answer card (versioned JSONB, `AI_INTEGRATION.md`). Required: a version cannot exist without a valid card whose `guideline_hash` equals this version's text hash. |
+| `answer_card` | The rules (versioned JSONB, `AI_INTEGRATION.md`). New versions require a valid `card-meta-4` card. Versions saved before rule levels keep their `card-meta-2` or `card-meta-3` card unchanged; they stay readable but new analyses with them are refused. |
 | `answer_card_version` | Meta-schema version of the card. |
 | `content_hash` | Integrity and duplicate-save detection. |
 | `contract_version` | Guideline grammar version. |
@@ -150,10 +150,10 @@ One independent analysis of a submission:
   sends a batch photo to the live queue). Cancel needs no flag: a queued run
   becomes `cancelled` at once, a sent but unclaimed run fails its claim, and a
   running run finishes.
-- `partial_results`: the valid reply of one call, kept while the other call is
-  tried again by the automatic retries. Cleared on success and on a manual retry,
-  which asks the model for both answers again.
-- Failure: `error_code` (one of the ten codes in `modules/analysis/contract.py`,
+- `partial_results`: the valid replies of a try's calls, keyed by call, kept
+  while the failed calls are tried again by the automatic retries. Cleared on
+  success and on a manual retry, which asks the model for every answer again.
+- Failure: `error_code` (one of the eleven codes in `modules/analysis/contract.py`,
   ADR 0011). The safe message and `can_retry` derive from the code; they are not
   stored per run.
 - Prompt-template version and rendered-prompt hash.
@@ -165,10 +165,12 @@ One independent analysis of a submission:
   (stored and shown in `file_facts`, not sent to the model; revisited together
   with the measurements). The measurement values and pack version stay empty
   until the measurement work lands (ADR 0015).
-- Validated versioned result document: the photo summary (and response to the
-  user), one answer per card criterion (score token, numeric score or none,
-  evidence, the probability of every answer and the chosen answer's confidence;
-  the last two null without log-probabilities), and the mood words.
+- Validated versioned result document (`result-2`): one answer per rule of the
+  pinned card (level, justification, and whether the model or the picture-kind
+  check decided it), the display-only photo summary (absent on runs saved
+  before it came back) and the file facts. Runs saved before rule levels keep their
+  `result-1` document (scores, weights, confidence, mood words, photo summary)
+  unchanged; the API reads it into its plain stored answers (`older_result`).
 - `computed_verdict`, `effective_verdict` and the decision-policy version:
   columns that exist from the first sprint and stay empty. The API does not
   expose them (ADR 0015).
@@ -205,7 +207,9 @@ Append-only execution record, one per try, containing the attempt number (counts
 up for the life of the run), start/end timestamps, outcome (`running`,
 `succeeded`, `failed`, `retry_scheduled` or `abandoned`), the failure code,
 response-validation errors, model request ID, latency, and the restricted raw
-replies of the two calls (one field each for the card and summary reply). The
+replies of every call (`raw_replies`, keyed by call, with log-probabilities when
+they were requested; attempts saved before rule levels kept two fields, the card
+and summary reply). The
 model request ids and each call's status and latency are kept per call in
 `calls`; the API joins the ids into one `model_request_id`. Raw replies are
 admin-only and must not enter ordinary logs; an admin reading them is audited
@@ -341,8 +345,8 @@ object storage or the server session. Closing or refreshing discards it.
 
 - Parsed guideline definition.
 - The answer card.
-- Criterion answers (scores, evidence, probabilities), photo summary and mood
-  words.
+- Rule answers (level, justification) and the photo summary; older results
+  with scores, probabilities, photo summary and mood words.
 - Textual evidence.
 - Uncertainty details.
 - Model usage/provenance extensions.

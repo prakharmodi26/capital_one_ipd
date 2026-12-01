@@ -29,9 +29,10 @@ class Env(BaseSettings):
 
     # The shared cap on concurrent model calls (ADR 0012): in total, and how many of those
     # slots only live photos may use. A call that finds the cap full waits this many seconds
-    # for a slot (the guideline test runs inside a web request, so it waits less) and then
-    # fails as busy. The worker wait must stay inside the margin of a worker's claim on its
-    # run, so a waiting worker is not mistaken for a crashed one.
+    # for a slot and then fails as busy. A guideline test call waits the test wait per try and
+    # tries again until the call wait has passed; a test chat message tries once. The worker
+    # wait must stay inside the margin of a worker's claim on its run, so a waiting worker is
+    # not mistaken for a crashed one.
     model_call_cap: int = Field(16, ge=1, le=256)
     model_call_live_reserve: int = Field(4, ge=0)
     model_call_wait_seconds: float = Field(60, ge=0, le=600)
@@ -81,14 +82,18 @@ class Env(BaseSettings):
     vision_model_compile_timeout_seconds: float = Field(600, gt=0, le=1800)
     # One analysis model call in the worker.
     vision_model_worker_timeout_seconds: float = Field(180, gt=0, le=1800)
-    # Caps the card call's output budget (the smaller of this and 500 + 200 per criterion).
+    # Caps a rule call's output budget (the smaller of this and 600 + 300 per rule).
     vision_model_max_output_tokens: int = Field(8192, ge=256, le=65536)
-    # Ask for the log-probabilities that give each score its confidence.
-    vision_model_request_logprobs: bool = True
+    # Ask for the log-probabilities of every rule call and store them with the raw replies,
+    # for analysis only. They are never shown.
+    vision_model_request_logprobs: bool = False
     # The photo copy sent to the model: longest side in pixels and JPEG quality.
     vision_model_image_max_side: int = Field(1024, ge=256, le=4096)
     vision_model_image_jpeg_quality: int = Field(92, ge=50, le=100)
 
+    # Rules judged in one model call. 1 (the default) gives every rule its own call; 0 puts
+    # all of a photo's rules in one call.
+    analysis_rules_per_call: int = Field(1, ge=0, le=60)
     # One analysis run: tries in total, and the waits before the second, third, ...
     # try (the last wait repeats). Jitter adds up to this many seconds to each wait.
     analysis_max_tries: int = Field(3, ge=1, le=10)

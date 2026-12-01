@@ -2,8 +2,6 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from modules.guidelines import cards
-
 
 class GuidelineVersionSerializer(serializers.Serializer):
     id = serializers.UUIDField()
@@ -18,14 +16,15 @@ class GuidelineVersionSerializer(serializers.Serializer):
 
     @extend_schema_field(OpenApiTypes.OBJECT)
     def get_answer_card(self, version):
-        # Older card formats are converted on read; versions saved before cards return null.
-        return cards.normalize_card(version.answer_card) if version.answer_card else None
+        # Returned as stored: a card-meta-4 card, an older card (card-meta-2 or card-meta-3,
+        # readable but not usable for new analyses), or null for versions saved before cards.
+        return version.answer_card or None
 
 
 class GuidelineSaveSerializer(serializers.Serializer):
-    markdown = serializers.CharField(trim_whitespace=False)
+    markdown = serializers.CharField(trim_whitespace=False, allow_blank=True, default="")
     expected_sequence = serializers.IntegerField(min_value=0)
-    # The card the admin reviewed (from POST /guidelines/answer-cards, maybe edited).
+    # The card-meta-4 rules, written by hand or drafted by POST /guidelines/answer-cards.
     answer_card = serializers.JSONField(required=False, allow_null=True)
 
 
@@ -55,6 +54,5 @@ class AnswerCardGenerationSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
     finished_at = serializers.DateTimeField(allow_null=True)
     card = serializers.JSONField(allow_null=True)
-    quote_warnings = serializers.ListField(child=serializers.CharField(), allow_null=True)
     attempts = serializers.IntegerField(allow_null=True)
     error = AnswerCardErrorSerializer(allow_null=True)

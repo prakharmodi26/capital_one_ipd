@@ -1,18 +1,22 @@
-"""brandcheck: score brand photos against a guideline, with any vision model.
+"""brandcheck: check brand photos against rules written in code, with any vision model.
 
-from brandcheck import OpenAICompatibleModel, make_card, check_photo
+from brandcheck import Card, Rule, OpenAICompatibleModel, check_photo
 
+card = Card(name="My brand", rules=[Rule(name="Bright, natural light", meets=[...], misses=[...])])
 model = OpenAICompatibleModel.from_env()
-card = make_card(open("guideline.md").read(), model)["card"]
 result = check_photo("photo.jpg", card, model)
-print(result["brand_score"]["score"])
+for r in result.rules:
+    print(r.name, r.level, r.justification)
+
+The building blocks (request builders, the picture-kind check, the reply reader) are in
+`brandcheck.scorer`, the same module the Alignly app scores with.
 """
 
+from brandcheck import scorer
 from brandcheck.adapters import AnthropicModel, model_from_env
 from brandcheck.batch import check_many, find_photos, write_csv
-from brandcheck.card_tools import card_table, edit_card
-from brandcheck.check import InvalidCard, check_photo, load_card, make_card
-from brandcheck.compiler import CompileFailed
+from brandcheck.card import Card, InvalidCard, Rule, load_card
+from brandcheck.check import CallInfo, PhotoResult, RuleResult, check_photo
 from brandcheck.evaluate import evaluate, read_labels
 from brandcheck.model import (
     ModelBudgetExceeded,
@@ -22,30 +26,33 @@ from brandcheck.model import (
     VisionModel,
 )
 from brandcheck.report import write_html
-from brandcheck.score import brand_score
+from brandcheck.scorer import AnswerCutOff, AnswerFailed
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
+    "AnswerCutOff",
+    "AnswerFailed",
     "AnthropicModel",
-    "CompileFailed",
+    "CallInfo",
+    "Card",
     "InvalidCard",
     "ModelBudgetExceeded",
     "ModelReply",
     "ModelUnavailable",
     "OpenAICompatibleModel",
+    "PhotoResult",
+    "Rule",
+    "RuleResult",
     "VisionModel",
-    "brand_score",
-    "card_table",
     "check_many",
     "check_photo",
-    "edit_card",
     "evaluate",
     "find_photos",
     "load_card",
-    "make_card",
     "model_from_env",
     "read_labels",
+    "scorer",
     "write_csv",
     "write_html",
 ]

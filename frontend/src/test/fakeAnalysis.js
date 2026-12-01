@@ -5,10 +5,10 @@
 export const ADMIN_ID = "00000000-0000-4000-8000-0000000000a2";
 const ADMIN = { id: ADMIN_ID, username: "demo_admin" };
 
-/** The validated result of a succeeded run: two answers of the card, a summary and a mood. */
+/** The validated result of a succeeded run: the photo summary and one answer per rule of the card. */
 export function makeResult(context) {
   return {
-    result_version: "result-1",
+    result_version: "result-2",
     photo_summary: {
       content_description: "A harbor at dawn with two small boats.",
       vibe_and_mood: "Calm and quiet.",
@@ -17,23 +17,17 @@ export function makeResult(context) {
       response_to_user: context ? "The light looks bright and even." : null,
     },
     answers: [
-      {
-        id: "natural_light", name: "Bright natural light", weight: "high", must_pass: true, answer: "75", score: 75,
-        confidence: 0.9, score_probabilities: { 75: 0.9 }, evidence: "Sunlight falls on the water.",
-      },
-      {
-        id: "relaxed_people", name: "Relaxed people", weight: "medium", must_pass: false, answer: "cannot_assess", score: null,
-        confidence: null, score_probabilities: null, evidence: "No people are visible.",
-      },
+      { id: "bright_natural_light", name: "Bright natural light", applies_to: null, level: "mixed", justification: "Sunlight falls on the water, but the boats are in hard shadow.", decided_by: "model" },
+      { id: "relaxed_people", name: "Relaxed people", applies_to: "photos of people", level: "not_applicable", justification: null, decided_by: "picture_kind_check" },
+      { id: "no_illustration", name: "No illustration on the photo", applies_to: null, level: "meets", justification: "No drawn graphics sit on the photo.", decided_by: "model" },
     ],
-    mood: [{ id: "bright_vs_dark", positive_word: "bright", opposite_word: "dark", answer: "present" }],
     file_facts: { format: "PNG", width: 896, height: 683, size_bytes: 800000, color_space: null, has_camera_data: false },
   };
 }
 
 const PROVENANCE = {
-  guideline_version_id: "guideline-1", guideline_sequence: 1, guideline_content_hash: "0".repeat(64), answer_card_version: "card-meta-2",
-  prompt_template_version: "card-answer-4", output_schema_version: "result-1", image_prep_version: "prep-1", measurement_pack_version: null,
+  guideline_version_id: "guideline-1", guideline_sequence: 1, guideline_content_hash: "0".repeat(64), answer_card_version: "card-meta-4",
+  prompt_template_version: "rule-levels-1", output_schema_version: "result-2", image_prep_version: "prep-1", measurement_pack_version: null,
   model_requested: "fake-qwen", model_returned: "fake-qwen", request_params: {},
 };
 
@@ -84,6 +78,7 @@ export function createFakeAnalysis({ json, error }, { outcome = "succeeded", upl
   const runView = (run) => ({
     ...statusView(run), submission_id: run.submission_id, context: run.context || null, provenance: PROVENANCE, measurements: null, version: 1,
     result: run.status === "succeeded" ? makeResult(run.context) : null,
+    older_result: null,
   });
 
   // A queued or processing run settles on its second status read, so a test sees it work first.

@@ -57,20 +57,25 @@ def _activate(version, pointer, actor, action=GuidelineActivation.Action.ACTIVAT
     return versions().get(pk=version.pk)
 
 
-def checked_card(answer_card, markdown):
-    """Return the card in its current shape, or raise 422 naming every problem.
-
-    A guideline version is only ever saved with its card. The card must satisfy the
-    meta-schema, keep the locked photo summary, have unique ids, and carry the hash of
-    exactly this Markdown (so it was generated from it).
-    """
+def checked_card(answer_card):
+    """The card to save, in the current format. 422 with the problems otherwise."""
     if answer_card is None:
-        raise InvalidAnswerCard({"answer_card": "Generate an answer card before saving."})
+        raise InvalidAnswerCard({"answer_card": "Add the rules before saving."})
     card = cards.normalize_card(answer_card)
-    problems = cards.validate_card(card, markdown)
+    problems = cards.validate_card(card)
     if problems:
         raise InvalidAnswerCard({"answer_card": problems[:20]})
     return card
+
+
+def require_current_card(answer_card):
+    """409 when a card exists but is in an older format, which new analyses cannot use."""
+    if answer_card and not cards.is_current(answer_card):
+        raise Conflict(
+            "ANSWER_CARD_OUTDATED",
+            "The active guideline's answer card uses an older format. An admin needs to save "
+            "its rules again before photos can be analyzed.",
+        )
 
 
 @transaction.atomic
@@ -80,9 +85,9 @@ def save_version(*, markdown, expected_sequence, actor, answer_card=None):
     current_sequence = pointer.guideline_version.sequence if pointer else 0
     if expected_sequence != current_sequence:
         raise Conflict("GUIDELINE_CONFLICT", "The guideline changed after you opened it.")
-    if not isinstance(markdown, str) or not markdown.strip():
-        raise ValidationError({"markdown": "This field may not be blank."})
-    card = checked_card(answer_card, markdown)
+    if not isinstance(markdown, str):
+        raise ValidationError({"markdown": "Not a valid string."})
+    card = checked_card(answer_card)
     latest_sequence = GuidelineVersion.objects.values_list("sequence", flat=True).first() or 0
     version = GuidelineVersion.objects.create(
         sequence=latest_sequence + 1,
@@ -117,11 +122,14 @@ def activate_version(version_id, *, actor, expected_sequence=None):
     return _activate(version, pointer, actor, action)
 
 
+def _same_text(a: str, b: str) -> bool:
+    """Equal guideline text, ignoring line endings and outer whitespace."""
+    return a.replace("\r\n", "\n").strip() == b.replace("\r\n", "\n").strip()
+
+
 def version_with_card_for(markdown):
-    """Newest saved version whose card was generated from exactly this text, or None."""
-    wanted = cards.guideline_hash(markdown)
-    candidates = GuidelineVersion.objects.exclude(answer_card=None).order_by("-sequence")
-    for version in candidates[:50]:
-        if version.answer_card.get("guideline_hash") == wanted:
+    """Newest of the recent saved versions with this text and a current card, or None."""
+    for version in GuidelineVersion.objects.order_by("-sequence")[:50]:
+        if cards.is_current(version.answer_card) and _same_text(version.markdown, markdown):
             return version
     return None

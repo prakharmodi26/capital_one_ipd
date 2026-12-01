@@ -57,14 +57,11 @@ describe("Analyze image", () => {
     expect(upload[1].body.get("context")).toBe("Is it bright enough?");
     expect(upload[1].headers["X-CSRFToken"]).toBe("test-csrf-token");
 
-    const summary = await screen.findByLabelText("Photo summary", {}, { timeout: 3000 });
-    expect(within(summary).getByText("A harbor at dawn with two small boats.")).toBeInTheDocument();
-    expect(within(summary).getByLabelText("Answer to your question")).toHaveTextContent("The light looks bright and even.");
-    const criteria = within(screen.getByLabelText("Answers by criterion"));
-    expect(criteria.getByText("Bright natural light")).toBeInTheDocument();
-    expect(criteria.getByText("75 / 100")).toBeInTheDocument();
-    expect(criteria.getByText("90%")).toBeInTheDocument();
-    expect(criteria.getByText("Can't assess")).toBeInTheDocument();
+    const rules = await screen.findByLabelText("Rules", {}, { timeout: 3000 });
+    const mixed = within(within(rules).getByRole("region", { name: "Mixed (1)" }));
+    expect(mixed.getByText("Bright natural light")).toBeInTheDocument();
+    expect(mixed.getByText(/boats are in hard shadow/)).toBeInTheDocument();
+    expect(within(rules).getByRole("region", { name: "Not applicable (1)" })).toBeInTheDocument();
     expect(screen.getByText(/Guideline version 1/)).toBeInTheDocument();
     expect(screen.getByLabelText("Attempts by try")).toBeInTheDocument();
   });
@@ -77,7 +74,7 @@ describe("Analyze image", () => {
     await uploadPhoto(user);
 
     expect(await screen.findByText("Analyzing (try 1 of 3)")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Photo summary")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Rules")).not.toBeInTheDocument();
   });
 
   it("explains a failure with its code and offers Retry, which runs the photo again", async () => {
@@ -91,7 +88,7 @@ describe("Analyze image", () => {
     expect(alert).toHaveTextContent("The analysis service reported an error. (model_error)");
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findByLabelText("Photo summary", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByLabelText("Rules", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 
@@ -135,7 +132,7 @@ describe("Analyze image", () => {
 
   it.each([
     ["NO_ACTIVE_GUIDELINE", 409, /No guideline has been saved yet/],
-    ["NO_ANSWER_CARD", 409, /has no answer card/],
+    ["NO_ANSWER_CARD", 409, /has no rules/],
     ["UNSUPPORTED_MEDIA_TYPE", 415, /valid JPEG or PNG/],
   ])("explains %s", async (code, status, message) => {
     installFakeBackend({ signedInAs: "user", analysis: { uploadError: { status, code } } });
@@ -145,6 +142,16 @@ describe("Analyze image", () => {
     await uploadPhoto(user);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  });
+
+  it("shows a notice when the active rules are in an older format", async () => {
+    installFakeBackend({ signedInAs: "user", analysis: { uploadError: { status: 409, code: "ANSWER_CARD_OUTDATED" } } });
+    renderApp("/analyze");
+
+    await uploadPhoto(userEvent.setup());
+
+    expect(await screen.findByRole("status")).toHaveTextContent("rules are in an older format");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("blocks a photo over 20 MB before sending it", async () => {
@@ -169,10 +176,10 @@ describe("Analyze image", () => {
     renderApp(`/analyze/${runId}`);
 
     expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("We couldn't load all of this analysis.");
-    expect(screen.queryByLabelText("Photo summary")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Rules")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByLabelText("Photo summary")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Rules")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -184,7 +191,7 @@ describe("Analyze image", () => {
     renderApp(`/analyze/${runId}`);
 
     expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("We couldn't load all of this analysis.");
-    expect(screen.getByLabelText("Photo summary")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rules")).toBeInTheDocument();
     expect(screen.queryByLabelText("Attempts by try")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
 

@@ -57,7 +57,8 @@ def test_the_model_and_pipeline_settings_default_to_todays_values():
     )
     assert env.vision_model_worker_timeout_seconds == 180
     assert env.vision_model_max_output_tokens == 8192
-    assert env.vision_model_request_logprobs is True
+    assert env.vision_model_request_logprobs is False
+    assert env.analysis_rules_per_call == 1
     assert env.vision_model_image_max_side == 1024 and env.vision_model_image_jpeg_quality == 92
     assert env.analysis_max_tries == 3 and env.analysis_retry_waits_seconds == "10,30"
     assert env.analysis_retry_jitter_seconds == 3

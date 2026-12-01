@@ -6,15 +6,15 @@ import {
   fetchGuidelineVersions,
   saveGuidelineVersion,
 } from "../api/guidelines";
-import { cardProblems, sameGuidelineText } from "../answerCard";
 import { hasRole, useAuth } from "../auth/context";
 import { GUIDELINE_TEMPLATE } from "../guidelineTemplate";
+import { LINE_KINDS, cardAsJson, isCurrentCard, readRules, ruleDraft, storedCard } from "../rulesCard";
 import { downloadMarkdown, readMarkdownFile } from "../markdownFile";
 import { ROLES } from "../navigation";
 import { renderMd } from "../renderMd";
-import { AnswerCardSection } from "./AnswerCardSection";
+import { CodeEditor } from "./CodeEditor";
 import { GuidelineTestArea } from "./GuidelineTestArea";
-import { GuidelineWritingHelp } from "./GuidelineWritingHelp";
+import { RulesEditor } from "./RulesEditor";
 
 export function GuidelinesPage() {
   const { user } = useAuth();
@@ -65,7 +65,7 @@ export function GuidelinesPage() {
     <section className="page">
       <header className="page-header">
         <h1>Brand guidelines</h1>
-        <p className="muted">The rules every photo is checked against, and every version saved so far.</p>
+        <p className="muted">Manage the photography guideline, its rules, and version history.</p>
       </header>
 
       {loadError && (
@@ -107,40 +107,30 @@ export function GuidelinesPage() {
 }
 
 /**
- * Admin editor. Starts from the active version and its answer card, or from an empty draft
- * before the first save; nothing is stored until "Save and use", which saves the guideline
- * and its card together.
+ * Admin editor: the guideline Markdown and its rules. "Save and use" activates a new version.
  */
 function GuidelineEditor({ active, onSaved, onDirtyChange }) {
   const baseMarkdown = active?.markdown ?? "";
   const baseSequence = active?.sequence ?? 0;
   const baseCard = active?.answer_card ?? null;
+  const baseRules = isCurrentCard(baseCard) ? baseCard.rules : [];
+  const outdated = Boolean(baseCard) && !isCurrentCard(baseCard);
+  const [rulesDraft, setRulesDraft] = useState(() => ({ rows: baseRules.map(ruleDraft), code: null }));
+  const [showProblems, setShowProblems] = useState(false);
   const [draft, setDraft] = useState(baseMarkdown);
-  // {card, source, warnings, original}: `source` is the text the card was generated from and
-  // `original` the card before the admin's edits.
-  const savedCard = baseCard ? { card: baseCard, source: baseMarkdown, warnings: [], original: baseCard } : null;
-  const [card, setCard] = useState(savedCard);
-  const [confirmingTemplate, setConfirmingTemplate] = useState(false);
+  const [markdownRevision, setMarkdownRevision] = useState(0);
+  const [confirming, setConfirming] = useState(null); // {what: "template" | "import", markdown, name}
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const [saveProblems, setSaveProblems] = useState([]);
   const [notice, setNotice] = useState(null);
   const fileInput = useRef(null);
   const testButton = useRef(null);
   const [testing, setTesting] = useState(false);
 
-  const unchanged = draft === baseMarkdown && (card?.card ?? null) === baseCard;
-  const empty = draft.trim() === "";
-  const problems = card ? cardProblems(card.card) : [];
-  // Saving and testing both need a card that belongs to this exact text and is filled in.
-  const blockedBecause = !card
-    ? "Generate an answer card before saving or testing."
-    : !sameGuidelineText(card.source, draft)
-      ? "The guideline changed after the card was generated. Generate a new card before saving or testing."
-      : problems.length > 0
-        ? "Finish the answer card before saving or testing."
-        : null;
-  const testCard = blockedBecause === null ? card.card : null;
+  const rules = readRules(rulesDraft);
+  const rulesUnchanged = Boolean(rules.rules) && cardAsJson(rules.rules) === cardAsJson(baseRules);
+  const unchanged = draft === baseMarkdown && rulesUnchanged;
+  const testCard = rules.problems.length === 0 ? storedCard(rulesDraft.rows, rules.rules, rulesDraft.code !== null) : null;
 
   // Lets the page warn before something replaces the editor's text (e.g. a rollback).
   useEffect(() => {
@@ -149,14 +139,16 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
   }, [unchanged, onDirtyChange]);
 
   async function handleSave() {
+    if (rules.problems.length > 0) {
+      setShowProblems(true);
+      return;
+    }
     setSaving(true);
     setError(null);
-    setSaveProblems([]);
     try {
-      onSaved(await saveGuidelineVersion(draft, baseSequence, card.card));
+      onSaved(await saveGuidelineVersion(draft, baseSequence, testCard));
     } catch (err) {
       setError(saveErrorMessage(err));
-      if (err instanceof ApiError && err.code === "INVALID_ANSWER_CARD") setSaveProblems(err.fieldErrors.map((f) => f.message));
       setSaving(false);
     }
   }
@@ -165,36 +157,48 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
     const file = event.target.files[0];
     event.target.value = ""; // so choosing the same file again still triggers a change
     if (!file) return;
-    setConfirmingTemplate(false);
     setError(null);
     setNotice(null);
     try {
-      setDraft(await readMarkdownFile(file));
-      setNotice(`Imported ${file.name}. Review it, then "Save and use" to make it active.`);
+      const markdown = await readMarkdownFile(file);
+      if (draft.trim() && draft !== markdown) setConfirming({ what: "import", markdown, name: file.name });
+      else importMarkdown(markdown, file.name);
     } catch (err) {
       setError(err.message);
     }
   }
 
+  function importMarkdown(markdown, name) {
+    setConfirming(null);
+    replaceMarkdown(markdown);
+    setNotice(`Imported ${name}. Build the rules from it or edit them, then "Save and use" to make it active.`);
+  }
+
+  function replaceMarkdown(markdown) {
+    setDraft(markdown);
+    // Replacing the whole document also resets its undo history.
+    setMarkdownRevision((revision) => revision + 1);
+  }
+
   function insertTemplate() {
-    setConfirmingTemplate(false);
-    setDraft(GUIDELINE_TEMPLATE);
+    setConfirming(null);
+    replaceMarkdown(GUIDELINE_TEMPLATE);
     setError(null);
-    setNotice('Inserted the template. Replace the example rules with your own, then generate the answer card.');
+    setNotice("Inserted the template. Replace the placeholders, then build the rules from it.");
   }
 
   function handleDiscard() {
-    setDraft(baseMarkdown);
-    setCard(savedCard);
-    setConfirmingTemplate(false);
+    replaceMarkdown(baseMarkdown);
+    setRulesDraft({ rows: baseRules.map(ruleDraft), code: null });
+    setShowProblems(false);
+    setConfirming(null);
     setNotice(null);
     setError(null);
-    setSaveProblems([]);
     setTesting(false);
   }
 
   function handleExport() {
-    const name = active && unchanged ? `brand-guideline-v${active.sequence}.md` : "brand-guideline-draft.md";
+    const name = active && draft === baseMarkdown ? `brand-guideline-v${active.sequence}.md` : "brand-guideline-draft.md";
     downloadMarkdown(name, draft);
   }
 
@@ -205,14 +209,12 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
         <span className="muted small">{active ? `Started from version ${active.sequence}` : "No version saved yet"}</span>
       </div>
 
-      <GuidelineWritingHelp />
-
       <div className="panel-tools">
-        <button type="button" className="button button-ghost" disabled={confirmingTemplate}
-          onClick={draft.trim() ? () => setConfirmingTemplate(true) : insertTemplate}>
-          Insert template
+        <button type="button" className="button button-ghost" disabled={saving || confirming !== null}
+          onClick={draft.trim() ? () => setConfirming({ what: "template" }) : insertTemplate}>
+          Start from template
         </button>
-        <button type="button" className="button button-ghost" onClick={() => fileInput.current.click()}>
+        <button type="button" className="button button-ghost" disabled={saving || confirming !== null} onClick={() => fileInput.current.click()}>
           Import .md
         </button>
         <button type="button" className="button button-ghost" onClick={handleExport}>
@@ -221,6 +223,7 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
         <input
           ref={fileInput}
           type="file"
+          name="guideline-file"
           accept=".md,.markdown,.txt,text/markdown,text/plain"
           aria-label="Import Markdown file"
           className="sr-only"
@@ -228,32 +231,29 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
           onChange={handleImport}
         />
       </div>
-      {confirmingTemplate && (
+      {confirming && (
         <div className="form-notice" role="alertdialog" aria-label="Replace guideline text">
-          <p>The template replaces the text in the editor. Export it first if you want to keep a copy.</p>
+          <p>
+            {confirming.what === "template" ? "The template" : `${confirming.name}`} replaces the text in the editor. Export it first if you
+            want to keep a copy.
+          </p>
           <div className="panel-actions">
-            <button type="button" className="button button-ghost" onClick={() => setConfirmingTemplate(false)}>
+            <button type="button" className="button button-ghost" onClick={() => setConfirming(null)}>
               Keep my text
             </button>
-            <button type="button" className="button button-primary" onClick={insertTemplate}>
-              Replace with template
+            <button type="button" className="button button-primary"
+              onClick={confirming.what === "template" ? insertTemplate : () => importMarkdown(confirming.markdown, confirming.name)}>
+              {confirming.what === "template" ? "Replace with template" : "Replace with the file"}
             </button>
           </div>
         </div>
       )}
 
       <div className="editor-split">
-        <label className="field">
+        <div className="field">
           <span>Guideline (Markdown)</span>
-          <textarea
-            className="markdown-editor"
-            name="guideline-markdown"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            spellCheck="false"
-            rows={16}
-          />
-        </label>
+          <CodeEditor key={markdownRevision} label="Guideline (Markdown)" language="markdown" value={draft} onChange={setDraft} readOnly={saving} />
+        </div>
         <div className="field">
           <span>Preview</span>
           {draft.trim() ? (
@@ -271,31 +271,33 @@ function GuidelineEditor({ active, onSaved, onDirtyChange }) {
           {notice}
         </p>
       )}
-      <AnswerCardSection markdown={draft} value={card} onChange={setCard} />
-
-      {card && problems.length > 0 && (
-        <div className="form-error" role="note" aria-label="Unfinished answer card">
-          <p>Finish the answer card before saving:</p>
-          <ul className="problem-list">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
-        </div>
+      <div className="card-mode panel-header">
+        <h3>Rules</h3>
+        <span className="muted small">Each photo is judged on every rule: meets, mixed or misses.</span>
+      </div>
+      {outdated && (
+        <p className="form-notice">
+          This version's rules are in an older format and can't be used for new analyses. Build the rules from the guideline or add them
+          by hand, then save.
+        </p>
       )}
+      <RulesEditor markdown={draft} draft={rulesDraft} onChange={setRulesDraft} rules={rules.rules}
+        problems={rules.problems} showProblems={showProblems} saving={saving} />
+
       {error && (
         <div className="form-error" role="alert">
           <p>{error}</p>
-          {saveProblems.length > 0 && <ul className="problem-list">{saveProblems.map((p) => <li key={p}>{p}</li>)}</ul>}
         </div>
       )}
 
       <div className="panel-actions">
-        <span className="muted small">
-          {blockedBecause ?? (unchanged ? "No changes yet." : "Unsaved changes. They are lost if you leave this page.")}
-        </span>
-        <button type="button" ref={testButton} className="button button-ghost" disabled={empty || saving || !testCard}
-          aria-expanded={testing} onClick={() => setTesting(true)}>Test guideline</button>
+        <span className="muted small">{unchanged ? "No changes yet." : "Unsaved changes. They are lost if you leave this page."}</span>
+        <button type="button" ref={testButton} className="button button-ghost" disabled={saving || !testCard}
+          title={testCard ? undefined : "Fix the rules to test them"} aria-expanded={testing} onClick={() => setTesting(true)}>Test guideline</button>
         <button type="button" className="button button-ghost" disabled={unchanged || saving} onClick={handleDiscard}>
           Discard changes
         </button>
-        <button type="button" className="button button-primary" disabled={unchanged || empty || saving || blockedBecause !== null} onClick={handleSave}>
+        <button type="button" className="button button-primary" disabled={unchanged || saving} onClick={handleSave}>
           {saving ? "Saving…" : "Save and use"}
         </button>
       </div>
@@ -334,13 +336,13 @@ function GuidelineViewer({ title, version, activation = null }) {
         </span>
       </div>
       <div className="panel-tools">
-        <button
+        {version.markdown.trim() && <button
           type="button"
           className="button button-ghost"
           onClick={() => downloadMarkdown(`brand-guideline-v${version.sequence}.md`, version.markdown)}
         >
           Export .md
-        </button>
+        </button>}
         {activation && (
           <button
             type="button"
@@ -373,8 +375,47 @@ function GuidelineViewer({ title, version, activation = null }) {
           {error}
         </p>
       )}
-      <pre className="markdown-view">{version.markdown}</pre>
+      {version.markdown.trim() && (
+        <details className="card-json" open={!isCurrentCard(version.answer_card)}>
+          <summary>Guideline text</summary>
+          <div className="markdown-preview markdown-preview-auto" dangerouslySetInnerHTML={{ __html: renderMd(version.markdown) }} />
+        </details>
+      )}
+      <h3>Rules</h3>
+      {isCurrentCard(version.answer_card) ? (
+        <RulesSummary rules={version.answer_card.rules} />
+      ) : (
+        <p className="form-notice">
+          {version.answer_card
+            ? "This version's rules are in an older format. They stay stored but can't be used for new analyses."
+            : "This version has no rules."}
+        </p>
+      )}
     </div>
+  );
+}
+
+function RulesSummary({ rules }) {
+  return (
+    <ol className="rules-summary" aria-label="Rules">
+      {rules.map((rule) => (
+        <li key={rule.id}>
+          <p>
+            <strong>{rule.name}</strong> <span className="muted small">· {rule.applies_to ?? "Every photo"}</span>
+          </p>
+          <dl>
+            {LINE_KINDS.filter(({ key }) => rule[key].length).map(({ key, label }) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd>
+                  <ul>{rule[key].map((line, index) => <li key={index}>{line}</li>)}</ul>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -413,8 +454,7 @@ function saveErrorMessage(error) {
       return "Someone saved a newer version while you were editing. Your text is still here: copy it, reload the page, and apply your changes to the latest version.";
     }
     if (error.code === "FORBIDDEN") return "Only admins can change the guidelines.";
-    if (error.code === "VALIDATION_ERROR") return "The guideline can't be empty.";
-    if (error.code === "INVALID_ANSWER_CARD") return "The server didn't accept the answer card. Fix these problems, or generate a new card:";
+    if (error.code === "INVALID_ANSWER_CARD") return "The server didn't accept the rules. Check each rule's name, Applies to and lines.";
   }
   return "We couldn't save the guideline. Try again in a moment.";
 }

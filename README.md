@@ -1,10 +1,11 @@
 # Brand Image Alignment Platform
 
 An internal web application that analyzes photographs against a company's brand
-guidelines. The system stores every submitted image, scores it on every
-criterion of the guideline's answer card, writes a short photo summary, and
-supports follow-up chat about each result. Verdicts and routing uncertain cases
-to human review are deferred until a decision policy exists.
+guidelines. The system stores every submitted image and judges it on every
+rule of the guideline's answer card as meets, mixed or misses, with a
+justification for each, and supports follow-up chat in the guideline test.
+Verdicts and routing uncertain cases to human review are deferred until a
+decision policy exists.
 
 The browser app is called **Alignly**. It runs locally with Docker, and one command
 starts the whole product (the web app, the API, the live and batch workers, the

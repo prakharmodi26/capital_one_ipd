@@ -3,7 +3,7 @@
 import io
 import json
 import threading
-from collections import deque
+from collections import defaultdict, deque
 
 from PIL import Image
 
@@ -13,20 +13,32 @@ from modules.guidelines.models import ActiveGuideline, GuidelineVersion
 from modules.submissions.models import ImageBlob, Submission
 from shared.storage import get_storage
 from shared.vision import ModelReply
-from tests.card_helpers import SAMPLE_CARD, card_for
-from tests.test_guideline_answer_cards import FIELD_IDS, MOOD_IDS, SUMMARY, tokens_for
+from tests.card_helpers import KIND, RULE_IDS, SAMPLE_CARD, card_for
 
 __all__ = [
-    "FIELD_IDS",
-    "MOOD_IDS",
-    "SUMMARY",
-    "FakeModel",
+    "FIRST",
+    "KIND",
+    "KINDS",
+    "RULE_IDS",
     "SAMPLE_CARD",
+    "SECOND",
+    "SUMMARY",
+    "SUMMARY_KEY",
+    "FakeModel",
     "make_run",
     "png_bytes",
     "reply",
 ]
 
+KINDS = "kinds"
+SUMMARY_KEY = "summary"
+FIRST, SECOND = (f"rules:{i}" for i in RULE_IDS[:2])
+SUMMARY = {
+    "content_description": "A person reads by a sunny window.",
+    "vibe_and_mood": "Calm and bright.",
+    "sentiment": {"label": "positive", "analysis": "Warm daylight and a relaxed pose."},
+    "mood_words": ["calm", "bright", "warm"],
+}
 RESPONSE = "You asked about the light: it is bright and soft."
 
 
@@ -42,25 +54,42 @@ def reply(content, *, finish_reason="stop", tokens=None, request_id="req-1") -> 
     )
 
 
-class FakeModel:
-    """A stand-in for the vision adapter. Safe to call from the pipeline's two threads.
+def call_key(schema, name) -> str:
+    if name == "photo_summary":
+        return SUMMARY_KEY
+    return KINDS if name == "picture_kinds" else "rules:" + ",".join(schema["properties"])
 
-    `card` and `summary` queue the next replies of that call. An item is an exception to
-    raise, a ModelReply to return, or a callable that builds one. When the queue is empty
-    the call gets a valid reply.
+
+class FakeModel:
+    """A stand-in for the vision adapter. Safe to call from the pipeline's threads.
+
+    Each call key ("kinds", "rules:<ids>", "summary") has a queue of next replies. An item is an
+    exception to raise, a ModelReply to return, or a callable that builds one. When a queue is
+    empty the call gets a valid reply: `levels` per rule id (default meets), `kinds` per kind
+    (default yes) and SUMMARY (with RESPONSE when context was given). `card` is the first rule's
+    queue and `other` the second's.
     """
 
-    def __init__(self, scores=None):
-        self.scores = scores or {i: "100" for i in FIELD_IDS}
-        self.card = deque()
-        self.summary = deque()
+    def __init__(self, levels=None, kinds=None):
+        self.levels = levels or {}
+        self.kinds = kinds or {}
+        self.queues = defaultdict(deque)
         self.calls = []
         self._lock = threading.Lock()
 
+    @property
+    def card(self):
+        return self.queues[FIRST]
+
+    @property
+    def other(self):
+        return self.queues[SECOND]
+
     def complete(self, messages, schema, **kwargs):
+        key = call_key(schema, kwargs["name"])
         with self._lock:
-            self.calls.append({"messages": messages, "schema": schema, **kwargs})
-            queue = self.card if kwargs["name"] == "full_card" else self.summary
+            self.calls.append({"messages": messages, "schema": schema, "key": key, **kwargs})
+            queue = self.queues[key]
             item = queue.popleft() if queue else None
         if callable(item) and not isinstance(item, Exception):
             item = item()
@@ -68,20 +97,33 @@ class FakeModel:
             raise item
         if item is not None:
             return item
-        return self.valid_card() if kwargs["name"] == "full_card" else self.valid_summary(schema)
+        return self.valid(key, schema)
+
+    def valid(self, key, schema=None) -> ModelReply:
+        if key == SUMMARY_KEY:
+            data = dict(SUMMARY)
+            if schema and "response_to_user" in schema["properties"]:
+                data["response_to_user"] = RESPONSE
+        elif key == KINDS:
+            kinds = list(schema["properties"]) if schema else [KIND]
+            data = {k: self.kinds.get(k, "yes") for k in kinds}
+        else:
+            data = {
+                i: {"justification": f"Seen for {i}.", "level": self.levels.get(i, "meets")}
+                for i in key.removeprefix("rules:").split(",")
+            }
+        return reply(json.dumps(data), request_id=f"req-{key}")
+
+    def fail_every_call(self, error, times=1):
+        """Queue `error` as the next `times` replies of every call of the sample card."""
+        for key in (KINDS, *(f"rules:{i}" for i in RULE_IDS), SUMMARY_KEY):
+            self.queues[key].extend([error] * times)
 
     def valid_card(self) -> ModelReply:
-        text, tokens = tokens_for(self.scores)
-        return reply(text, tokens=tokens, request_id="req-card")
+        return self.valid(FIRST)
 
-    def valid_summary(self, schema=None) -> ModelReply:
-        data = dict(SUMMARY)
-        if schema and "response_to_user" in schema["properties"]:
-            data["response_to_user"] = RESPONSE
-        return reply(json.dumps(data), request_id="req-summary")
-
-    def calls_named(self, name):
-        return [c for c in self.calls if c["name"] == name]
+    def calls_for(self, key):
+        return [c for c in self.calls if c["key"] == key]
 
 
 def make_run(

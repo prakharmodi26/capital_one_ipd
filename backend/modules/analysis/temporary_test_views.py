@@ -14,7 +14,7 @@ from shared.vision import QwenAdapter
 
 
 class TestInput(serializers.Serializer):
-    markdown = serializers.CharField(max_length=100_000)
+    markdown = serializers.CharField(max_length=100_000, allow_blank=True)
     file = serializers.FileField()
     # Optional JSON text: the card to test with. Without it, a saved card for this text is used.
     answer_card = serializers.JSONField(required=False, binary=True)
@@ -63,7 +63,8 @@ class TemporaryTestView(APIView):
             200: TestOutput,
             409: error_response(
                 "NO_ANSWER_CARD: no answer card was sent and no saved version has one for "
-                "this text. Generate the answer card first."
+                "this text. Add its rules first. ANSWER_CARD_OUTDATED: the supplied card is "
+                "in an older format."
             ),
             503: error_response(
                 "MODEL_BUSY: every model-call slot stayed taken for the whole wait. "
