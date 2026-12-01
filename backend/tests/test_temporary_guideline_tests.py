@@ -181,7 +181,8 @@ def test_accepted_unicode_candidate_can_be_used_in_chat(fake, accounts):
 @pytest.mark.django_db
 def test_invalid_input_and_model_failure_are_safe(fake, accounts):
     admin = login("admin@example.com")[0]
-    assert admin.post(PATH, {"markdown": " ", "file": image_file()}).status_code == 400
+    too_long = with_card("x" * 100_001)  # API_CONTRACT: markdown is 0 to 100,000 characters
+    assert admin.post(PATH, too_long).status_code == 400
     bad = SimpleUploadedFile("bad.png", b"not a png", "image/png")
     assert admin.post(PATH, with_card("Rule", bad)).status_code == 415
     large = SimpleUploadedFile("big.png", b"x" * (temporary_tests.MAX_IMAGE_BYTES + 1), "image/png")
