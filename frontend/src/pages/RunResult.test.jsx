@@ -5,10 +5,40 @@ import { RunResult } from "./RunResult";
 
 const provenance = { guideline_sequence: 1, answer_card_version: "card-meta-4", output_schema_version: "result-2", model_requested: "qwen", model_returned: "qwen" };
 
-function renderResult(facts) {
-  const result = makeResult();
+function renderResult(facts, context) {
+  const result = makeResult(context);
   render(<RunResult run={{ result: { ...result, file_facts: { ...result.file_facts, ...facts } }, provenance }} />);
 }
+
+describe("the photo summary", () => {
+  it("shows the description, the mood, the sentiment and the mood words above the rules", () => {
+    renderResult({});
+
+    const summary = screen.getByLabelText("Photo summary");
+    expect(within(summary).getByText("A harbor at dawn with two small boats.")).toBeInTheDocument();
+    expect(within(summary).getByText("Calm and quiet.")).toBeInTheDocument();
+    expect(within(summary).getByText("Sentiment: positive")).toBeInTheDocument();
+    expect(within(summary).getByText("The scene is peaceful.")).toBeInTheDocument();
+    expect(within(summary).getByText("calm")).toBeInTheDocument();
+    expect(within(summary).getByText("quiet")).toBeInTheDocument();
+    expect(within(summary).queryByText(/Answer to your question/)).not.toBeInTheDocument();
+    expect(summary.compareDocumentPosition(screen.getByLabelText("Rules")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("answers the uploader's context", () => {
+    renderResult({}, "Is the light bright enough?");
+
+    expect(screen.getByText("The light looks bright and even.")).toBeInTheDocument();
+  });
+
+  it("is left out for a run saved without one, and the rules still show", () => {
+    const { photo_summary: _omitted, ...result } = makeResult();
+    render(<RunResult run={{ result, provenance }} />);
+
+    expect(screen.queryByLabelText("Photo summary")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Mixed (1)" })).toBeInTheDocument();
+  });
+});
 
 describe("the result's file facts", () => {
   it("say whether the photo has camera data and which color profile it has", () => {

@@ -82,6 +82,7 @@ campaigns, or trigger downstream actions.
 | Answer card | The versioned rules saved with a guideline version (`card-meta-4`). The admin writes them, builds them from Markdown in the suggested format, or reviews an AI draft. |
 | Rule | One brand quality judged for an image: one entry of the answer card, with a name, the kind of photo it applies to, and Meets, Misses, Mixed and Not a fault points. Earlier drafts called it a criterion, field or characteristic. |
 | Level | A rule's answer: meets, mixed or misses, or "Can't assess" or "Not applicable". Always with a justification. |
+| Photo summary | The fixed, unscored description of every photo: content, vibe and mood, sentiment, mood words. Display only; it never changes a rule's level. |
 | Older format | Results scored 0 to 100 per criterion (`result-1`) and cards with scores, weights or "what to look for" lines (`card-meta-2`, `card-meta-3`). They stay stored and readable, never rewritten. |
 | Context | Instructions and information a user gives with a submission. |
 | Analysis run | One analysis of one submission with pinned versions. It has one or more tries. |
@@ -197,7 +198,7 @@ database schema changes.
 4. The UI displays durable progress and polls for completion.
 5. The worker calls the provided vision model once per rule, all at once, plus
    one "what kind of picture is this" check when a rule applies to a kind of
-   photo, and checks every reply. A broken or cut-off reply fails
+   photo, plus one photo summary call, and checks every reply. A broken or cut-off reply fails
    the run at once; there is no automatic repair. A connection error, timeout,
    429/5xx or a full model-call cap puts the run back on the queue with a retry
    time, up to 3 tries in total.
@@ -243,25 +244,32 @@ partial or invalid analysis never becomes a successful result.
 - A user can give instructions and context with a submission: in live mode for
   that one image, in batch mode for every image in the batch.
 - The analysis receives them as clearly delimited user-provided context in every
-  rule call. They guide what the analysis looks at and can explain circumstances
-  such as a live event; they never change the guideline version, the rules,
-  output schema, or verdict policy, and they do not replace what is visible.
+  rule call and in the photo summary call, which returns a short response to the
+  user, addressing what they asked. They guide what the analysis looks at and can
+  explain circumstances such as a live event; they never change the guideline
+  version, the rules, output schema, or verdict policy, and they do not replace
+  what is visible.
 - The text is optional, at most 2,000 characters, stored with each analysis run
-  and shown with the result. The written reply to the user left with the photo
-  summary and may return with it.
+  and shown with the result. A reply to the user answers from what is visible
+  and never judges pass or fail.
 
 ## Analysis result
 
 Every successful analysis includes:
 
+- The photo summary: what is in the picture, its vibe and mood, a sentiment label
+  with a short analysis, and mood words. It is descriptive and never a gate: it
+  comes from its own model call and never changes a rule's level. A run saved
+  without one shows no summary.
+- A short response to the user when instructions or context were given.
 - One answer for each rule of the pinned answer card: meets, mixed or misses, or
   "Can't assess" (the photo does not show enough) or "Not applicable", with a
   justification that refers to people, objects, locations, or whole-image
   qualities by description. A rule for a kind of photo the photo is not is shown
   as not applicable with that reason. The result groups the rules by level:
   misses first, then mixed, meets, can't assess and not applicable.
-- No overall score, weight, must-pass flag, confidence, percentage, mood words or
-  photo summary. Raw model output may be stored for analysis and is never shown
+- No overall score, weight, must-pass flag, confidence, percentage or mood word
+  pairs. Raw model output may be stored for analysis and is never shown
   outside the admin's raw replies.
 - The photo's file facts (format, size, whether it has camera data or a color
   profile), shown plainly, with "none" when absent.

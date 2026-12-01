@@ -33,6 +33,12 @@ confidence or percentage on screen, no mood words, no photo summary for now,
 one rule format for the guideline and the card, and one rule per call as the
 base with grouping as a setting.
 
+Note (2026-12-01): the owner brought the photo summary back, unchanged, as
+display only. One summary call per photo (prompt `card-answer-4`) is sent with
+the rule calls; its reply is kept out of the rule answers and never changes a
+level. Mood word pairs, scores and the rest above stay out
+(`AI_INTEGRATION.md`, Summary call).
+
 ## Decision
 
 - **Card (`card-meta-4`).** An ordered list of rules. A rule has a hidden id

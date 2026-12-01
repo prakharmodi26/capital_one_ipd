@@ -34,6 +34,10 @@ Two copies of that code would drift.
 - A change to a prompt, schema or token budget is made once, in the package,
   and bumps `PROMPT_VERSION` for both.
 - The package stays a library: no Django, storage or queue code goes into it.
+- The display-only photo summary call (restored 2026-12-01) is app code in
+  `modules/analysis/card_analysis.py`, not part of the package: the package's
+  calls and results have no summary, and the parity test compares the rule
+  calls only.
   The pipeline's claims, retries, partial results and provenance stay in the
   backend.
 - Editing the package needs a `uv sync` in `backend/` before the backend sees it

@@ -20,15 +20,18 @@ from tests.analysis_helpers import (
     FIRST,
     KIND,
     KINDS,
+    RESPONSE,
     RULE_IDS,
     SECOND,
+    SUMMARY,
+    SUMMARY_KEY,
     FakeModel,
     make_run,
     reply,
 )
 
 pytestmark = pytest.mark.django_db
-ALL_KEYS = [KINDS, *(f"rules:{i}" for i in RULE_IDS)]
+ALL_KEYS = [KINDS, *(f"rules:{i}" for i in RULE_IDS), SUMMARY_KEY]
 
 
 def fresh(run):
@@ -62,7 +65,8 @@ def test_a_valid_run_succeeds_and_saves_everything():
     assert run.claim_token is None and run.partial_results is None
     result = run.result
     assert result["result_version"] == "result-2" == run.output_schema_version
-    assert set(result) == {"result_version", "answers", "file_facts"}
+    assert set(result) == {"result_version", "photo_summary", "answers", "file_facts"}
+    assert result["photo_summary"] == {**SUMMARY, "response_to_user": None}
     assert [a["id"] for a in result["answers"]] == RULE_IDS
     assert result["answers"][0] == {
         "id": RULE_IDS[0],
@@ -93,7 +97,9 @@ def test_a_valid_run_succeeds_and_saves_everything():
     assert len(run.rendered_prompt_hash) == 64
     assert run.model_requested == "fake-model" and run.model_returned == "fake-model-returned"
     assert run.request_params["image_max_side"] == 1024
-    assert run.request_params["calls"] == 4 and run.request_params["rules_per_call"] == 1
+    assert run.request_params["calls"] == 5 and run.request_params["rules_per_call"] == 1
+    assert run.request_params["summary_prompt_version"] == "card-answer-4"
+    assert run.request_params["summary_max_tokens"] == 700
     assert run.request_params["picture_kind_check"] is True
     assert run.metadata_used["file"]["width"] == 64
     assert "exif_tags" not in run.metadata_used["file"]  # only whitelisted facts are stored
@@ -107,6 +113,48 @@ def test_a_valid_run_succeeds_and_saves_everything():
     assert attempt.latency_ms is not None and attempt.finished_at
     assert json.loads(attempt.raw_replies[FIRST]["content"])[RULE_IDS[0]]["level"] == "mixed"
     assert json.loads(attempt.raw_replies[KINDS]["content"]) == {KIND: "yes"}
+    assert json.loads(attempt.raw_replies[SUMMARY_KEY]["content"]) == SUMMARY
+
+
+def test_the_summary_is_one_call_with_the_summary_prompt():
+    run, model = make_run(), FakeModel()
+    assert pipeline.process(run.pk, model) == "succeeded"
+    (call,) = model.calls_for(SUMMARY_KEY)
+    assert call["name"] == "photo_summary" and call["max_tokens"] == 700
+    assert call["messages"][0]["content"] == card_analysis.SUMMARY_SYSTEM
+    text = call["messages"][1]["content"][0]["text"]
+    assert text == card_analysis.SUMMARY_PROMPT
+    assert "at least two feeling words" in text and "neutral: the image is calm" in text
+    assert "response_to_user" not in call["schema"]["properties"]
+
+
+def test_the_summary_answers_the_uploaders_context():
+    context = "Does this work for a spring campaign?"
+    run, model = make_run(context=context), FakeModel()
+    assert pipeline.process(run.pk, model) == "succeeded"
+    (call,) = model.calls_for(SUMMARY_KEY)
+    assert call["max_tokens"] == 950 and "response_to_user" in call["schema"]["required"]
+    text = call["messages"][1]["content"][0]["text"]
+    assert context in text and text.endswith(card_analysis.RESPONSE_PROMPT)
+    assert fresh(run).result["photo_summary"]["response_to_user"] == RESPONSE
+
+
+def test_the_summary_never_changes_a_rule_answer():
+    """Rule answers come only from the rule calls. Rules named like the summary's parts go by
+    the same call ids as its keys, and still get their own calls' answers."""
+    run, model = make_run(), FakeModel({"sentiment": "misses", "mood_words": "mixed"})
+    card = run.guideline_version.answer_card
+    card["rules"][0]["name"] = "Sentiment"
+    card["rules"][2]["name"] = "Mood words"
+    set_card(run, card)
+    assert pipeline.process(run.pk, model) == "succeeded"
+    result = fresh(run).result
+    assert [(a["id"], a["level"], a["justification"]) for a in result["answers"]] == [
+        (RULE_IDS[0], "misses", "Seen for sentiment."),
+        (RULE_IDS[1], "meets", f"Seen for {RULE_IDS[1]}."),
+        (RULE_IDS[2], "mixed", "Seen for mood_words."),
+    ]
+    assert result["photo_summary"]["sentiment"] == SUMMARY["sentiment"]
 
 
 def test_each_rule_gets_its_own_call_with_the_fixed_instruction_and_its_lines():
@@ -173,7 +221,7 @@ def test_rules_can_be_grouped_into_fewer_calls_by_a_setting(settings, per_call, 
     settings.ANALYSIS_RULES_PER_CALL = per_call
     run, model = make_run(), FakeModel()
     assert pipeline.process(run.pk, model) == "succeeded"
-    rule_calls = [c for c in model.calls if c["key"] != KINDS]
+    rule_calls = [c for c in model.calls if c["key"] not in (KINDS, SUMMARY_KEY)]
     assert len(rule_calls) == keys
     assert [a["id"] for a in fresh(run).result["answers"]] == RULE_IDS
 
@@ -188,7 +236,7 @@ def test_every_call_uses_the_worker_timeout_and_the_logprobs_setting(settings):
         assert call["require_stop"] is False
         image = call["messages"][1]["content"][1]["image_url"]["url"]
         assert image.startswith("data:image/jpeg;base64,")
-        assert call["logprobs"] is (call["key"] != KINDS)
+        assert call["logprobs"] is call["key"].startswith("rules:")
 
 
 def test_a_rule_call_budget_is_capped_by_the_max_output_tokens_setting(settings):
@@ -566,6 +614,17 @@ def test_kept_calls_from_an_older_prompt_are_not_reused(monkeypatch):
     make_due(run)
     assert pipeline.process(run.pk, model) == "succeeded"
     assert len(model.calls_for(FIRST)) == 2
+
+
+def test_a_kept_summary_from_an_older_summary_prompt_is_not_reused(monkeypatch):
+    run, model = make_run(), FakeModel()
+    model.other.append(ModelUnavailable("timeout"))
+    pipeline.process(run.pk, model)
+    monkeypatch.setattr(card_analysis, "SUMMARY_PROMPT_VERSION", "card-answer-next")
+    make_due(run)
+    assert pipeline.process(run.pk, model) == "succeeded"
+    assert len(model.calls_for(SUMMARY_KEY)) == 2
+    assert len(model.calls_for(FIRST)) == 1  # the rule calls' prompt did not change
 
 
 # ---------- claims, duplicates and cancel ----------

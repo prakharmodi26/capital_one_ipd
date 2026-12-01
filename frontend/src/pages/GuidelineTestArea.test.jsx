@@ -13,6 +13,13 @@ const preview = {
   analysis: {
     result: {
       mode: "answer_card",
+      photo_summary: {
+        content_description: "A bright room with a window.",
+        vibe_and_mood: "Calm and airy.",
+        sentiment: { label: "neutral", analysis: "An everyday scene." },
+        mood_words: ["calm", "airy", "plain"],
+        response_to_user: null,
+      },
       answers: [
         { id: "light", name: "Bright natural light", applies_to: null, level: "meets", justification: "A naturally lit scene.", decided_by: "model" },
       ],
@@ -56,6 +63,8 @@ it("tests the unsaved candidate, chats with pinned context, and discards everyth
   expect(runGuidelineTest.mock.calls[0][1]).toBe(CARD);
   expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
   expect(screen.getByText(/Suggestions only/)).toBeInTheDocument();
+  expect(screen.getByText("A bright room with a window.")).toBeInTheDocument();
+  expect(screen.getByText("Calm and airy.")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Edit draft" }));
   expect(screen.getByText(/The guideline or its rules have changed/)).toBeInTheDocument();
   for (const question of ["Why this lighting?", "What could improve?"]) {

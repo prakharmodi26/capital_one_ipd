@@ -43,15 +43,15 @@ def with_card(markdown, file=None):
 
 
 class FakeAdapter(FakeModel):
-    """Rule and picture-kind calls get valid answers (see FakeModel); every other call is a
-    chat message and gets the next of `replies`, in order."""
+    """Rule, picture-kind and summary calls get valid answers (see FakeModel); every other call
+    is a chat message and gets the next of `replies`, in order."""
 
     def __init__(self, replies=None):
         super().__init__()
         self.replies = list(replies or [])
 
     def complete(self, messages, schema, **kwargs):
-        if kwargs.get("name") in ("picture_kinds", "rule_answers"):
+        if kwargs.get("name") in ("picture_kinds", "rule_answers", "photo_summary"):
             return super().complete(messages, schema, **kwargs)
         self.calls.append({"messages": messages, "schema": schema, "key": "chat"})
         reply = self.replies.pop(0)
@@ -117,8 +117,8 @@ def test_analysis_chat_are_stateless_and_excluded_from_history(fake, accounts):
     assert admin.get("/api/v1/history").json() == before
     assert admin.get("/api/v1/submissions").json() == submissions
     assert preview["analysis"]["result"]["mode"] == "answer_card"
-    assert set(preview["analysis"]["result"]) == {"mode", "answers"}
-    assert len(fake.calls) == RULE_CALLS + 2
+    assert set(preview["analysis"]["result"]) == {"mode", "photo_summary", "answers"}
+    assert len(fake.calls) == RULE_CALLS + 1 + 2  # the rule calls, the summary and two chats
     first_chat, second_chat = fake.chats()
     assert "# Unsaved" in first_chat[1]["content"][0]["text"]
     assert "fake-model-returned" in first_chat[2]["content"]

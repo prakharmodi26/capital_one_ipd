@@ -1,7 +1,8 @@
 """Response shapes of the analysis run endpoints (ADR 0011, `docs/API_CONTRACT.md`).
 
 A run carries no verdict, no score and no pass/fail: the contract ends at one validated
-level and justification per rule (ADR 0019). The `result` document is versioned
+level and justification per rule (ADR 0019), plus a display-only photo summary. The `result`
+document is versioned
 (`result_version`) so old and new results can be read together.
 """
 
@@ -12,6 +13,29 @@ from modules.analysis.models import AnalysisRun
 from modules.guidelines import cards
 
 ERROR_CODE_FIELD = {"choices": ERROR_CODES, "allow_null": True}
+
+
+class SentimentSerializer(serializers.Serializer):
+    label = serializers.ChoiceField(choices=cards.SENTIMENT_LABELS)
+    analysis = serializers.CharField()
+
+
+class PhotoSummarySerializer(serializers.Serializer):
+    content_description = serializers.CharField()
+    vibe_and_mood = serializers.CharField()
+    sentiment = SentimentSerializer()
+    mood_words = serializers.ListField(child=serializers.CharField())
+    response_to_user = serializers.CharField(
+        allow_null=True,
+        help_text="The reply to the uploader's context. Null when no context was given. "
+        "It answers from what is visible and never judges pass or fail.",
+    )
+
+
+PHOTO_SUMMARY_HELP = (
+    "What the photo shows and how it feels, from its own model call. Display only: it never "
+    "changes a rule's level. Null for a run saved without one."
+)
 
 
 class RuleAnswerSerializer(serializers.Serializer):
@@ -82,6 +106,7 @@ class RunResultSerializer(serializers.Serializer):
     """The validated model-derived document. Immutable once the run succeeded."""
 
     result_version = serializers.CharField(help_text="Version of this document's shape, result-2.")
+    photo_summary = PhotoSummarySerializer(allow_null=True, help_text=PHOTO_SUMMARY_HELP)
     answers = RuleAnswerSerializer(many=True)
     file_facts = FileFactsSerializer()
 

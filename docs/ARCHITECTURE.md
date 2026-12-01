@@ -104,7 +104,8 @@ ownership boundaries.
   whitelisted metadata (`VISUAL_ANALYSIS.md`). The measurement pack is added
   last (ADR 0015).
 - Call the model adapter once per rule (grouped by `ANALYSIS_RULES_PER_CALL`),
-  plus the picture-kind check when a rule names a kind, all in parallel; each
+  plus the picture-kind check when a rule names a kind and the display-only
+  photo summary call, all in parallel; each
   call takes its own slot from the shared model-call cap (ADR 0019).
 - Check every reply (normal stop reason, full JSON Schema, every rule answered
   exactly once). A failed check fails the run at once. There is no repair or
@@ -201,7 +202,7 @@ worker management (ADR 0012).
 
 One Python adapter owns model endpoint configuration, authentication, timeouts,
 request mapping, response mapping, and streaming support. It serves three request
-types: card compilation, rule and picture-kind calls, and chat. The adapter uses the
+types: card compilation, rule, picture-kind and photo summary calls, and chat. The adapter uses the
 OpenAI Python SDK with the configured endpoint's OpenAI-compatible base URL and
 credentials (`VISION_MODEL_*`, ADR 0016). It does not call OpenAI-hosted models.
 Domain services do not depend on SDK-specific response objects.
@@ -232,7 +233,7 @@ sequenceDiagram
     W->>D: Claim run with a claim token
     W->>S: Read image, or the stored model copy
     W->>W: Prepare image, read metadata
-    W->>M: One call per rule plus the picture-kind check (in parallel)
+    W->>M: One call per rule, the picture-kind check and the summary (in parallel)
     M-->>W: Return structured responses
     W->>W: Check every reply and sanitize
     W->>D: Commit result (claim holder only) or record the attempt
@@ -261,8 +262,8 @@ Live and bulk submissions use one pipeline:
    model). Deferred until the measurement work lands (ADR 0015).
 8. Render the pinned card's rules, the prompt templates and the user's context.
 9. Call the model once per rule (grouped by `ANALYSIS_RULES_PER_CALL`) and, when
-   a rule names a kind of photo, once for the picture-kind check, all in
-   parallel (ADR 0019).
+   a rule names a kind of photo, once for the picture-kind check, and once for
+   the display-only photo summary, all in parallel (ADR 0019).
 10. Check every reply: normal stop reason, full schema, every rule answered
     exactly once. A reply that fails fails the run at once. There is no repair
     or re-ask (ADR 0011).

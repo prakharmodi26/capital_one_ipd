@@ -278,8 +278,9 @@ standard data envelope and `Cache-Control: no-store`, and retain no resource.
   card to test with). Without `answer_card`, the newest saved version with
   exactly this text and a current card is used. When there is neither, it
   returns `409 NO_ANSWER_CARD`. Returns `{analysis, context}`. `analysis` has
-  `result` (`mode: "answer_card"` and `answers`, one per rule in the run-result
-  shape) and `provenance` (`guideline`: "Version N" when the card equals that
+  `result` (`mode: "answer_card"`, `photo_summary` in the run-result shape, or
+  null when the summary call failed, and `answers`, one per rule in the
+  run-result shape) and `provenance` (`guideline`: "Version N" when the card equals that
   saved version's card for the same text, else "Unsaved candidate"; the prompt
   and card versions; the requested and returned model). `context` is signed
   browser-held data for chat, not a durable analysis identifier.
@@ -407,11 +408,20 @@ until the run succeeded.
       "measurement_pack_version": null,
       "model_requested": "qwen3-vl-32b",
       "model_returned": "qwen3-vl-32b",
-      "request_params": {"temperature": 0, "calls": 20, "rules_per_call": 1,
-                         "picture_kind_check": true, "logprobs": false}
+      "request_params": {"temperature": 0, "calls": 21, "rules_per_call": 1,
+                         "picture_kind_check": true, "logprobs": false,
+                         "summary_prompt_version": "card-answer-4",
+                         "summary_max_tokens": 950}
     },
     "result": {
       "result_version": "result-2",
+      "photo_summary": {
+        "content_description": "A sunlit street corner with a small shop.",
+        "vibe_and_mood": "Warm and calm.",
+        "sentiment": {"label": "positive", "analysis": "The scene is welcoming."},
+        "mood_words": ["warm", "calm", "everyday"],
+        "response_to_user": "The light looks bright and even. ..."
+      },
       "answers": [
         {
           "id": "bright_natural_light",
@@ -446,6 +456,12 @@ until the run succeeded.
 
 - **Versioning.** `result.result_version` names the shape of `result`
   (`result-2`). `provenance` pins everything that produced the run.
+- **Photo summary.** `photo_summary` describes the photo from its own model
+  call: `content_description`, `vibe_and_mood`, `sentiment` (`label` is
+  `positive`, `neutral`, `negative` or `mixed`, with an `analysis`), three to
+  five `mood_words`, and `response_to_user`, the reply to the uploader's
+  context (null when none was given). It is display only and never changes a
+  rule's level. A run saved without one has `photo_summary: null`.
 - **One answer per rule** of the run's pinned card, in card order. `id`, `name`
   and `applies_to` come from the card, never from the model. `level` is one of
   `meets`, `mixed`, `misses`, `cannot_assess` or `not_applicable`.
