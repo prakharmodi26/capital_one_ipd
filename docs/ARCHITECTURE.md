@@ -53,6 +53,9 @@ backend/
   manage.py     Django management entry point
 infra/
   docker/       Container and local infrastructure configuration
+packages/
+  brandcheck/   The brandcheck Python package; its rule scorer and image
+                preparation are the ones the backend runs (ADR 0019)
 ```
 
 The Django API, the Celery workers and the scheduling process import the same

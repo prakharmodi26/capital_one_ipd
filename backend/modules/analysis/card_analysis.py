@@ -1,14 +1,12 @@
 """Judge one photo against the rules of a saved answer card, with the app's settings and model.
 
-The scorer itself (prompts, requests, reply checks, answers) is `shared/rule_scorer.py`, plain
-Python shared with the package. This module feeds it the app's settings and sends its requests
-through the app's vision adapter.
+The scorer itself (prompts, requests, reply checks, answers) is `brandcheck.scorer`, the
+brandcheck package's plain-Python scorer, so the app and the package behave the same. This
+module feeds it the app's settings and sends its requests through the app's vision adapter.
 """
 
-from django.conf import settings
-
-from shared import rule_scorer
-from shared.rule_scorer import (  # noqa: F401 - re-exported for the pipeline and tests
+from brandcheck import scorer as rule_scorer
+from brandcheck.scorer import (  # noqa: F401 - re-exported for the pipeline and tests
     INSTRUCTION,
     KINDS,
     PROMPT_VERSION,
@@ -18,6 +16,8 @@ from shared.rule_scorer import (  # noqa: F401 - re-exported for the pipeline an
     CallRequest,
     answers_from,
 )
+from django.conf import settings
+
 from shared.vision import ModelReply, VisionAdapter
 
 

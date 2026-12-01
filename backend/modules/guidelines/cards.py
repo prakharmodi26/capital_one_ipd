@@ -1,10 +1,10 @@
 """The answer card (card-meta-4 rules) as the guideline module uses it.
 
-The card format and its validation live in `shared/rule_scorer.py`, the plain-Python scorer
-the app shares with the package; this module only names them for the guideline code.
+The card format and its validation live in `brandcheck.scorer`, the plain-Python scorer the
+app shares with the brandcheck package; this module only names them for the guideline code.
 """
 
-from shared.rule_scorer import (  # noqa: F401 - re-exported
+from brandcheck.scorer import (  # noqa: F401 - re-exported
     ANSWERS,
     CARD_VERSION,
     EVERY_PHOTO,
