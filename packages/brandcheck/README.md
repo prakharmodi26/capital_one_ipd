@@ -153,7 +153,7 @@ exactly as the rule, holding `meets`, `mixed`, `misses`, `cannot_assess` or `not
 Blank cells are skipped.
 
 ```
-photo,"Bright, natural light",Real unposed moments
+photo,"Bright, natural light","Real, unposed moments"
 shoot1/a.jpg,meets,meets
 shoot1/b.jpg,misses,
 ```
