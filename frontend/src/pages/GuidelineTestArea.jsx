@@ -90,7 +90,7 @@ export function GuidelineTestArea({ markdown, card, onClose }) {
       </label>
       <div>
         <button type="button" className="button button-primary" onClick={analyze}
-          disabled={pending || !file || file.size > 20 * 1024 * 1024 || !markdown.trim() || !card}>
+          disabled={pending || !file || file.size > 20 * 1024 * 1024 || !card}>
           {pending && !test ? "Analyzing…" : "Run test analysis"}
         </button>
       </div>

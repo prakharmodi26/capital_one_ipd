@@ -273,7 +273,7 @@ or pass or fail. It uses the shared image-prep step (ADR 0011).
 Both endpoints require an admin session and CSRF token, return `200` with the
 standard data envelope and `Cache-Control: no-store`, and retain no resource.
 
-- `POST /guidelines/tests`: multipart `markdown` (1 to 100,000 characters),
+- `POST /guidelines/tests`: multipart `markdown` (0 to 100,000 characters),
   `file` (JPEG/PNG, at most 20 MB) and an optional `answer_card` (JSON text, the
   card to test with). Without `answer_card`, the newest saved version with
   exactly this text and a current card is used. When there is neither, it

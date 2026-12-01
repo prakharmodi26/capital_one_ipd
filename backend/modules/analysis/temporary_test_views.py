@@ -14,7 +14,7 @@ from shared.vision import QwenAdapter
 
 
 class TestInput(serializers.Serializer):
-    markdown = serializers.CharField(max_length=100_000)
+    markdown = serializers.CharField(max_length=100_000, allow_blank=True)
     file = serializers.FileField()
     # Optional JSON text: the card to test with. Without it, a saved card for this text is used.
     answer_card = serializers.JSONField(required=False, binary=True)

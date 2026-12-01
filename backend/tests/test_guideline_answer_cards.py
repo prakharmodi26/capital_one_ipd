@@ -212,6 +212,22 @@ def run_test(client, markdown=MARKDOWN, card=None):
     return client.post(TESTS, body)
 
 
+def test_a_rules_only_version_can_be_tested_like_it_is_analyzed(admin, qwen):
+    qwen.levels = {RULE_IDS[0]: "misses"}
+    assert save(admin, markdown="", card=SAMPLE_CARD).status_code == 201
+    response = run_test(admin, markdown="")
+    assert response.status_code == 200
+    analysis = response.json()["data"]["analysis"]
+    assert analysis["provenance"]["guideline"] == "Version 1"
+    assert [(a["id"], a["level"]) for a in analysis["result"]["answers"]] == [
+        (RULE_IDS[0], "misses"),
+        (RULE_IDS[1], "meets"),
+        (RULE_IDS[2], "meets"),
+    ]
+    unsaved = run_test(admin, markdown="   ", card=SAMPLE_CARD)
+    assert unsaved.status_code == 200
+
+
 def test_scoring_entry_points_refuse_an_older_card(admin, older_card, qwen):
     user = GuidelineVersion._meta.get_field("created_by").related_model.objects.get(
         email="admin@example.com"

@@ -74,6 +74,15 @@ it("tests the unsaved candidate, chats with pinned context, and discards everyth
   expect(screen.getByRole("button", { name: "Run test analysis" })).toBeDisabled();
 });
 
+it("tests rules that come without guideline text, as an analysis of them would", async () => {
+  const user = userEvent.setup();
+  render(<GuidelineTestArea markdown="" card={CARD} onClose={() => {}} />);
+  await run(user);
+  expect(runGuidelineTest.mock.calls[0][0]).toBe("");
+  expect(runGuidelineTest.mock.calls[0][1]).toBe(CARD);
+  expect(screen.getByText("A naturally lit scene.")).toBeInTheDocument();
+});
+
 it("aborts an in-flight request on close and ignores late results on reopening", async () => {
   let finish;
   runGuidelineTest.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
