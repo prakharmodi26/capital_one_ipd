@@ -1,7 +1,7 @@
 import pytest
 
-from brandcheck import AnswerCutOff, AnswerFailed, ModelUnavailable, check_photo
-from brandcheck.check import is_retryable
+from alignlyphotos import AnswerCutOff, AnswerFailed, ModelUnavailable, check_photo
+from alignlyphotos.check import is_retryable
 from conftest import FlakyModel
 
 
@@ -63,7 +63,7 @@ def test_what_gets_retried(exc, retry):
 
 def test_waits_longer_each_retry(card, photo_bytes, monkeypatch):
     waits = []
-    monkeypatch.setattr("brandcheck.check._sleep", waits.append)
+    monkeypatch.setattr("alignlyphotos.check._sleep", waits.append)
     model = FlakyModel([ModelUnavailable("timeout")] * 3)
     check_photo(photo_bytes, card, model, retries=3, max_calls=1)
     assert waits == [2, 5, 10]

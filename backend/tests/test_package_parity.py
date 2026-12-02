@@ -1,4 +1,4 @@
-"""The app and the brandcheck package judge a photo the same way.
+"""The app and the alignlyphotos package judge a photo the same way.
 
 The same card and photo go through the app's path (`shared.image_prep` and
 `modules.analysis.card_analysis`, with the app's settings) and through the package's public
@@ -13,8 +13,8 @@ import json
 import threading
 
 import pytest
-from brandcheck import Card, Rule, check_photo, scorer
-from brandcheck.model import ModelReply
+from alignlyphotos import Card, Rule, check_photo, scorer
+from alignlyphotos.model import ModelReply
 from PIL import Image
 
 from modules.analysis import card_analysis

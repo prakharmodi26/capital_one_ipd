@@ -1,4 +1,4 @@
-"""The model boundary. Everything else in brandcheck talks to a `VisionModel`, never to an SDK.
+"""The model boundary. Everything else in alignlyphotos talks to a `VisionModel`, never to an SDK.
 
 To use a different model, write a class with the same `complete` method and pass it in.
 `OpenAICompatibleModel` works with any OpenAI-compatible server (vLLM serving Qwen, OpenAI, ...).
@@ -36,7 +36,7 @@ class ModelReply:
     requested_model: str
     returned_model: str
     # With logprobs=True: one {"token", "logprob", "top": [{"token", "logprob"}]} per
-    # output token. Kept raw for analysis; brandcheck does not use them.
+    # output token. Kept raw for analysis; alignlyphotos does not use them.
     logprob_tokens: list[dict] | None = field(default=None, compare=False)
     finish_reason: str | None = field(default="stop", compare=False)
     request_id: str = field(default="", compare=False)
@@ -45,14 +45,14 @@ class ModelReply:
 
 
 class VisionModel(Protocol):
-    """Any model brandcheck can use. One guided-JSON chat call that returns a ModelReply."""
+    """Any model alignlyphotos can use. One guided-JSON chat call that returns a ModelReply."""
 
     def complete(
         self,
         messages: list[dict],
         schema: dict,
         *,
-        name: str = "brandcheck",
+        name: str = "alignlyphotos",
         max_tokens: int = 2048,
         timeout: float | None = None,
         logprobs: bool = False,
@@ -84,7 +84,7 @@ class OpenAICompatibleModel:
         messages: list[dict],
         schema: dict,
         *,
-        name: str = "brandcheck",
+        name: str = "alignlyphotos",
         max_tokens: int = 2048,
         timeout: float | None = None,
         logprobs: bool = False,

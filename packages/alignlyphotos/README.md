@@ -1,8 +1,8 @@
-# brandcheck
+# alignlyPhotos
 
 Check brand photos against your brand's photo rules with a vision model.
 
-You write the rules in Python. For each photo, brandcheck asks the model about every rule and
+You write the rules in Python. For each photo, alignlyPhotos asks the model about every rule and
 gives you, per rule, a level (**meets**, **mixed** or **misses**, or **cannot_assess** /
 **not_applicable**) and a short justification saying what in the photo led to it. It is the
 same scorer the Alignly app uses, so a card gives the same calls and answers in both.
@@ -12,15 +12,15 @@ Every answer is a suggestion for a person to review, not an approval.
 ## Install
 
 ```
-pip install brandcheck
+pip install alignlyPhotos
 ```
 
-Needs Python 3.10 or newer. Extras: `brandcheck[anthropic]` to run on Claude,
-`brandcheck[mcp]` to use it from a chatbot.
+Needs Python 3.10 or newer. Extras: `alignlyPhotos[anthropic]` to run on Claude,
+`alignlyPhotos[mcp]` to use it from a chatbot.
 
 ## Set up the model
 
-brandcheck works with any OpenAI-compatible vision model (for example Qwen3-VL served by vLLM,
+alignlyPhotos works with any OpenAI-compatible vision model (for example Qwen3-VL served by vLLM,
 Ollama, or OpenAI itself). Set three environment variables, with no quotes inside the values:
 
 ```
@@ -31,7 +31,7 @@ export VISION_MODEL_NAME=your-model-name
 
 On Windows PowerShell use `$env:VISION_MODEL_BASE_URL="https://your-server/v1"` and so on.
 
-To use Claude instead: `pip install brandcheck[anthropic]`, then set
+To use Claude instead: `pip install alignlyPhotos[anthropic]`, then set
 `VISION_MODEL_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` and `VISION_MODEL_NAME` (a Claude model
 name).
 
@@ -48,7 +48,7 @@ A card is a name and all of a brand's rules. Each rule has:
 
 ```python
 # card.py
-from brandcheck import Card, Rule
+from alignlyphotos import Card, Rule
 
 card = Card(
     name="Capital One photography",
@@ -81,7 +81,7 @@ the same name are refused when the card is made.
 ## 2. Check photos
 
 ```python
-from brandcheck import OpenAICompatibleModel, check_photo
+from alignlyphotos import OpenAICompatibleModel, check_photo
 from card import card
 
 model = OpenAICompatibleModel.from_env()
@@ -114,13 +114,13 @@ A result has:
 
 Other options: `user_context="live event"` (background for the model), `retries=2` (extra tries
 when a call times out, the server is busy or a reply is broken), `max_calls=8` (calls at once),
-`cache_dir=".brandcheck-cache"` (a photo checked with the same card, settings, prompt version
+`cache_dir=".alignlyphotos-cache"` (a photo checked with the same card, settings, prompt version
 and model is read back instead of sent again). `photo` can be a path or the file's bytes.
 
 Many photos:
 
 ```python
-from brandcheck import check_many, write_csv, write_html
+from alignlyphotos import check_many, write_csv, write_html
 
 rows = check_many(["a.jpg", "b.jpg"], card, model, workers=4, max_calls=16)
 write_csv(rows, "results.csv", card)  # one row per photo, a level column per rule
@@ -135,10 +135,10 @@ them. A photo that fails gets an error in its row and the rest carry on.
 The card comes from a Python file that defines `card`:
 
 ```
-brandcheck check photo.jpg --card card.py
-brandcheck check photos/ --card card.py --csv results.csv --html report.html
-brandcheck check photos/ --card card.py --calls one
-brandcheck check photos/ --card card.py --calls "Rule A|Rule B;Rule C"
+alignlyphotos check photo.jpg --card card.py
+alignlyphotos check photos/ --card card.py --csv results.csv --html report.html
+alignlyphotos check photos/ --card card.py --calls one
+alignlyphotos check photos/ --card card.py --calls "Rule A|Rule B;Rule C"
 ```
 
 Options: `--context`, `--workers 4`, `--max-calls 16`, `--retries 2`, `--cache DIR`, `--json`,
@@ -159,19 +159,19 @@ shoot1/b.jpg,misses,
 ```
 
 ```
-brandcheck evaluate labels.csv --card card.py
+alignlyphotos evaluate labels.csv --card card.py
 ```
 
-The report shows how often brandcheck gave the label's level, a label-against-brandcheck
+The report shows how often alignlyPhotos gave the label's level, a label-against-alignlyPhotos
 table, per rule agreement with the misses caught and the misses given wrongly, and the
-disagreements with brandcheck's justification. In Python: `read_labels` and `evaluate`.
+disagreements with alignlyPhotos's justification. In Python: `read_labels` and `evaluate`.
 
 ## Using a different model
 
 Anything with a matching `complete` method works. Pass it in place of `OpenAICompatibleModel`:
 
 ```python
-from brandcheck import ModelReply
+from alignlyphotos import ModelReply
 
 
 class MyModel:
@@ -198,11 +198,11 @@ class MyModel:
 
 The model has to accept an image with text and return JSON in the requested shape. Return
 `finish_reason="length"` when the reply was cut off. `usage` is optional. The prompts were
-tuned on Qwen3-VL, so check a new model with `brandcheck evaluate` first.
+tuned on Qwen3-VL, so check a new model with `alignlyphotos evaluate` first.
 
 ## Building on top
 
-`brandcheck.scorer` holds the parts the Alignly app and `check_photo` both use, as plain
+`alignlyphotos.scorer` holds the parts the Alignly app and `check_photo` both use, as plain
 functions on the card's dictionary form (`card.to_dict()`):
 
 - `requests_for(card_dict, image_data_url, groups=..., ...)`: every model call of one photo as
@@ -215,24 +215,24 @@ functions on the card's dictionary form (`card.to_dict()`):
 - `kinds_of`, `rule_block`, `rules_schema`, `SYSTEM`, `INSTRUCTION`, `KINDS_PROMPT`,
   `PROMPT_VERSION`.
 
-`brandcheck.images.prepare(data).data_url()` makes the photo copy the model sees (upright,
+`alignlyphotos.images.prepare(data).data_url()` makes the photo copy the model sees (upright,
 sRGB, at most 1024 px, JPEG without metadata).
 
 ## Use it from a chatbot (MCP)
 
 ```
-pip install brandcheck[mcp]
+pip install alignlyPhotos[mcp]
 ```
 
-Put your card files in `~/.brandcheck/cards` (change with `BRANDCHECK_HOME`), for example
-`~/.brandcheck/cards/capital-one.py`. Then add brandcheck to Claude Desktop's config
+Put your card files in `~/.alignlyphotos/cards` (change with `ALIGNLYPHOTOS_HOME`), for example
+`~/.alignlyphotos/cards/capital-one.py`. Then add alignlyPhotos to Claude Desktop's config
 (`claude_desktop_config.json`):
 
 ```json
 {
   "mcpServers": {
-    "brandcheck": {
-      "command": "brandcheck-mcp",
+    "alignlyphotos": {
+      "command": "alignlyphotos-mcp",
       "env": {
         "VISION_MODEL_BASE_URL": "https://your-server/v1",
         "VISION_MODEL_API_KEY": "your-key",
@@ -243,14 +243,17 @@ Put your card files in `~/.brandcheck/cards` (change with `BRANDCHECK_HOME`), fo
 }
 ```
 
-If Claude Desktop can't find `brandcheck-mcp`, use its full path instead (run
-`which brandcheck-mcp` on Mac/Linux or `where brandcheck-mcp` on Windows to get it).
+If Claude Desktop can't find `alignlyphotos-mcp`, use its full path instead (run
+`which alignlyphotos-mcp` on Mac/Linux or `where alignlyphotos-mcp` on Windows to get it).
 
 Then ask things like "check the photos in ~/shoot1 against capital-one". The chatbot can list
 cards and check photos and folders. It picks cards by name from the cards folder only and cannot
 make or change them.
 
 ## Moving from 0.2 to 0.3
+
+The package was called `brandcheck` up to 0.2. Uninstall it and install `alignlyPhotos`, then
+change `import brandcheck` to `import alignlyphotos`.
 
 0.3 breaks 0.2 code and cards. It removes `make_card` (AI guideline-to-card), JSON and
 Markdown cards, 0-100 scores, weights, must-pass, the brand score, confidence, mood words, the
@@ -263,10 +266,10 @@ photo summary, `show-card`, `edit-card` and `--min-score`.
 - `check_photo(photo, card, model)` returns a `PhotoResult`: read `result.rules` (each with
   `level` and `justification`) instead of `result["brand_score"]` and `result["answers"]`.
   Drop `summary=` and `logprobs=`.
-- Command line: `brandcheck score photos/ --card card.json` is now
-  `brandcheck check photos/ --card card.py`. Labels for `evaluate` hold a level per rule name
+- Command line: `alignlyphotos score photos/ --card card.json` is now
+  `alignlyphotos check photos/ --card card.py`. Labels for `evaluate` hold a level per rule name
   instead of scores and `on_brand`.
-- MCP cards are Python files in `~/.brandcheck/cards`; the chatbot no longer makes or edits
+- MCP cards are Python files in `~/.alignlyphotos/cards`; the chatbot no longer makes or edits
   them.
 
 ## Run the tests

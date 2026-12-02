@@ -14,21 +14,21 @@ import json
 import sys
 from pathlib import Path
 
-from brandcheck import __version__, scorer
-from brandcheck.adapters import PROVIDERS, model_from_env
-from brandcheck.batch import (
+from alignlyphotos import __version__, scorer
+from alignlyphotos.adapters import PROVIDERS, model_from_env
+from alignlyphotos.batch import (
     DEFAULT_MAX_CALLS,
     DEFAULT_WORKERS,
     check_many,
     find_photos,
     write_csv,
 )
-from brandcheck.card import InvalidCard, load_card
-from brandcheck.check import DEFAULT_RETRIES
-from brandcheck.evaluate import evaluate, format_report, read_labels
-from brandcheck.images import ImageRejected
-from brandcheck.model import ModelBudgetExceeded, ModelUnavailable
-from brandcheck.report import LABELS, write_html
+from alignlyphotos.card import InvalidCard, load_card
+from alignlyphotos.check import DEFAULT_RETRIES
+from alignlyphotos.evaluate import evaluate, format_report, read_labels
+from alignlyphotos.images import ImageRejected
+from alignlyphotos.model import ModelBudgetExceeded, ModelUnavailable
+from alignlyphotos.report import LABELS, write_html
 
 
 def _calls(value: str):
@@ -196,9 +196,9 @@ def _add_run_options(p) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="brandcheck", description="Check brand photos against a card of rules."
+        prog="alignlyphotos", description="Check brand photos against a card of rules."
     )
-    parser.add_argument("--version", action="version", version=f"brandcheck {__version__}")
+    parser.add_argument("--version", action="version", version=f"alignlyphotos {__version__}")
     parser.add_argument(
         "--provider",
         choices=PROVIDERS,

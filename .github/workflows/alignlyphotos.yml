@@ -1,14 +1,14 @@
-name: brandcheck package
+name: alignlyphotos package
 
 on:
   push:
     paths:
-      - "packages/brandcheck/**"
-      - ".github/workflows/brandcheck.yml"
+      - "packages/alignlyphotos/**"
+      - ".github/workflows/alignlyphotos.yml"
   pull_request:
     paths:
-      - "packages/brandcheck/**"
-      - ".github/workflows/brandcheck.yml"
+      - "packages/alignlyphotos/**"
+      - ".github/workflows/alignlyphotos.yml"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: packages/brandcheck
+    working-directory: packages/alignlyphotos
     shell: bash
 
 jobs:
@@ -65,5 +65,5 @@ jobs:
         run: |
           uv venv /tmp/clean --python 3.12
           VIRTUAL_ENV=/tmp/clean uv pip install dist/*.whl pytest
-          /tmp/clean/bin/brandcheck --version
+          /tmp/clean/bin/alignlyphotos --version
           /tmp/clean/bin/python -m pytest -q -p no:cacheprovider tests

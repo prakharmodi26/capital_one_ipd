@@ -8,8 +8,8 @@ import time
 import pytest
 from PIL import Image
 
-from brandcheck import InvalidCard, PhotoResult, check_photo, scorer
-from brandcheck.images import ImageRejected
+from alignlyphotos import InvalidCard, PhotoResult, check_photo, scorer
+from alignlyphotos.images import ImageRejected
 from conftest import KIND, FakeModel
 
 
@@ -72,7 +72,7 @@ def test_a_kind_the_photo_is_not_makes_the_rule_not_applicable(card, photo_bytes
 
 
 def test_no_kind_check_when_every_rule_applies_to_every_photo(card, photo_bytes):
-    from brandcheck import Card
+    from alignlyphotos import Card
 
     every = Card(name="Brand", rules=[card.rules[0], card.rules[2]])
     model = FakeModel()
@@ -250,5 +250,5 @@ def test_parallel_photos_share_a_cache_safely(card, photo_bytes, tmp_path):
 
 
 def test_package_does_not_need_django():
-    code = "import sys, brandcheck, brandcheck.cli; assert 'django' not in sys.modules"
+    code = "import sys, alignlyphotos, alignlyphotos.cli; assert 'django' not in sys.modules"
     subprocess.run([sys.executable, "-c", code], check=True)

@@ -1,7 +1,7 @@
 # The Django API, the Celery workers and the scheduling process all run from this one image;
 # infra/docker/compose.yaml picks the command. Build context: this directory, plus the
-# brandcheck package (the shared rule scorer) as the named context `brandcheck`:
-#   docker build --build-context brandcheck=packages/brandcheck backend
+# alignlyphotos package (the shared rule scorer) as the named context `alignlyphotos`:
+#   docker build --build-context alignlyphotos=packages/alignlyphotos backend
 
 FROM python:3.12-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
@@ -11,9 +11,9 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv
 WORKDIR /app
 # Dependencies first, so editing the code does not reinstall them. pyproject.toml finds the
-# brandcheck package at ../packages/brandcheck; it is installed into the venv like any other.
-COPY --from=brandcheck pyproject.toml README.md /packages/brandcheck/
-COPY --from=brandcheck src /packages/brandcheck/src
+# alignlyphotos package at ../packages/alignlyphotos; it is installed into the venv like any other.
+COPY --from=alignlyphotos pyproject.toml README.md /packages/alignlyphotos/
+COPY --from=alignlyphotos src /packages/alignlyphotos/src
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev --no-install-project
 

@@ -5,13 +5,13 @@ import pytest
 
 pytest.importorskip("mcp")
 
-from brandcheck import mcp_server  # noqa: E402  only when mcp is installed
+from alignlyphotos import mcp_server  # noqa: E402  only when mcp is installed
 from conftest import CARD_FILE, ScoreByPhotoModel  # noqa: E402
 
 
 @pytest.fixture
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("BRANDCHECK_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ALIGNLYPHOTOS_HOME", str(tmp_path / "home"))
     monkeypatch.setattr(mcp_server, "_get_model", ScoreByPhotoModel)
     return tmp_path / "home"
 
@@ -54,7 +54,7 @@ def test_server_registers_every_tool():
 def test_tools_give_clear_errors(monkeypatch, tmp_path, photo_folder):
     for var in ("VISION_MODEL_BASE_URL", "VISION_MODEL_API_KEY", "VISION_MODEL_NAME"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("BRANDCHECK_HOME", str(tmp_path))
+    monkeypatch.setenv("ALIGNLYPHOTOS_HOME", str(tmp_path))
     (tmp_path / "cards").mkdir()
     (tmp_path / "cards" / "brand.py").write_text(CARD_FILE)
     server = mcp_server.build_server()

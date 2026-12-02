@@ -5,12 +5,12 @@ same pixels everywhere: EXIF orientation applied, any ICC profile converted to s
 transparency composited on white, the longest side capped, and a JPEG without metadata.
 A display thumbnail is cut from the same prepared raster.
 
-The code is the brandcheck package's (`brandcheck.images`), so the app and the package send the
-model the same pixels; this module only fills in the app's settings.
+The code is the alignlyphotos package's (`alignlyphotos.images`), so the app and the package
+send the model the same pixels; this module only fills in the app's settings.
 """
 
-from brandcheck import images
-from brandcheck.images import (  # noqa: F401 - re-exported
+from alignlyphotos import images
+from alignlyphotos.images import (  # noqa: F401 - re-exported
     PREP_VERSION,
     THUMBNAIL_SIDE,
     ImageRejected,

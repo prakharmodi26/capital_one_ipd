@@ -5,8 +5,8 @@ description = "Django API and Celery workers for the brand photo analysis app"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "argon2-cffi>=25.1.0",
-    # The rule scorer and image preparation, shared with the package (packages/brandcheck).
-    "brandcheck",
+    # The rule scorer and image preparation, shared with the package (packages/alignlyphotos).
+    "alignlyphotos",
     "boto3>=1.35",
     "celery[redis]>=5.5",
     "django>=5.2,<5.3",
@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-brandcheck = { path = "../packages/brandcheck" }
+alignlyphotos = { path = "../packages/alignlyphotos" }
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"

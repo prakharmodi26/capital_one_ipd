@@ -1,7 +1,7 @@
 """Judge one photo against the rules of a saved answer card, with the app's settings and model.
 
-The scorer itself (prompts, requests, reply checks, answers) is `brandcheck.scorer`, the
-brandcheck package's plain-Python scorer, so the app and the package behave the same. This
+The scorer itself (prompts, requests, reply checks, answers) is `alignlyphotos.scorer`, the
+alignlyphotos package's plain-Python scorer, so the app and the package behave the same. This
 module feeds it the app's settings and sends its requests through the app's vision adapter.
 
 It also builds the photo summary call: an app-only, display-only description of the photo
@@ -12,8 +12,8 @@ reaches `answers_from`, so it cannot change a rule's level.
 import random
 import time
 
-from brandcheck import scorer as rule_scorer
-from brandcheck.scorer import (  # noqa: F401 - re-exported for the pipeline and tests
+from alignlyphotos import scorer as rule_scorer
+from alignlyphotos.scorer import (  # noqa: F401 - re-exported for the pipeline and tests
     INSTRUCTION,
     KINDS,
     PROMPT_VERSION,
@@ -31,7 +31,7 @@ from shared.model_cap import POLL_PAUSE_SECONDS
 from shared.vision import ModelBusy, ModelReply, VisionAdapter
 
 # Bump when any summary prompt below, or the summary call's token budget, changes. Kept apart from
-# the rule scorer's PROMPT_VERSION, which belongs to the brandcheck package.
+# the rule scorer's PROMPT_VERSION, which belongs to the alignlyphotos package.
 SUMMARY_PROMPT_VERSION = "card-answer-4"
 SUMMARY = "summary"  # the summary call's key among a photo's calls
 

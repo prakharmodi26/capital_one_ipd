@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from brandcheck import check_many, evaluate, find_photos, read_labels
-from brandcheck.cli import main
-from brandcheck.evaluate import format_report
+from alignlyphotos import check_many, evaluate, find_photos, read_labels
+from alignlyphotos.cli import main
+from alignlyphotos.evaluate import format_report
 from conftest import FakeModel, ScoreByPhotoModel
 
 LIGHT, ILLUSTRATION = "Bright, natural light", "No illustration on the photo"
@@ -66,7 +66,7 @@ def test_evaluate_compares_levels(card, photo_folder):
     ]
     text = format_report(report)
     assert "Same level as the label: 60%" in text
-    assert "a_good.jpg  No illustration on the photo: label misses, brandcheck meets" in text
+    assert "a_good.jpg  No illustration on the photo: label misses, alignlyphotos meets" in text
 
 
 def test_nothing_to_compare(card, photo_folder):

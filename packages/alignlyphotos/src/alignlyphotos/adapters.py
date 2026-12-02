@@ -1,6 +1,6 @@
 """Ready-made models besides OpenAICompatibleModel, and picking one from the environment.
 
-AnthropicModel runs brandcheck on Claude. Install it with `pip install brandcheck[anthropic]`.
+AnthropicModel runs alignlyphotos on Claude. Install it with `pip install alignlyPhotos[anthropic]`.
 Claude does not return token log-probabilities.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 
-from brandcheck.model import (
+from alignlyphotos.model import (
     ModelBudgetExceeded,
     ModelReply,
     ModelUnavailable,
@@ -21,7 +21,7 @@ PROVIDERS = ("openai", "anthropic")
 
 class AnthropicModel:
     """Claude through the Anthropic API. The JSON shape is enforced by asking Claude to call
-    one tool whose input schema is the schema brandcheck wants."""
+    one tool whose input schema is the schema alignlyphotos wants."""
 
     def __init__(self, *, api_key: str, model: str, timeout: float = 120.0, client=None):
         self.api_key = api_key
@@ -43,7 +43,7 @@ class AnthropicModel:
         messages: list[dict],
         schema: dict,
         *,
-        name: str = "brandcheck",
+        name: str = "alignlyphotos",
         max_tokens: int = 2048,
         timeout: float | None = None,
         logprobs: bool = False,

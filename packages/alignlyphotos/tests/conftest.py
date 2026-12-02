@@ -8,12 +8,12 @@ import threading
 import pytest
 from PIL import Image
 
-from brandcheck import Card, Rule
-from brandcheck.model import ModelReply
+from alignlyphotos import Card, Rule
+from alignlyphotos.model import ModelReply
 
 KIND = "lifestyle photos of people"
 CARD_FILE = """
-from brandcheck import Card, Rule
+from alignlyphotos import Card, Rule
 
 card = Card(
     name="Test brand",
@@ -181,7 +181,7 @@ def photo_bytes():
 @pytest.fixture(autouse=True)
 def no_waiting(monkeypatch):
     """Retries wait a few seconds in real use. Not in tests."""
-    monkeypatch.setattr("brandcheck.check._sleep", lambda seconds: None)
+    monkeypatch.setattr("alignlyphotos.check._sleep", lambda seconds: None)
 
 
 @pytest.fixture

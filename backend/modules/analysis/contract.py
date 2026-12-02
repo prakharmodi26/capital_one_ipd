@@ -7,7 +7,7 @@ schema.
 
 from typing import NamedTuple
 
-from brandcheck.scorer import MAX_CONTEXT_CHARS  # noqa: F401 - one limit for API and prompts
+from alignlyphotos.scorer import MAX_CONTEXT_CHARS  # noqa: F401 - one limit for API and prompts
 
 RESULT_VERSION = "result-2"
 # Results saved before rule levels: shown as stored, in their older format.

@@ -10,7 +10,7 @@ import html
 from datetime import datetime
 from pathlib import Path
 
-from brandcheck import images
+from alignlyphotos import images
 
 STYLE = """
 body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:2rem auto;max-width:1100px;

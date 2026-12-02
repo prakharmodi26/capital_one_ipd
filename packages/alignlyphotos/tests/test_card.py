@@ -1,6 +1,6 @@
 import pytest
 
-from brandcheck import Card, InvalidCard, Rule, load_card, scorer
+from alignlyphotos import Card, InvalidCard, Rule, load_card, scorer
 from conftest import make_card
 
 LINES = {"meets": ["Bright."], "misses": ["Dark."]}

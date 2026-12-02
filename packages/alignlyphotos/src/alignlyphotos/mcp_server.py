@@ -1,8 +1,8 @@
-"""brandcheck as tools for a chatbot (Claude Desktop or any MCP client).
+"""alignlyPhotos as tools for a chatbot (Claude Desktop or any MCP client).
 
-Install with `pip install brandcheck[mcp]` and run `brandcheck-mcp`. The model settings come
+Install with `pip install alignlyPhotos[mcp]` and run `alignlyphotos-mcp`. The model settings come
 from the same VISION_MODEL_* variables. Cards are Python files that define `card = Card(...)`,
-kept in BRANDCHECK_HOME/cards (default ~/.brandcheck/cards) and picked by name. The chatbot
+kept in ALIGNLYPHOTOS_HOME/cards (default ~/.alignlyphotos/cards) and picked by name. The chatbot
 cannot load a card from anywhere else, because loading a card runs its file.
 """
 
@@ -14,13 +14,13 @@ import os
 import re
 from pathlib import Path
 
-from brandcheck.adapters import model_from_env
-from brandcheck.batch import check_many, find_photos
-from brandcheck.card import Card
-from brandcheck.card import load_card as _load
-from brandcheck.check import check_photo as _check
+from alignlyphotos.adapters import model_from_env
+from alignlyphotos.batch import check_many, find_photos
+from alignlyphotos.card import Card
+from alignlyphotos.card import load_card as _load
+from alignlyphotos.check import check_photo as _check
 
-INSTRUCTIONS = """brandcheck checks brand photos against a card of photo rules.
+INSTRUCTIONS = """alignlyphotos checks brand photos against a card of photo rules.
 Each rule's answer is meets, mixed or misses (or cannot_assess, or not_applicable when the
 photo is not the kind of picture the rule is about), with a justification.
 1. Call list_cards to see the brands set up on this computer. Cards are written in Python by
@@ -34,7 +34,7 @@ _get_model = model_from_env  # replaced in tests
 
 
 def cards_dir() -> Path:
-    return Path(os.environ.get("BRANDCHECK_HOME", Path.home() / ".brandcheck")) / "cards"
+    return Path(os.environ.get("ALIGNLYPHOTOS_HOME", Path.home() / ".alignlyphotos")) / "cards"
 
 
 def _read(name: str) -> Card:
@@ -108,7 +108,7 @@ TOOLS = [list_cards, check_photo, check_folder]
 
 def _friendly(tool, tool_error):
     """Turn errors into a short message the chatbot can pass on, instead of a stack trace."""
-    from brandcheck.cli import explain_error
+    from alignlyphotos.cli import explain_error
 
     @functools.wraps(tool)
     def wrapper(*args, **kwargs):
@@ -128,7 +128,7 @@ def build_server():
     except ImportError:  # mcp 1.x
         from mcp.server.fastmcp import FastMCP as Server
         from mcp.server.fastmcp.exceptions import ToolError
-    server = Server("brandcheck", instructions=INSTRUCTIONS)
+    server = Server("alignlyphotos", instructions=INSTRUCTIONS)
     for tool in TOOLS:
         server.tool()(_friendly(tool, ToolError))
     return server
@@ -139,7 +139,7 @@ def main() -> None:
         server = build_server()
     except ImportError:
         raise SystemExit(
-            "brandcheck-mcp needs the mcp extra: pip install 'brandcheck[mcp]'"
+            "alignlyphotos-mcp needs the mcp extra: pip install 'alignlyPhotos[mcp]'"
         ) from None
     server.run()
 

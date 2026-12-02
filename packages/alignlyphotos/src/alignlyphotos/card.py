@@ -24,7 +24,7 @@ import runpy
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from brandcheck import scorer
+from alignlyphotos import scorer
 
 
 class InvalidCard(ValueError):

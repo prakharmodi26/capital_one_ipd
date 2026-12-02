@@ -145,6 +145,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the backend image
-        run: docker build --build-context brandcheck=packages/brandcheck backend
+        run: docker build --build-context alignlyphotos=packages/alignlyphotos backend
       - name: Build the web image
         run: docker build frontend

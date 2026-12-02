@@ -1,6 +1,6 @@
 import pytest
 
-from brandcheck import ModelUnavailable, OpenAICompatibleModel
+from alignlyphotos import ModelUnavailable, OpenAICompatibleModel
 
 
 def test_from_env_reads_the_backend_variables(monkeypatch):

@@ -1,4 +1,4 @@
-"""Compare brandcheck's levels with what people said about the same photos.
+"""Compare alignlyphotos's levels with what people said about the same photos.
 
 Labels come from a CSV with a `photo` column (path relative to the CSV) and one column per
 rule, named exactly as the rule, holding meets, mixed, misses, cannot_assess or
@@ -11,8 +11,8 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from brandcheck import scorer
-from brandcheck.card import Card
+from alignlyphotos import scorer
+from alignlyphotos.card import Card
 
 ALIASES = {"na": "not_applicable", "n/a": "not_applicable", "cant_assess": "cannot_assess"}
 
@@ -136,7 +136,7 @@ def format_report(report: dict, limit: int = 15) -> str:
 
     levels = [level for level in scorer.ANSWERS if level in report["confusion"]]
     seen = scorer.ANSWERS
-    lines += ["", "Label (rows) against brandcheck (columns):"]
+    lines += ["", "Label (rows) against alignlyphotos (columns):"]
     lines.append("  " + " " * 15 + "".join(f"{level[:13]:>15}" for level in seen))
     for level in levels:
         row = report["confusion"][level]
@@ -160,10 +160,10 @@ def format_report(report: dict, limit: int = 15) -> str:
         for d in report["disagreements"][:limit]:
             lines.append(
                 f"  {Path(d['photo']).name}  {d['rule']}: label {d['label']}, "
-                f"brandcheck {d['model']}"
+                f"alignlyphotos {d['model']}"
             )
             if d["justification"]:
-                lines.append(f"      brandcheck said: {d['justification']}")
+                lines.append(f"      alignlyphotos said: {d['justification']}")
         if len(report["disagreements"]) > limit:
             lines.append(f"  ... and {len(report['disagreements']) - limit} more (use --json)")
     return "\n".join(lines)

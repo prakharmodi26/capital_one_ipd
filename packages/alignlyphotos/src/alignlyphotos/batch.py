@@ -8,9 +8,9 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from brandcheck.card import Card, InvalidCard
-from brandcheck.check import DEFAULT_RETRIES, call_groups, check_photo, model_label
-from brandcheck.model import ModelUnavailable, VisionModel
+from alignlyphotos.card import Card, InvalidCard
+from alignlyphotos.check import DEFAULT_RETRIES, call_groups, check_photo, model_label
+from alignlyphotos.model import ModelUnavailable, VisionModel
 
 PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png"}
 DEFAULT_WORKERS = 4

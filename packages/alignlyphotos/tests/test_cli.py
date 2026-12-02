@@ -1,8 +1,8 @@
 import csv
 import json
 
-from brandcheck import ModelUnavailable
-from brandcheck.cli import main
+from alignlyphotos import ModelUnavailable
+from alignlyphotos.cli import main
 from conftest import FakeModel, FlakyModel, ScoreByPhotoModel
 
 

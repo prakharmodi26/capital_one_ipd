@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from brandcheck import ModelUnavailable, check_many, find_photos, write_csv, write_html
+from alignlyphotos import ModelUnavailable, check_many, find_photos, write_csv, write_html
 from conftest import FakeModel, FlakyModel, ScoreByPhotoModel
 
 

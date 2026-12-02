@@ -1,6 +1,6 @@
-"""brandcheck: check brand photos against rules written in code, with any vision model.
+"""alignlyPhotos: check brand photos against rules written in code, with any vision model.
 
-from brandcheck import Card, Rule, OpenAICompatibleModel, check_photo
+from alignlyphotos import Card, Rule, OpenAICompatibleModel, check_photo
 
 card = Card(name="My brand", rules=[Rule(name="Bright, natural light", meets=[...], misses=[...])])
 model = OpenAICompatibleModel.from_env()
@@ -9,24 +9,24 @@ for r in result.rules:
     print(r.name, r.level, r.justification)
 
 The building blocks (request builders, the picture-kind check, the reply reader) are in
-`brandcheck.scorer`, the same module the Alignly app scores with.
+`alignlyphotos.scorer`, the same module the Alignly app scores with.
 """
 
-from brandcheck import scorer
-from brandcheck.adapters import AnthropicModel, model_from_env
-from brandcheck.batch import check_many, find_photos, write_csv
-from brandcheck.card import Card, InvalidCard, Rule, load_card
-from brandcheck.check import CallInfo, PhotoResult, RuleResult, check_photo
-from brandcheck.evaluate import evaluate, read_labels
-from brandcheck.model import (
+from alignlyphotos import scorer
+from alignlyphotos.adapters import AnthropicModel, model_from_env
+from alignlyphotos.batch import check_many, find_photos, write_csv
+from alignlyphotos.card import Card, InvalidCard, Rule, load_card
+from alignlyphotos.check import CallInfo, PhotoResult, RuleResult, check_photo
+from alignlyphotos.evaluate import evaluate, read_labels
+from alignlyphotos.model import (
     ModelBudgetExceeded,
     ModelReply,
     ModelUnavailable,
     OpenAICompatibleModel,
     VisionModel,
 )
-from brandcheck.report import write_html
-from brandcheck.scorer import AnswerCutOff, AnswerFailed
+from alignlyphotos.report import write_html
+from alignlyphotos.scorer import AnswerCutOff, AnswerFailed
 
 __version__ = "0.3.0"
 

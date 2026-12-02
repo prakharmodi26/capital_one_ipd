@@ -15,9 +15,9 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from brandcheck import images, scorer
-from brandcheck.card import Card, InvalidCard
-from brandcheck.model import ModelReply, ModelUnavailable, VisionModel
+from alignlyphotos import images, scorer
+from alignlyphotos.card import Card, InvalidCard
+from alignlyphotos.model import ModelReply, ModelUnavailable, VisionModel
 
 DEFAULT_RETRIES = 2
 DEFAULT_MAX_OUTPUT_TOKENS = 8192

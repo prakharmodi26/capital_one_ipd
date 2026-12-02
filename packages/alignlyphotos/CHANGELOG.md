@@ -1,17 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
-Changed (prompt version `card-answer-4`; results cached under older versions are not reused):
-- The photo summary prompt defines each sentiment label. Before, every photo came back
-  `positive`, reading a pleasant or tidy scene as a positive emotion.
-- `mood_words` now include at least two feeling words and at least one character word (the
-  scene's style or register), and avoid generic calm or pleasant words. Before, the model used
-  "calm" on 20 of 30 team-labelled photos and read photos as calmer and more pleasant than the
-  team did. The prompt lists no example words, because listed words got reused on photos they
-  did not fit. (`card-answer-3`, the sentiment change alone, was never released.)
+Renamed from `brandcheck` to `alignlyPhotos`. Install with `pip install alignlyPhotos`, import
+`alignlyphotos`, run `alignlyphotos` and `alignlyphotos-mcp`. Versions up to 0.2.0 were
+published as `brandcheck`.
 
-## 0.2.0
+Changed, and not compatible with 0.2 (see "Moving from 0.2 to 0.3" in the README):
+- Cards are written in Python (`Card` and `Rule`). Each rule says what a photo that `meets` it
+  shows and what signs mean it `misses`.
+- Each rule is asked in its own model call, and a photo's calls run at once. `calls="one"` or a
+  list of groups packs rules into fewer calls.
+- Each rule comes back as a level (`meets`, `mixed`, `misses`, `cannot_assess` or
+  `not_applicable`) with a justification, in place of a 0-100 score.
+- Rules that only apply to some kinds of photo are skipped, using one extra call that asks what
+  kind of photo it is.
+- `alignlyphotos check` replaces `score`. `evaluate` compares levels per rule with people's labels.
+- Removed: `make_card`, JSON and Markdown cards, weights, must-pass, the brand score,
+  `show-card`, `edit-card` and `--min-score`.
+- The scorer lives in `alignlyphotos.scorer` and is the same code the Alignly app runs.
+
+## 0.2.0 (published as brandcheck)
 
 New:
 - `brandcheck score` takes folders and scores several photos at a time (`--workers`, default 4).

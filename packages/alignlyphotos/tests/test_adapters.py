@@ -5,7 +5,7 @@ import pytest
 
 anthropic = pytest.importorskip("anthropic")
 
-from brandcheck import (  # noqa: E402  only when anthropic is installed
+from alignlyphotos import (  # noqa: E402  only when anthropic is installed
     AnthropicModel,
     ModelBudgetExceeded,
     ModelUnavailable,
@@ -13,7 +13,7 @@ from brandcheck import (  # noqa: E402  only when anthropic is installed
     check_photo,
     model_from_env,
 )
-from brandcheck.adapters import _to_anthropic  # noqa: E402
+from alignlyphotos.adapters import _to_anthropic  # noqa: E402
 
 
 class FakeClaudeClient:
@@ -96,7 +96,7 @@ def test_cut_off_reply():
         )
 
 
-def test_errors_map_to_brandcheck_errors():
+def test_errors_map_to_alignlyphotos_errors():
     request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
     with pytest.raises(ModelUnavailable) as err:
         model(FakeClaudeClient(error=anthropic.APITimeoutError(request=request))).complete(

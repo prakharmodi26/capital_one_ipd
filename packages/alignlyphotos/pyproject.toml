@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "brandcheck"
+name = "alignlyPhotos"
 version = "0.3.0"
 description = "Check brand photos against photo rules written in code, with a vision model"
 readme = "README.md"
@@ -20,11 +20,11 @@ mcp = ["mcp>=1.23"]
 test = ["pytest>=8"]
 
 [project.scripts]
-brandcheck = "brandcheck.cli:main"
-brandcheck-mcp = "brandcheck.mcp_server:main"
+alignlyphotos = "alignlyphotos.cli:main"
+alignlyphotos-mcp = "alignlyphotos.mcp_server:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/brandcheck"]
+packages = ["src/alignlyphotos"]
 
 [tool.uv]
 # The Alignly backend installs this package from its folder; rebuild it there when code changes.
@@ -41,8 +41,8 @@ target-version = "py310"
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["brandcheck", "conftest"]
+known-first-party = ["alignlyphotos", "conftest"]
 
 [tool.ruff.lint.per-file-ignores]
 # Shared with the Alignly backend; kept as the backend wrote it.
-"src/brandcheck/scorer.py" = ["E501"]
+"src/alignlyphotos/scorer.py" = ["E501"]

@@ -19,7 +19,7 @@ scikit-image) is designed but built last, after a separate go-ahead (ADR 0015).
 Neither adds a service. Each guideline version carries an answer card, the
 brand's photo rules, written by an admin; the analysis judges every rule in its
 own model call (`AI_INTEGRATION.md`, ADR 0019). The scorer is plain Python in
-the brandcheck package (`brandcheck.scorer`, ADR 0020). The model is any capable
+the alignlyPhotos package (`alignlyphotos.scorer`, ADR 0020). The model is any capable
 vision model behind an OpenAI-compatible API (ADR 0016).
 
 ## System context
@@ -55,7 +55,7 @@ backend/
 infra/
   docker/       Container and local infrastructure configuration
 packages/
-  brandcheck/   The brandcheck Python package; its rule scorer and image
+  alignlyphotos/   The alignlyphotos Python package; its rule scorer and image
                 preparation are the ones the backend runs (ADR 0020)
 ```
 

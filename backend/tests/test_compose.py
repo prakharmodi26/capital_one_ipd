@@ -116,7 +116,7 @@ def test_backend_services_read_backend_env_and_use_docker_hosts(compose):
         assert service["environment"]["STORAGE_ENDPOINT_URL"] == "http://minio:9000", name
         assert service["build"]["context"] == "../../backend", name
         assert service["build"]["additional_contexts"] == {
-            "brandcheck": "../../packages/brandcheck"
+            "alignlyphotos": "../../packages/alignlyphotos"
         }, name
 
 

@@ -43,11 +43,11 @@ The following are decided:
   applicable, and its rule call's answer is dropped.
 - One photo summary call per photo runs in parallel with the rule calls and
   writes the display-only photo summary (below). It is app code
-  (`backend/modules/analysis/card_analysis.py`), not part of the brandcheck
+  (`backend/modules/analysis/card_analysis.py`), not part of the alignlyPhotos
   package, and its reply never reaches the rule answers.
 - The scorer (card format, validation, prompts, request builders, reply checks,
   answers) is plain Python with no Django, database or Celery imports:
-  `brandcheck.scorer` in the brandcheck package (`packages/brandcheck`, ADR
+  `alignlyphotos.scorer` in the alignlyPhotos package (`packages/alignlyphotos`, ADR
   0020). The app feeds it settings and sends its requests through the adapter
   (`backend/modules/analysis/card_analysis.py`), so the app and the package
   make the same calls.
@@ -203,7 +203,7 @@ endpoint; when log-probabilities are unavailable, probabilities are null.
 }
 ```
 
-Rules for the card (validated in `brandcheck.scorer`):
+Rules for the card (validated in `alignlyphotos.scorer`):
 
 - Every rule has exactly `id`, `name`, `applies_to`, `meets`, `misses`, `mixed`
   and `not_a_fault`. At least one rule, at most 60.
@@ -304,7 +304,7 @@ decides whether such a rule applies (`rule-levels-3`; `rule-levels-2` added a
 "Does not apply when" line, now removed). Inside the calls a rule goes by an id
 made from its current name (`scorer.call_ids`, the steps of `rule_id`, in card
 order), not by its stored id, which is kept on rename; so the app and a
-brandcheck `Card` with the same rules send the same calls, and each answer goes
+alignlyPhotos `Card` with the same rules send the same calls, and each answer goes
 back under the stored id. Rule names are unique within a card. The schema has one
 object per rule in the call, `justification` (1 to 700 characters) first, then `level` in
 {`meets`, `mixed`, `misses`, `cannot_assess`, `not_applicable`}. A grouped call

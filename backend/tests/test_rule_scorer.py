@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from brandcheck import scorer as rule_scorer
+from alignlyphotos import scorer as rule_scorer
 
 from tests.card_helpers import KIND, RULE_IDS, SAMPLE_CARD
 
@@ -14,7 +14,7 @@ from tests.card_helpers import KIND, RULE_IDS, SAMPLE_CARD
 def test_the_scorer_imports_no_django_database_or_celery():
     banned = "('django', 'celery', 'psycopg', 'redis', 'openai')"
     code = (
-        "import sys; import brandcheck.scorer; "
+        "import sys; import alignlyphotos.scorer; "
         f"print([m for m in sys.modules if m.split('.')[0] in {banned}])"
     )
     out = subprocess.run(

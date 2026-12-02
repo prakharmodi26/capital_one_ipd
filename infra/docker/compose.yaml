@@ -16,7 +16,7 @@ name: brand-photo
 x-backend-build: &backend-build
   context: ../../backend
   additional_contexts:
-    brandcheck: ../../packages/brandcheck  # the rule scorer the backend shares with the package
+    alignlyphotos: ../../packages/alignlyphotos  # the rule scorer the backend shares with the package
 
 x-backend-environment: &backend-environment
   POSTGRES_HOST: postgres
