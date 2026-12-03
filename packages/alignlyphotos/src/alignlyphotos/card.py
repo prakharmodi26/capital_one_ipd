@@ -11,6 +11,9 @@
         ),
     ])
 
+A card can also be a Markdown guideline in the Alignly app's format, read with plain code
+(no model): see `card_from_markdown`.
+
 The model reads each rule as written: its name and its Meets, Misses, Mixed and Not a fault
 lines. Each rule gets a hidden id made from its name; it names the rule inside the model call
 and is never shown.
@@ -20,7 +23,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import runpy
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -135,12 +140,132 @@ class Card:
         return {rule.name: rule_id for rule_id, rule in zip(self._ids, self.rules, strict=True)}
 
 
+_LABELS = {title.casefold(): kind for kind, title in scorer.LINE_KINDS.items()}
+_LABELLED = re.compile(r"^(meets|misses|mixed|not a fault)[ \t]*:[ \t]*(.+)$", re.I)
+_HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)\s*$")
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+_APPLIES = re.compile(r"^ {0,3}Applies to:[ \t]*(.+?)\s*$", re.I)
+_BULLET = re.compile(r"^ {0,3}[-*+][ \t]+(.+?)\s*$")
+
+
+def read_markdown(text: str) -> tuple[str | None, list[dict], list[str]]:
+    """The title, the rules and the lines that were not used, from a Markdown guideline in the
+    Alignly app's format. Same steps as the app's guideline reader (guidelineRules.js):
+
+        # Brand photography rules
+        ## Bright, natural light
+        Applies to: every photo
+        - Meets: The scene is bright and evenly lit.
+        - Misses: Large parts of the photo are dark.
+        - Mixed: ...         (optional)
+        - Not a fault: ...   (optional)
+
+    A `## ` heading starts a rule. A heading with no labelled bullet is not a rule.
+    """
+    title, rules, unplaced = None, [], []
+    block = None
+    fence = None
+
+    def finish():
+        nonlocal block
+        if block is None:
+            return
+        if any(block["lines"][kind] for kind in scorer.LINE_KINDS):
+            applies = block["applies"]
+            rules.append(
+                {
+                    "name": block["name"],
+                    "applies_to": applies[0] if applies else None,
+                    **block["lines"],
+                }
+            )
+            unplaced.extend(f"Applies to: {a}" for a in applies[1:])
+            unplaced.extend(block["extra"])
+        else:
+            unplaced.append("\n".join(block["source"]))
+        block = None
+
+    for line in re.split(r"\r\n?|\n", text):
+        if not line.strip():
+            continue
+        marker = _FENCE.match(line)
+        if fence or marker:
+            if not fence:
+                fence = marker.group(1)
+            elif marker and marker.group(1).startswith(fence) and not marker.group(2).strip():
+                fence = None
+            if block:
+                block["source"].append(line)
+                block["extra"].append(line)
+            else:
+                unplaced.append(line)
+            continue
+        heading = _HEADING.match(line)
+        if heading:
+            finish()
+            level, name = heading.group(1), heading.group(2).strip()
+            if level == "##" and name:
+                block = {
+                    "name": name,
+                    "applies": [],
+                    "extra": [],
+                    "source": [line],
+                    "lines": {kind: [] for kind in scorer.LINE_KINDS},
+                }
+            elif level == "#" and title is None and not rules and not unplaced:
+                title = name
+            else:
+                unplaced.append(line)
+        elif block:
+            block["source"].append(line)
+            applies = _APPLIES.match(line)
+            bullet = _BULLET.match(line)
+            point = _LABELLED.match(bullet.group(1)) if bullet else None
+            if applies and applies.group(1).strip():
+                block["applies"].append(applies.group(1).strip())
+            elif point:
+                block["lines"][_LABELS[point.group(1).casefold()]].append(point.group(2).strip())
+            else:
+                block["extra"].append(line)
+        else:
+            unplaced.append(line)
+    finish()
+    return title, rules, unplaced
+
+
+def card_from_markdown(text: str, name: str | None = None) -> Card:
+    """A card from a Markdown guideline (see `read_markdown`). `name` defaults to the `# `
+    title. Lines that are not part of a rule are left out; `read_markdown` lists them."""
+    title, rules, _ = read_markdown(text)
+    if not rules:
+        raise InvalidCard(
+            [
+                "no rules found: start each rule with '## Rule name' and add '- Meets:' and "
+                "'- Misses:' lines"
+            ]
+        )
+    return Card(name=name or title or "Brand photography rules", rules=[Rule(**r) for r in rules])
+
+
 def load_card(path) -> Card:
-    """Run a Python file and return the `card` it defines. Only load files you trust: this
-    runs the file's code."""
+    """The card in a file. A .md file is a Markdown guideline, read with plain code (see
+    `card_from_markdown`); lines it could not use are listed on stderr. A .py file is run and
+    must define `card = Card(...)`: only load Python files you trust."""
     path = Path(path)
     if not path.is_file():
         raise InvalidCard([f"no card file at {path}"])
+    if path.suffix.lower() in (".md", ".markdown", ".txt"):
+        text = path.read_text(encoding="utf-8-sig")
+        title, _, unplaced = read_markdown(text)
+        card = card_from_markdown(text, name=title or path.stem)
+        if unplaced:
+            print(
+                f"{path.name}: {len(unplaced)} line(s) are not part of a rule and were left out:",
+                file=sys.stderr,
+            )
+            for line in unplaced[:10]:
+                print(f"  {line.splitlines()[0][:100]}", file=sys.stderr)
+        return card
     card = runpy.run_path(str(path)).get("card")
     if not isinstance(card, Card):
         raise InvalidCard([f"{path.name} must define `card = Card(...)`"])

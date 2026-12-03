@@ -34,9 +34,18 @@ LABELS = {
     "mixed": "Mixed",
     "misses": "Misses",
     "cannot_assess": "Can't assess",
-    "not_applicable": "Doesn't apply",
+    "not_applicable": "Not applicable",
 }
-ORDER = ["misses", "mixed", "meets", "cannot_assess", "not_applicable"]  # problems first
+ORDER = ["misses", "mixed", "meets", "cannot_assess", "not_applicable"]  # as the app groups them
+NOTES = {
+    "cannot_assess": "The photo doesn't show enough to judge these rules.",
+    "not_applicable": "What these rules are about isn't in this photo.",
+}
+
+
+def why(rule) -> str:
+    """The rule's justification, or the app's line for a rule the photo-kind check ruled out."""
+    return rule.justification or f"This photo is not one of: {rule.applies_to}."
 
 
 def write_html(rows: list[dict], path, *, title: str = "Brand photo check") -> None:
@@ -88,11 +97,10 @@ def _photo(row: dict) -> str:
         "<table><tr><th>Rule</th><th>Level</th><th>Justification</th></tr>",
     ]
     for r in sorted(result.rules, key=lambda r: ORDER.index(r.level) if r.level in ORDER else 9):
-        why = r.justification or "The photo is not this rule's kind of picture."
         lines.append(
             f"<tr><td>{html.escape(r.name)}</td>"
             f"<td class='level {r.level}'>{LABELS.get(r.level, html.escape(r.level))}</td>"
-            f"<td>{html.escape(why)}</td></tr>"
+            f"<td>{html.escape(why(r))}</td></tr>"
         )
     lines.append("</table></div></div>")
     return "".join(lines)

@@ -1,9 +1,10 @@
 """alignlyPhotos as tools for a chatbot (Claude Desktop or any MCP client).
 
 Install with `pip install alignlyPhotos[mcp]` and run `alignlyphotos-mcp`. The model settings come
-from the same VISION_MODEL_* variables. Cards are Python files that define `card = Card(...)`,
-kept in ALIGNLYPHOTOS_HOME/cards (default ~/.alignlyphotos/cards) and picked by name. The chatbot
-cannot load a card from anywhere else, because loading a card runs its file.
+from the same VISION_MODEL_* variables. Cards are Markdown guidelines (.md) or Python files that
+define `card = Card(...)`, kept in ALIGNLYPHOTOS_HOME/cards (default ~/.alignlyphotos/cards) and
+picked by name. The chatbot cannot load a card from anywhere else, because loading a Python card
+runs its file.
 """
 
 from __future__ import annotations
@@ -23,8 +24,8 @@ from alignlyphotos.check import check_photo as _check
 INSTRUCTIONS = """alignlyphotos checks brand photos against a card of photo rules.
 Each rule's answer is meets, mixed or misses (or cannot_assess, or not_applicable when the
 photo is not the kind of picture the rule is about), with a justification.
-1. Call list_cards to see the brands set up on this computer. Cards are written in Python by
-   the person; you cannot make or change them.
+1. Call list_cards to see the brands set up on this computer. The person sets cards up and
+   changes them; you cannot.
 2. Check photos with check_photo or check_folder. Explain which rules the photo misses or
    only partly meets and why, using the justifications. Photos are file paths on this
    computer: ask for the path if the person only attached a picture.
@@ -39,8 +40,10 @@ def cards_dir() -> Path:
 
 def _read(name: str) -> Card:
     slug = re.sub(r"[^a-z0-9_-]+", "-", name.strip().lower()).strip("-")
-    path = cards_dir() / f"{slug}.py"
-    if not slug or not path.is_file():
+    path = next(
+        (p for p in (cards_dir() / f"{slug}.md", cards_dir() / f"{slug}.py") if p.is_file()), None
+    )
+    if not slug or path is None:
         raise ValueError(f"no card named '{name}'. Use list_cards to see the saved ones.")
     return _load(path)
 
@@ -48,9 +51,9 @@ def _read(name: str) -> Card:
 def list_cards() -> str:
     """List the saved brand cards and their rules."""
     folder = cards_dir()
-    found = sorted(folder.glob("*.py")) if folder.is_dir() else []
+    found = sorted([*folder.glob("*.md"), *folder.glob("*.py")]) if folder.is_dir() else []
     if not found:
-        return f"No cards yet. Put a Python file that defines `card = Card(...)` in {folder}."
+        return f"No cards yet. Put a Markdown guideline (.md) or a Python card file in {folder}."
     lines = []
     for path in found:
         try:

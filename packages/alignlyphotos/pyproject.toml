@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "alignlyPhotos"
-version = "0.3.0"
+version = "0.3.1"
 description = "Check brand photos against photo rules written in code, with a vision model"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,6 +12,7 @@ dependencies = [
     "jsonschema>=4.23",
     "openai>=2,<3",
     "pillow>=11,<13",
+    "pypdf>=5",
 ]
 
 [project.optional-dependencies]
@@ -25,6 +26,10 @@ alignlyphotos-mcp = "alignlyphotos.mcp_server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/alignlyphotos"]
+
+[tool.hatch.build.targets.sdist]
+# The examples hold Capital One's rules and stay in the repo, not on PyPI.
+exclude = ["examples/"]
 
 [tool.uv]
 # The Alignly backend installs this package from its folder; rebuild it there when code changes.
@@ -46,3 +51,5 @@ known-first-party = ["alignlyphotos", "conftest"]
 [tool.ruff.lint.per-file-ignores]
 # Shared with the Alignly backend; kept as the backend wrote it.
 "src/alignlyphotos/scorer.py" = ["E501"]
+# The draft prompt and the template are kept word for word as the app has them.
+"src/alignlyphotos/draft.py" = ["E501"]

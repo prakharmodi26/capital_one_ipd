@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.1
+
+New:
+- Cards can be a Markdown guideline in the Alignly app's format (`## Rule name`, then
+  `- Meets:`, `- Misses:`, `- Mixed:` and `- Not a fault:` bullets), read with plain code, not a
+  model. `--card guideline.md` works for `check` and `evaluate`, and the chatbot reads `.md`
+  cards from its cards folder. In Python: `load_card("guideline.md")`, `card_from_markdown` and
+  `read_markdown`.
+- `alignlyphotos make-card` makes the card from a guideline (.md, .txt, .docx or .pdf), the
+  same three ways as the app: a guideline in the rules format is built by plain code, anything
+  else is drafted with AI using the same prompt as the app's AI draft (`--ai` forces it). In
+  Python: `draft_card` and `read_guideline`.
+- `alignlyphotos new-card` writes the app's guideline template to fill in.
+- `check` prints a photo's answers grouped like the app's result page: Misses, Mixed, Meets,
+  Can't assess, Not applicable, with a count each. The report and CSV say "Not applicable" and
+  "This photo is not one of: ..." like the app.
+- New dependency: `pypdf`, to read PDF guidelines.
+- `alignlyphotos show-card` prints every rule as a table, or one rule in full with `--rule`.
+- `alignlyphotos edit-card` changes a Markdown card and saves it: add rules, add or remove
+  Meets, Misses, Mixed and Not a fault lines, change what a rule applies to, rename or remove
+  rules. In Python: `card_table`, `rule_details`, `edit_card`, `card_to_markdown`, `save_card`.
+- `examples/capital-one-guideline.md` and a Colab demo notebook, kept out of the PyPI upload.
+
 ## 0.3.0
 
 Renamed from `brandcheck` to `alignlyPhotos`. Install with `pip install alignlyPhotos`, import
@@ -16,8 +39,8 @@ Changed, and not compatible with 0.2 (see "Moving from 0.2 to 0.3" in the README
 - Rules that only apply to some kinds of photo are skipped, using one extra call that asks what
   kind of photo it is.
 - `alignlyphotos check` replaces `score`. `evaluate` compares levels per rule with people's labels.
-- Removed: `make_card`, JSON and Markdown cards, weights, must-pass, the brand score,
-  `show-card`, `edit-card` and `--min-score`.
+- Removed: `make_card`, JSON cards, the old free-text Markdown guidelines, weights, must-pass,
+  the brand score, `show-card`, `edit-card` and `--min-score`.
 - The scorer lives in `alignlyphotos.scorer` and is the same code the Alignly app runs.
 
 ## 0.2.0 (published as brandcheck)

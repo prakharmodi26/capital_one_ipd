@@ -2,12 +2,27 @@
 
 Check brand photos against your brand's photo rules with a vision model.
 
-You write the rules in Python. For each photo, alignlyPhotos asks the model about every rule and
-gives you, per rule, a level (**meets**, **mixed** or **misses**, or **cannot_assess** /
-**not_applicable**) and a short justification saying what in the photo led to it. It is the
-same scorer the Alignly app uses, so a card gives the same calls and answers in both.
+You write the rules in a Markdown file (or in Python). For each photo, alignlyPhotos asks the
+model about every rule and gives you, per rule, a level (**meets**, **mixed** or **misses**, or
+**cannot_assess** / **not_applicable**) and a short justification saying what in the photo led
+to it. It is the same scorer the Alignly app uses, so a card gives the same calls and answers in
+both.
 
 Every answer is a suggestion for a person to review, not an approval.
+
+## Quick start
+
+```
+pip install alignlyPhotos
+alignlyphotos make-card guideline.pdf                  # your guideline becomes a card of rules
+alignlyphotos show-card guideline-card.md              # look at the rules
+alignlyphotos edit-card guideline-card.md --add-misses "1=The photo is very dark."
+alignlyphotos check photos/ --card guideline-card.md --html report.html
+```
+
+Then open `report.html`: every photo, every rule, meets, mixed or misses, and why. Set up the
+model first (below). No guideline yet? `alignlyphotos new-card guideline.md` writes a template
+to fill in.
 
 ## Install
 
@@ -35,9 +50,51 @@ To use Claude instead: `pip install alignlyPhotos[anthropic]`, then set
 `VISION_MODEL_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` and `VISION_MODEL_NAME` (a Claude model
 name).
 
-## 1. Write the card
+## 1. Make the card
 
-A card is a name and all of a brand's rules. Each rule has:
+The card is the brand's list of photo rules, the answer card every photo is checked against.
+There are three ways to make it, the same three as the Alignly app's rules editor:
+
+| Way | Command | AI? |
+|---|---|---|
+| Write the rules yourself | `alignlyphotos new-card guideline.md`, then fill in the template | No |
+| Build them from a guideline in the rules format | `alignlyphotos make-card guideline.md`, or just `--card guideline.md` | No |
+| Draft them from any guideline (.md, .txt, .docx or .pdf) | `alignlyphotos make-card guideline.pdf` | Yes, one call, a few minutes |
+
+`make-card` picks for you: a guideline in the rules format below is built by plain code, and
+anything else is drafted with AI. Add `--ai` to draft with AI anyway. It saves the card as
+`NAME-card.md` (or `-o card.md`) and prints its rules. An AI draft uses the same prompt as the
+app's "Draft rules from the guideline with AI": it never invents numbers or rules about
+personal traits, and every rule needs a person's review (`show-card`, `edit-card`).
+
+### The rules format
+
+A `# ` title names the card, each `## ` heading starts a rule, and labelled bullets fill it:
+
+```
+# Capital One photography rules
+
+## Bright, natural light
+Applies to: every photo
+- Meets: The scene is bright and evenly lit, like daylight or soft window light.
+- Misses: Shadows across faces or the main subject are dark and hard-edged.
+- Misses: Large parts of the photo are dark or murky.
+- Mixed: The light is mostly natural, but a small area has hard shadows.
+- Not a fault: Soft, gradual shadows that give faces and objects shape are fine.
+```
+
+`Meets` and `Misses` are required, `Mixed` and `Not a fault` are optional, and a missing
+`Applies to:` means every photo. The file is read with plain code, not a model, so what you
+write is exactly what the model is asked. Lines that are not part of a rule are left out and
+listed when the card loads. `examples/capital-one-guideline.md` in the repo is a full example.
+
+```python
+from alignlyphotos import load_card
+
+card = load_card("guideline.md")
+```
+
+The same card in Python. A card is a name and all of a brand's rules. Each rule has:
 
 - `name`: short and unique within the card.
 - `applies_to`: the kind of photo the rule is about, in plain words, or `None` for every photo.
@@ -77,6 +134,27 @@ card = Card(
 The model reads each rule exactly as written, one line per sentence. Write lines about what can
 be seen in the photo. A rule without a `meets` or `misses` line, an empty line, or two rules with
 the same name are refused when the card is made.
+
+### Look at it and change it
+
+```
+alignlyphotos show-card guideline.md                 # every rule as a table
+alignlyphotos show-card guideline.md --rule 1        # one rule in full, lines numbered
+alignlyphotos edit-card guideline.md --add-misses "Bright, natural light=The photo is mostly black."
+alignlyphotos edit-card guideline.md --remove-line "Bright, natural light=misses 2"
+alignlyphotos edit-card guideline.md --applies-to "Clear focal point=every photo"
+alignlyphotos edit-card guideline.md --add-rule "Smiling people" \
+    --add-meets "Smiling people=People smile naturally." --add-misses "Smiling people=Nobody smiles."
+alignlyphotos edit-card guideline.md --rename "3=Clear subject" --remove-rule "Eye-level perspective"
+```
+
+A rule is its name or its number from `show-card`. `edit-card` saves over the file (or to `-o
+new.md`) and prints the new table. Every option can be given more than once, and a change that
+would leave a rule without a Meets or Misses line is refused with nothing saved. The saved file
+is the same format, so it opens in the Alignly app too.
+
+In Python: `card_table(card)`, `rule_details(card, 1)`, `edit_card(card, add_misses={...})` and
+`save_card(card, "guideline.md")`.
 
 ## 2. Check photos
 
@@ -132,9 +210,10 @@ them. A photo that fails gets an error in its row and the rest carry on.
 
 ## Command line
 
-The card comes from a Python file that defines `card`:
+The card is a Markdown guideline (`.md`) or a Python file that defines `card`:
 
 ```
+alignlyphotos check photo.jpg --card guideline.md
 alignlyphotos check photo.jpg --card card.py
 alignlyphotos check photos/ --card card.py --csv results.csv --html report.html
 alignlyphotos check photos/ --card card.py --calls one
@@ -144,7 +223,7 @@ alignlyphotos check photos/ --card card.py --calls "Rule A|Rule B;Rule C"
 Options: `--context`, `--workers 4`, `--max-calls 16`, `--retries 2`, `--cache DIR`, `--json`,
 `-q`. Exit codes: 0 all good, 1 something failed.
 
-Only load card files you trust: loading one runs its code.
+Only load Python card files you trust: loading one runs its code. Markdown cards run no code.
 
 ## Check accuracy against people's labels
 
@@ -225,8 +304,8 @@ pip install alignlyPhotos[mcp]
 ```
 
 Put your card files in `~/.alignlyphotos/cards` (change with `ALIGNLYPHOTOS_HOME`), for example
-`~/.alignlyphotos/cards/capital-one.py`. Then add alignlyPhotos to Claude Desktop's config
-(`claude_desktop_config.json`):
+`~/.alignlyphotos/cards/capital-one.md` (Markdown) or `capital-one.py` (Python). Then add
+alignlyPhotos to Claude Desktop's config (`claude_desktop_config.json`):
 
 ```json
 {
@@ -255,11 +334,14 @@ make or change them.
 The package was called `brandcheck` up to 0.2. Uninstall it and install `alignlyPhotos`, then
 change `import brandcheck` to `import alignlyphotos`.
 
-0.3 breaks 0.2 code and cards. It removes `make_card` (AI guideline-to-card), JSON and
-Markdown cards, 0-100 scores, weights, must-pass, the brand score, confidence, mood words, the
-photo summary, `show-card`, `edit-card` and `--min-score`.
+0.3 breaks 0.2 code and cards. It removes the Python `make_card`, JSON cards, 0-100 scores,
+weights, must-pass, the brand score, confidence, mood words, the photo summary and
+`--min-score`. In 0.3.1 `make-card`, `show-card` and `edit-card` are back for the new rules,
+and `draft_card` replaces `make_card` in Python.
 
-- Rewrite the card in Python as `card = Card(...)`. For each old criterion write a `Rule`:
+- The easiest way: `alignlyphotos make-card guideline.md` drafts a new card from your old
+  guideline. Or rewrite the card as a Markdown guideline in the format above, or in Python as
+  `card = Card(...)`. For each old criterion write a rule:
   what the 100 anchor described goes in `meets`, what the 0 or 25 anchors described goes in
   `misses` (one visible sign per line), and drop weights and must-pass. Rule names must be
   unique.
@@ -269,8 +351,8 @@ photo summary, `show-card`, `edit-card` and `--min-score`.
 - Command line: `alignlyphotos score photos/ --card card.json` is now
   `alignlyphotos check photos/ --card card.py`. Labels for `evaluate` hold a level per rule name
   instead of scores and `on_brand`.
-- MCP cards are Python files in `~/.alignlyphotos/cards`; the chatbot no longer makes or edits
-  them.
+- MCP cards are Markdown or Python files in `~/.alignlyphotos/cards`. The chatbot no longer
+  makes or edits them.
 
 ## Run the tests
 

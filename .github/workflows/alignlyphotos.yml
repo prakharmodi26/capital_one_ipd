@@ -50,8 +50,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv venv --python 3.10  # The three runtime dependencies at the oldest versions pyproject.toml allows
-      - run: uv pip install "jsonschema==4.23.0" "openai==2.0.0" "pillow==11.0.0" "pytest>=8" -e .
+      - run: uv venv --python 3.10  # The four runtime dependencies at the oldest versions pyproject.toml allows
+      - run: uv pip install "jsonschema==4.23.0" "openai==2.0.0" "pillow==11.0.0" "pypdf==5.0.0" "pytest>=8" -e .
       - run: uv run --no-sync pytest -q
 
   wheel:

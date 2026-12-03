@@ -14,7 +14,8 @@ def test_check_one_photo_prints_every_rule(full_card_file, photo_bytes, tmp_path
     )
     out = capsys.readouterr().out
     assert code == 0
-    assert "Misses         Bright, natural light" in out
+    assert "  Misses (1)\n    Bright, natural light\n      Seen for bright_natural_light." in out
+    assert out.index("Misses (1)") < out.index("Meets (")  # grouped like the app: misses first
     assert "Seen for bright_natural_light." in out
     assert "4 calls in" in out and "400 prompt + 80 output tokens" in out
     assert "Card 'Test brand'" in out

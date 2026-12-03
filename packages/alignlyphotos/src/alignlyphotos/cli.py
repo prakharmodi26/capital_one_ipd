@@ -1,8 +1,8 @@
-"""Command line: check and evaluate.
+"""Command line: new-card, make-card, show-card, edit-card, check and evaluate.
 
-The card comes from a Python file that defines `card = Card(...)`. The model comes from
-environment variables: VISION_MODEL_BASE_URL, VISION_MODEL_API_KEY and VISION_MODEL_NAME (plus
-VISION_MODEL_PROVIDER=anthropic to use Claude).
+The card is a Markdown guideline (.md) or a Python file that defines `card = Card(...)`. The
+model comes from environment variables: VISION_MODEL_BASE_URL, VISION_MODEL_API_KEY and
+VISION_MODEL_NAME (plus VISION_MODEL_PROVIDER=anthropic to use Claude).
 
 Exit codes: 0 all good, 1 something failed.
 """
@@ -23,12 +23,14 @@ from alignlyphotos.batch import (
     find_photos,
     write_csv,
 )
-from alignlyphotos.card import InvalidCard, load_card
+from alignlyphotos.card import InvalidCard, card_from_markdown, load_card, read_markdown
+from alignlyphotos.card_tools import card_table, edit_card, rule_details, save_card
 from alignlyphotos.check import DEFAULT_RETRIES
+from alignlyphotos.draft import TEMPLATE, DraftFailed, draft_card, read_guideline
 from alignlyphotos.evaluate import evaluate, format_report, read_labels
 from alignlyphotos.images import ImageRejected
 from alignlyphotos.model import ModelBudgetExceeded, ModelUnavailable
-from alignlyphotos.report import LABELS, write_html
+from alignlyphotos.report import LABELS, NOTES, ORDER, why, write_html
 
 
 def _calls(value: str):
@@ -117,11 +119,17 @@ def _print_table(rows) -> None:
 
 def _print_result(photo: str, result) -> None:
     print(f"\n{photo}" + ("  (cached)" if result.cached else ""))
-    width = max(len(LABELS[level]) for level in scorer.ANSWERS)
-    for r in result.rules:
-        print(f"  {LABELS.get(r.level, r.level):<{width}}  {r.name}")
-        if r.justification:
-            print(f"  {'':<{width}}  {r.justification}")
+    for level in ORDER:  # grouped like the app's result page: misses first
+        group = [r for r in result.rules if r.level == level]
+        if not group:
+            continue
+        print(
+            f"\n  {LABELS[level]} ({len(group)})" + (f"  {NOTES[level]}" if level in NOTES else "")
+        )
+        for r in group:
+            print(f"    {r.name}")
+            print(f"      {why(r)}")
+    print()
     tokens = (
         f", {result.prompt_tokens} prompt + {result.output_tokens} output tokens"
         if result.prompt_tokens is not None
@@ -163,8 +171,104 @@ def _evaluate(args, get_model) -> int:
     return 0
 
 
+def _pairs(values, flag: str) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for value in values or []:
+        which, sep, text = value.partition("=")
+        if not sep or not which.strip() or not text.strip():
+            raise ValueError(f'{flag} needs RULE=TEXT, like {flag} "Bright, natural light=..."')
+        out.setdefault(which.strip(), []).append(text.strip())
+    return out
+
+
+def _new_card(args, get_model) -> int:
+    out = Path(args.output)
+    if out.suffix.lower() not in (".md", ".markdown", ".txt"):
+        out = out.with_suffix(".md")
+    if out.exists() and not args.force:
+        print(f"error: {out} already exists (add --force to replace it)", file=sys.stderr)
+        return 1
+    out.write_text(TEMPLATE, encoding="utf-8")
+    print(f"Wrote {out}. Open it, replace the [bracketed] parts with your rules, then run:")
+    print(f"  alignlyphotos show-card {out}")
+    return 0
+
+
+def _make_card(args, get_model) -> int:
+    source = Path(args.guideline)
+    text = read_guideline(source)
+    out = Path(args.output) if args.output else source.with_name(f"{source.stem}-card.md")
+    if out.resolve() == source.resolve():
+        print("error: -o must be a different file from the guideline", file=sys.stderr)
+        return 1
+    title, rules, unplaced = (None, [], [])
+    if source.suffix.lower() in (".md", ".markdown", ".txt"):
+        title, rules, unplaced = read_markdown(text)
+    name = args.name or title or source.stem
+    if rules and not args.ai:
+        card = card_from_markdown(text, name=name)
+        how = "Built by plain code from the guideline's rules (no AI)."
+        if unplaced:
+            how += f" {len(unplaced)} line(s) were not part of a rule and were left out."
+    else:
+        why = "--ai was given" if args.ai else "the guideline is not in the rules format"
+        print(
+            f"Drafting the rules with AI because {why}. This takes a few minutes...",
+            file=sys.stderr,
+            flush=True,
+        )
+        card = draft_card(text, get_model(), name=name)
+        how = "Drafted with AI. Review every rule: show-card --rule N, then fix with edit-card."
+    save_card(card, out)
+    print(card_table(card))
+    print(f"\n{how}\nSaved to {out}. Use it with: alignlyphotos check photos/ --card {out}")
+    return 0
+
+
+def _show_card(args, get_model) -> int:
+    card = load_card(args.card)
+    print(rule_details(card, args.rule) if args.rule else card_table(card))
+    return 0
+
+
+def _edit_card(args, get_model) -> int:
+    card = load_card(args.card)
+    source = Path(args.card)
+    out = Path(args.output) if args.output else source
+    if out.suffix.lower() not in (".md", ".markdown", ".txt"):
+        print(
+            f"error: {source.name} is a Python card. Edit the file itself, or add -o card.md "
+            "to save the edited card as Markdown",
+            file=sys.stderr,
+        )
+        return 1
+    single = {k: v[-1] for k, v in _pairs(args.applies_to, "--applies-to").items()}
+    renames = {k: v[-1] for k, v in _pairs(args.rename, "--rename").items()}
+    edited = edit_card(
+        card,
+        new_rules=args.add_rule or (),
+        applies_to=single,
+        add_meets=_pairs(args.add_meets, "--add-meets"),
+        add_misses=_pairs(args.add_misses, "--add-misses"),
+        add_mixed=_pairs(args.add_mixed, "--add-mixed"),
+        add_not_a_fault=_pairs(args.add_not_a_fault, "--add-not-a-fault"),
+        remove_lines=_pairs(args.remove_line, "--remove-line"),
+        rename=renames,
+        remove_rules=args.remove_rule or (),
+        name=args.name,
+    )
+    save_card(edited, out)
+    print(card_table(edited))
+    print(f"\nSaved to {out}", file=sys.stderr)
+    return 0
+
+
 def _add_run_options(p) -> None:
-    p.add_argument("--card", required=True, help="Python file that defines `card = Card(...)`")
+    p.add_argument(
+        "--card",
+        required=True,
+        help="the rules: a Markdown guideline (.md) or a Python file defining `card`",
+    )
     p.add_argument(
         "--calls",
         default="per_rule",
@@ -206,6 +310,67 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
+    p = sub.add_parser("new-card", help="start a new guideline from the template")
+    p.add_argument("output", nargs="?", default="guideline.md", help="default: guideline.md")
+    p.add_argument("--force", action="store_true", help="replace the file if it exists")
+    p.set_defaults(run=_new_card)
+
+    p = sub.add_parser(
+        "make-card",
+        help="turn a guideline (.md, .txt, .docx or .pdf) into a card",
+        description="A guideline in the rules format (## Rule, - Meets:, - Misses:) is turned "
+        "into a card by plain code. Any other guideline, or --ai, is drafted with AI "
+        "(one model call, a few minutes), for you to review.",
+    )
+    p.add_argument("guideline", help="a .md, .txt, .docx or .pdf file")
+    p.add_argument("-o", "--output", help="where to save the card (default: NAME-card.md)")
+    p.add_argument("--ai", action="store_true", help="draft with AI even if it is in the format")
+    p.add_argument("--name", help="the card's name (default: the guideline's title)")
+    p.set_defaults(run=_make_card)
+
+    p = sub.add_parser("show-card", help="show a card's rules as a table, or one rule in full")
+    p.add_argument("card", help="a Markdown guideline (.md) or a Python card file")
+    p.add_argument("--rule", help="show this rule in full (name or number)")
+    p.set_defaults(run=_show_card)
+
+    p = sub.add_parser(
+        "edit-card",
+        help="change rules in a Markdown card and save it",
+        description="Change rules and save the card. RULE is a rule name or its number from "
+        "show-card. Every option can be given more than once.",
+    )
+    p.add_argument("card", help="a Markdown guideline (.md), or a Python card with -o")
+    p.add_argument("-o", "--output", help="save here instead of over the card (a .md file)")
+    p.add_argument(
+        "--add-rule",
+        action="append",
+        metavar="NAME",
+        help="new rule; give it --add-meets and --add-misses lines too",
+    )
+    p.add_argument(
+        "--applies-to",
+        action="append",
+        metavar="RULE=TEXT",
+        help='the kind of photo, or "every photo"',
+    )
+    for kind in ("meets", "misses", "mixed", "not-a-fault"):
+        p.add_argument(
+            f"--add-{kind}",
+            action="append",
+            metavar="RULE=TEXT",
+            help=f"add a {kind.replace('-', ' ').capitalize()} line",
+        )
+    p.add_argument(
+        "--remove-line",
+        action="append",
+        metavar="RULE=LINE",
+        help='drop a line, like "Bright, natural light=misses 2"',
+    )
+    p.add_argument("--rename", action="append", metavar="RULE=NEW NAME")
+    p.add_argument("--remove-rule", action="append", metavar="RULE")
+    p.add_argument("--name", help="a new card name")
+    p.set_defaults(run=_edit_card)
+
     p = sub.add_parser("check", help="check photos (files or folders) against a card")
     p.add_argument("photos", nargs="+", help="JPEG or PNG files, or folders of them")
     _add_run_options(p)
@@ -245,6 +410,8 @@ def explain_error(exc: Exception) -> str | None:
         return "the prompt or reply is too long for the model"
     if isinstance(exc, InvalidCard):
         return f"card is not valid: {exc}"
+    if isinstance(exc, DraftFailed):
+        return f"the AI draft was not a valid card after two tries ({exc}). Try again"
     if isinstance(exc, scorer.AnswerFailed):
         return f"the model's answer was not usable ({exc})"
     if isinstance(exc, (ImageRejected, OSError, json.JSONDecodeError, ValueError)):
