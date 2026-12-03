@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "alignlyPhotos"
+version = "0.3.1"
+description = "Check brand photos against photo rules written in code, with a vision model"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "jsonschema>=4.23",
+    "openai>=2,<3",
+    "pillow>=11,<13",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=0.40"]
+mcp = ["mcp>=1.23"]
+test = ["pytest>=8"]
+
+[project.scripts]
+alignlyphotos = "alignlyphotos.cli:main"
+alignlyphotos-mcp = "alignlyphotos.mcp_server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/alignlyphotos"]
+
+[tool.uv]
+# The Alignly backend installs this package from its folder; rebuild it there when code changes.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["alignlyphotos", "conftest"]
+
+[tool.ruff.lint.per-file-ignores]
+# Shared with the Alignly backend; kept as the backend wrote it.
+"src/alignlyphotos/scorer.py" = ["E501"]
