@@ -9,8 +9,4 @@ node_modules/
 dist/
 coverage/
 .idea/
-.idea/
-.idea/
-
-# Throwaway demo prototype data (guideline versions, analysis results)
-prototype/data/
+.codebase-memory/

@@ -1,77 +1,81 @@
-# Brand Image Alignment Platform
+# Alignly
 
-An internal web application that analyzes photographs against a company's brand
-guidelines. The system stores every submitted image and judges it on every
-rule of the guideline's answer card as meets, mixed or misses, with a
-justification for each, and supports follow-up chat in the guideline test.
-Verdicts and routing uncertain cases to human review are deferred until a
-decision policy exists.
+Alignly checks brand photos against a company's photo guidelines. An admin turns a written guideline into an answer card: one entry per rule, describing what a photo that meets, partly meets, or misses that rule looks like. For each photo, a vision model first picks the rules that apply, then checks the photo against each one. Every rule gets meets, mixed or misses, with a short reason.
 
-The browser app is called **Alignly**. It runs locally with Docker, and one command
-starts the whole product (the web app, the API, the live and batch workers, the
-scheduling process, PostgreSQL, Redis and MinIO):
+We built it with Capital One's Brand Tech team for the Virginia Tech Industry Project course, Fall 2026.
 
-```bash
-cp backend/.env.example backend/.env      # then set the VISION_MODEL_* values in it
-docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d --build
-docker compose --env-file backend/.env -f infra/docker/compose.yaml exec api python manage.py bootstrap_admin
+Demo video: https://youtu.be/KblSG5zBQPU
+
+## What's in the repo
+
+| Folder | What it is |
+|---|---|
+| `packages/alignlyphotos/` | The alignlyPhotos Python package (on PyPI), our main deliverable |
+| `backend/` | Django API and background workers for the web app |
+| `frontend/` | React web app |
+| `infra/docker/` | Docker Compose file that starts the whole web app |
+| `docs/` | Spec, architecture, API and data model. `decisions/` has our decision records, `research/` our research notes and Capital One reference material |
+
+## What you need
+
+- Docker Desktop, to run the web app
+- Python 3.12 and [uv](https://docs.astral.sh/uv/), for the package and the backend tests
+- Node.js 22, for the frontend tests
+- A vision model with an OpenAI-compatible API: its address, key and model name. We used Qwen3-VL on our own server. The tests don't need a model.
+
+## Run the web app
+
+1. Copy the settings file:
+   `cp backend/.env.example backend/.env`
+2. In `backend/.env`, fill in `VISION_MODEL_BASE_URL`, `VISION_MODEL_API_KEY` and `VISION_MODEL_NAME`. Also set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME` and `BOOTSTRAP_ADMIN_PASSWORD` for your first admin account.
+3. Start everything:
+   `docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d --build`
+4. Create the admin account:
+   `docker compose --env-file backend/.env -f infra/docker/compose.yaml exec api python manage.py bootstrap_admin`
+5. Open http://localhost:8080 and sign in with that account.
+6. To try it:
+   - In **Brand guidelines**, import `packages/alignlyphotos/examples/capital-one-guideline.md`, then press **Build rules** and **Save and use**.
+   - In **Analyze image**, upload a photo.
+
+To stop it: `docker compose --env-file backend/.env -f infra/docker/compose.yaml down`
+
+## Use the package on its own
+
+```
+pip install alignlyPhotos
+export VISION_MODEL_BASE_URL=... VISION_MODEL_API_KEY=... VISION_MODEL_NAME=...
+alignlyphotos make-card packages/alignlyphotos/examples/capital-one-guideline.md
+alignlyphotos check photos/ --card capital-one-guideline-card.md --html report.html
 ```
 
-Then open <http://localhost:8080>. Worker counts and ports are settings; see
-[backend/README.md](backend/README.md) ("Run it") for them, for running the backend on your
-machine while the data services stay in Docker, and [frontend/README.md](frontend/README.md)
-for the frontend dev server.
+The full guide is in `packages/alignlyphotos/README.md`.
 
-## MVP capabilities
+## Run the tests
 
-- Email and password authentication with `user` and `admin` roles.
-- Live and bulk JPEG/PNG analysis through a provided OpenAI-compatible vision
-  model (today an on-premises Qwen3-VL).
-- Versioned Markdown brand guidelines with temporary testing and rollback.
-- Shared history, batches, and shared chat.
-- Deferred: backend-calculated verdicts (`aligned`, `not_aligned`, or
-  `needs_review`), the human-review queue, and the append-only review trail.
-- PostgreSQL metadata, S3-compatible image storage, and Redis-backed jobs.
-- A backend image, a web image and Compose services that run the whole product locally.
+**Package** (111 tests, about 20 seconds):
+```
+cd packages/alignlyphotos
+uv venv && uv pip install -e ".[test,mcp,anthropic]"
+uv run --no-sync pytest
+```
 
-## Chosen stack
+**Backend** (902 tests, about 17 minutes; needs the database from Docker):
+```
+docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d postgres
+cd backend
+uv sync --group dev
+uv run pytest
+```
 
-- React with Vite for the browser application.
-- Python with Django and Django REST Framework for the backend API.
-- Celery with Redis for asynchronous workers and scheduled maintenance.
-- Django ORM and Django migrations with PostgreSQL.
-- S3-compatible object storage, with MinIO for local development.
-- Pydantic for versioned model contracts and Pillow for image processing.
-- OpenAI Python SDK behind a provider-neutral adapter for the provided
-  vision-model endpoint.
-- vLLM as the externally managed serving layer for the provided endpoint
-  (today Qwen3-VL); any capable vision model behind an OpenAI-compatible API
-  can replace it.
-- pytest and pytest-django for backend automated testing.
+**Frontend** (125 tests):
+```
+cd frontend
+npm ci
+npm test
+```
 
-## Documentation
+GitHub runs all three on every push.
 
-Read these documents before implementation:
+## Team
 
-1. [Product specification](docs/PRODUCT_SPEC.md)
-2. [Architecture](docs/ARCHITECTURE.md)
-3. [Workflows](docs/WORKFLOWS.md)
-4. [Data model](docs/DATA_MODEL.md)
-5. [AI integration](docs/AI_INTEGRATION.md)
-6. [Security and permissions](docs/SECURITY_AND_PERMISSIONS.md)
-7. [API contract](docs/API_CONTRACT.md)
-8. [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
-
-Coding agents must also follow [AGENTS.md](AGENTS.md). Human contributors
-should read [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Current boundaries
-
-The exact guideline grammar, characteristic definitions, judgment rules, and
-model-output schema are evolving implementation contracts. Their versioning and
-safety boundaries are decided, but their final content will be refined while
-the team builds and tests the MVP.
-
-Evaluation datasets, fine-tuning, corporate SSO, external clients, webhooks,
-email notifications, server-side ZIP uploads (the browser opens a zip itself),
-and multi-brand tenancy are outside the MVP.
+Alejandro Castillo Valero, Prakhar Modi, Samir Ghafoori, Sreeram Ravichandran, Gayatri Kamtala

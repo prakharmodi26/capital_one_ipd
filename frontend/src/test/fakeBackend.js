@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import { isCurrentCard } from "../rulesCard";
 import { createFakeAnalysis } from "./fakeAnalysis";
 
-// Mirrors the Sprint 1 stub accounts and envelopes from backend/HANDOFF.md.
+// Mirrors the backend's stub accounts and response envelopes.
 export const USERS = {
   user: {
     id: "00000000-0000-4000-8000-0000000000a1",

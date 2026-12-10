@@ -37,7 +37,7 @@ extend-exclude = ["**/migrations/*.py"]
 select = ["E", "F", "I", "B", "UP", "DJ"]
 ignore = ["DJ008"]  # __str__ only where it aids the admin or debugging
 [tool.ruff.lint.per-file-ignores]
-# These two files are kept as close as possible to the prototype.
+# These two files were ported from the early prototype and keep its long lines.
 "modules/guidelines/cards.py" = ["E501"]
 "modules/guidelines/compiler.py" = ["E501"]
 
