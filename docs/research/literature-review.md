@@ -2,8 +2,8 @@
 
 Background evidence for the design in `docs/VISUAL_ANALYSIS.md` and
 `docs/decisions/0007-hybrid-measured-and-model-analysis.md`. This is not product
-truth. Compiled 2026-10-01 (Sprint 1, tasks 1.1 to 1.4). Scripts, raw results,
-and subagent reports are in `experiments/`; test images and the guideline text are
+truth. Compiled 2026-10-01 (Sprint 1, tasks 1.1 to 1.4). Raw results and
+reports are in `experiments/`; test images and the guideline text are
 in `fixtures/`.
 
 Everything here was checked against primary sources (paper text, repo code, APIs)

@@ -79,7 +79,7 @@ The official `minio/minio` and `minio/mc` images were removed from Docker Hub in
 - Is it running? `GET http://localhost:8000/api/v1/health`
 - Is the database connected? `GET http://localhost:8000/api/v1/ready` (503 if not)
 - Logs print to the terminal as JSON, one line per event. Change how much you
-  see with `LOG_LEVEL` in `backend/.env`. More in "Logging" in `CONTRIBUTING.md`.
+  see with `LOG_LEVEL` in `backend/.env`.
 - Interactive API docs: <http://localhost:8000/api/docs> (schema at `/api/schema`)
 - Sign-in is real. Create the first admin once (prompts for the password, or
   set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME` and

@@ -16,8 +16,8 @@ the hybrid measured-and-model design.
   by about 3 points. Nothing here is a validated accuracy figure.
 - Model: Qwen3-VL-32B (AWQ Instruct) behind the provided vLLM endpoint,
   temperature 0, images as a 1024 px JPEG, guided JSON output.
-- A prototype (`prototype/`) implements the resulting flow and was used for the
-  later runs.
+- An early prototype (since removed; the package and the app replaced it)
+  implemented the resulting flow and was used for the later runs.
 
 ## Findings
 

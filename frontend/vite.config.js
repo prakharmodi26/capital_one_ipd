@@ -18,5 +18,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: "./src/test/setup.js",
     restoreMocks: true,
+    // The page tests render the whole app in jsdom; 5 s is too short on a busy machine.
+    testTimeout: 30000,
   },
 });

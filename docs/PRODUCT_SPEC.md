@@ -3,7 +3,7 @@
 ## Document status
 
 - **Status:** Approved for MVP implementation.
-- **Audience:** Product, design, engineering, QA, and coding agents.
+- **Audience:** Product, design, engineering, and QA.
 - **Product scope:** One company and one brand deployment.
 - **Language:** English only.
 
@@ -19,15 +19,6 @@ overall score, no verdict, no per-rule Passed/Failed, and no human-review queue
 for now (`decisions/0015-verdict-human-review-and-measurements-deferred.md`).
 Sections marked *deferred* describe the target for when verdicts and review
 return. Pixel measurements are built last.
-
-## Reference prototype
-
-`prototype/` is the prototype built for this product. It runs the whole
-guideline-to-answer-card and photo-analysis flow end to end against the real
-model, and it is the reference for the application: every capability listed in
-`prototype/README.md` must exist in the application (`backend/` and
-`frontend/`). Where this document and the prototype differ, this document wins
-and the difference is recorded as a decision or an open question.
 
 ## Product summary
 

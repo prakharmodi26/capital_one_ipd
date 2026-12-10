@@ -1,5 +1,5 @@
 // Tiny Markdown renderer for the guideline preview (headings, bullets, bold, italics, code).
-// Ported from prototype/static/index.html. All text is HTML-escaped before any tag is added,
+// Ported from the early prototype. All text is HTML-escaped before any tag is added,
 // so guideline text (untrusted input) can't inject markup into the returned string.
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
