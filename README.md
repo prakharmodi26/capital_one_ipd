@@ -44,7 +44,7 @@ To stop it: `docker compose --env-file backend/.env -f infra/docker/compose.yaml
 ```
 pip install alignlyPhotos
 export VISION_MODEL_BASE_URL=... VISION_MODEL_API_KEY=... VISION_MODEL_NAME=...
-alignlyphotos make-card packages/alignlyphotos/examples/capital-one-guideline.md
+alignlyphotos make-card packages/alignlyphotos/examples/capital-one-guideline.md -o capital-one-guideline-card.md
 alignlyphotos check photos/ --card capital-one-guideline-card.md --html report.html
 ```
 
@@ -59,7 +59,7 @@ uv venv && uv pip install -e ".[test,mcp,anthropic]"
 uv run --no-sync pytest
 ```
 
-**Backend** (902 tests, about 17 minutes; needs the database from Docker):
+**Backend** (902 tests, 5 to 20 minutes depending on the machine; needs the database from Docker):
 ```
 docker compose --env-file backend/.env -f infra/docker/compose.yaml up -d postgres
 cd backend
@@ -74,7 +74,7 @@ npm ci
 npm test
 ```
 
-GitHub runs all three on every push.
+GitHub runs the backend and frontend tests on every push, and the package tests on every push that changes the package.
 
 ## Team
 
